@@ -7,7 +7,7 @@
 // wrapper) and /license (inside .vp-doc, which styles ul/li/a/h3 of its own accord). That is
 // why every rule in style.css under .vc-lic is two classes deep: .vp-doc's selectors are
 // (0,1,1) and would otherwise win.
-import { PRICE, PRICE_UNIT, DOWNLOAD_URL, CONTACT_EMAIL, FAB_URL, buyHref } from './commerce.js'
+import { PRICE, PRICE_UNIT, DOWNLOAD_URL, CONTACT_EMAIL, FAB_URL, OPTKOD_INVOICE_URL, buyHref } from './commerce.js'
 
 const buy = buyHref()
 </script>
@@ -83,6 +83,7 @@ const buy = buyHref()
         <a v-else class="vc-btn" :href="FAB_URL" target="_blank" rel="noreferrer">
           Buy on Fab &rarr;
         </a>
+        <a class="vc-btn" :href="OPTKOD_INVOICE_URL" lang="ru">По счёту для юрлиц РФ</a>
       </div>
 
       <p class="vc-lic-foot">
