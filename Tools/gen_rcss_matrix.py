@@ -83,7 +83,7 @@ ANNOTATIONS = {
     "layout-boundary": "VaCuus patch #25. `on`: a layout change inside the element lays out that element "
     "alone, not the document; a full pass follows only if its own box, overflow or baseline moved. "
     "Must be `position: absolute` or `fixed`, else it warns once and does nothing. Fits an edge-pinned "
-    "overlay (`position: absolute` on all four edges). Design: docs/dev/layout-cache.md.",
+    "overlay (`position: absolute` on all four edges). See perf-guide.md, \"Layout boundaries\".",
     "nav-up": "The nav-* family is NOT inherited: spatial-nav rules must sit on the focusable "
     "element itself, and targets use `#id` syntax (rmlui-input.md:190-207, :450).",
     "nav-down": "See nav-up.",

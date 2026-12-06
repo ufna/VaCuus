@@ -11,27 +11,29 @@
 /**
  * PATCH #25 — `layout-boundary: on` LAYS OUT ONE SUBTREE, NOT THE DOCUMENT. Without it any layout change anywhere
  * re-formats the document from its root (ElementDocument::UpdateLayout), so a live dialog over a list of a few
- * hundred rows paid the list's full layout on every change in the dialog: 14 ms a pass, measured in the Zvt03
- * Controls screen (docs/dev/layout-cache.md).
+ * hundred rows paid the list's full layout on every change in the dialog: about 14 ms a pass
+ * (docs/buyer/perf-guide.md, "Layout boundaries").
  *
  * THE OBSERVABLE is ElementDocument::GetLayoutBoundaryStats: full passes, boundary-only passes, and escalations from
  * a boundary-only pass to a full one. Boxes are read too, so a boundary pass that skipped the work it owed fails here,
  * not just one that did too much.
  *
- * RESTORE THE BUG, both directions, each seen failing 2026-12-06 (Win64, UE 5.8):
+ * RESTORE THE BUG, each seen failing 2026-12-06 (Win64, UE 5.8):
  * - Make Element::DirtyLayout forward straight to the document again, child insertion and removal through it too.
  *   Step 1 reports full +1, boundary +0, and every escalation assertion reads 0: nothing is ever queued.
  * - Make ElementDocument::FormatLayoutBoundary skip SameOutputs. Step 3 reports full +0, boundary +1: #shrink grew to
  *   120px inside a parent that placed it at 50px, and nothing laid the parent out again.
+ * - Make FormattingContext::RecordLayoutBoundary ask the layout box for its shrink-to-fit width again. Every #centered
+ *   assertion reads 0,0: the measuring re-format overwrote the real layout.
  */
 namespace VaCuusLayoutBoundaryTest
 {
 static const char* GContextName = "vacuus_layout_boundary_test";
 
 /**
- * #backdrop is the Nebula dialog shape: absolute, pinned to all four edges, so its box never depends on what is
+ * #backdrop is the modal backdrop shape: absolute, pinned to all four edges, so its box never depends on what is
  * inside it. #shrink is absolute with an auto width, so its box is its content's: a change inside must escalate.
- * #flexdrop is the exact Nebula .dialog-backdrop shape: flex, edge-pinned, auto width, centring its child.
+ * #flexdrop is a modal backdrop centring its dialog: flex, edge-pinned, auto width.
  * #static is a boundary that cannot be one: in flow, not absolute or fixed. It warns once
  * and lays out the whole document on every change.
  */
@@ -133,7 +135,7 @@ bool FVaCuusLayoutBoundaryTest::RunTest(const FString& Parameters)
 
 	// ---- 0. A FULL PASS LEAVES A FLEX BOUNDARY'S CONTENT WHERE FLEX PUT IT. ----
 	//
-	// The Nebula .dialog-backdrop shape: flex, edge-pinned, auto width, centring its child. Recording it once asked for
+	// A modal backdrop centring its dialog: flex, edge-pinned, auto width. Recording it once asked for
 	// its shrink-to-fit width, which re-formatted the subtree in a 10000px measuring root after the real layout and
 	// left #centered at the container's start: every dialog in the game drawn top-left.
 	const auto TestCentered = [this, Centered](const TCHAR* What)

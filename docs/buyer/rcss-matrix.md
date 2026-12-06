@@ -91,7 +91,7 @@ A property with multiple parsers accepts any of them, tried in order.
 | `nav-left` | `none` | no | no | keyword: none, auto, horizontal, vertical, tree-order; string | See nav-up. |
 | `scrollbar-margin` | `0` | no | no | length |  |
 | `overscroll-behavior` | `auto` | no | no | keyword: auto, contain |  |
-| `layout-boundary` | `off` | no | yes | keyword: off, on | VaCuus patch #25. `on`: a layout change inside the element lays out that element alone, not the document; a full pass follows only if its own box, overflow or baseline moved. Must be `position: absolute` or `fixed`, else it warns once and does nothing. Fits an edge-pinned overlay (`position: absolute` on all four edges). Design: docs/dev/layout-cache.md. |
+| `layout-boundary` | `off` | no | yes | keyword: off, on | VaCuus patch #25. `on`: a layout change inside the element lays out that element alone, not the document; a full pass follows only if its own box, overflow or baseline moved. Must be `position: absolute` or `fixed`, else it warns once and does nothing. Fits an edge-pinned overlay (`position: absolute` on all four edges). See perf-guide.md, "Layout boundaries". |
 | `pointer-events` | `auto` | yes | no | keyword: none, auto | Inherited, but there is no subtree pruning -- `none` on a parent still walks children during hit tests (docs/research/m2-api-notes/rmlui-input.md:198). |
 | `perspective` | `none` | no | no | keyword: none; length |  |
 | `perspective-origin-x` | `50%` | no | no | keyword: left, center, right; length_percent |  |
