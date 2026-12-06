@@ -294,6 +294,38 @@ private:
 		return static_cast<FVaCuusJsViewContext*>(JS_GetContextOpaque(InCtx));
 	}
 
+	/**
+	 * Facade calls invalidate the last geometry flush and keep reuse disabled until they return.
+	 * A native operation can still change the tree after a nested callback returns, such as the
+	 * focus default action after the listeners (RmlUi EventDispatcher.cpp:148-184, Element.cpp:2034-2037).
+	 * Geometry reads themselves take the context directly so consecutive measurements share a flush.
+	 */
+	class FFacadeCallScope : private FNoncopyable
+	{
+	public:
+		explicit FFacadeCallScope(JSContext* InCtx)
+			: View(GetSelfOrNull(InCtx))
+		{
+			if (View != nullptr)
+			{
+				View->Runtime.EnterFacadeCall();
+			}
+		}
+
+		~FFacadeCallScope()
+		{
+			if (View != nullptr)
+			{
+				View->Runtime.LeaveFacadeCall();
+			}
+		}
+
+		FVaCuusJsViewContext* GetView() const { return View; }
+
+	private:
+		FVaCuusJsViewContext* const View;
+	};
+
 	//~ The global-function thunks. `this` rides JS_GetContextOpaque
 	//~ (quickjs.h:524-525), set to the owning FVaCuusJsViewContext before any
 	//~ script can run -- and read back ONLY through GetSelfOrNull (see its
@@ -406,6 +438,15 @@ private:
 	 */
 	Rml::Element* GetLiveElement(JSValueConst Value) const;
 
+	/**
+	 * GetLiveElement for a geometry read: lays the element's document out first (UpdateDocument),
+	 * then acquires the element AGAIN, since the flush dispatches `transitionend` and `animationend`
+	 * (Element::AdvanceAnimations) to script that can destroy it. Null when the handle is dead before
+	 * or after. The flush is skipped when this context flushed the same document and nothing has
+	 * touched the DOM since (FVaCuusJsRuntime::GetDomTouchSerial).
+	 */
+	Rml::Element* GetLiveElementAfterLayout(JSValueConst Value);
+
 	//~ Document prototype (createElement / createElementNS / createTextNode /
 	//~ getElementById / body). createElement and createElementNS share one
 	//~ magic-dispatched thunk: the NS spelling is the SAME operation with the tag
@@ -432,6 +473,13 @@ private:
 	//~ scrollTop / scrollLeft: one getter/setter pair, magic-dispatched on the axis.
 	static JSValue ScrollOffsetGetterThunk(JSContext* Ctx, JSValueConst This, int Magic);
 	static JSValue ScrollOffsetSetterThunk(JSContext* Ctx, JSValueConst This, JSValueConst Value, int Magic);
+
+	//~ Geometry, read-only (CSSOM View): the offset* and client* metrics in one
+	//~ magic family, offsetParent, and getBoundingClientRect. Each read flushes
+	//~ the document's layout first (VaCuusJsDom.cpp, "Element prototype: geometry").
+	static JSValue BoxMetricGetterThunk(JSContext* Ctx, JSValueConst This, int Magic);
+	static JSValue OffsetParentGetterThunk(JSContext* Ctx, JSValueConst This);
+	static JSValue BoundingClientRectThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv);
 
 	//~ Element prototype: queries and attributes (magic-dispatched families).
 	static JSValue QueryThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv, int Magic);
@@ -480,6 +528,14 @@ private:
 
 	/** See GetCurrentDocument(). Written only by BindDocument; the pointer's liveness is BindDocument's caller contract. */
 	Rml::ElementDocument* CurrentDocument = nullptr;
+
+	/**
+	 * The document the last geometry read laid out and the DOM-touch serial it read before doing it -- what
+	 * GetLiveElementAfterLayout skips the next flush by. COMPARED, NEVER FOLLOWED: the document may be gone, but
+	 * not without a script call or a host entry moving the serial first. Null while no flush stands.
+	 */
+	const Rml::ElementDocument* LayoutFlushDocument = nullptr;
+	uint64 LayoutFlushSerial = 0;
 
 	/**
 	 * THE IDENTITY CACHE (spec 3.9): raw Element* -> wrapper JSValue, the value

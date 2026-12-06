@@ -45,7 +45,7 @@ Symptom: the element renders unmasked, as if you had not written the property. O
 per view.
 Cause: the same wall as #2, one door along. RmlUi draws the mask decorators into a pushed
 layer and asks for that layer back as a filter — `SaveLayerAsMaskImage`
-(`Source/ThirdParty/RmlUi/Source/Core/ElementEffects.cpp:306`). With no real layer there is
+(`Source/ThirdParty/RmlUi/Source/Core/ElementEffects.cpp:331`). With no real layer there is
 nothing to hand back, so the composite runs with no mask filter (bead `VaCuus-iuv`); the
 refusal discards the mask artwork's draws.
 Do: bake the alpha into the image asset and use `decorator: image` or `ninepatch`, or clip
@@ -87,11 +87,11 @@ Symptom: identical to #3 — the element snaps — but with **no warning at all*
 generic syntax-error line #3 gives you. Nothing in the log, at any level, in a debug build.
 Cause: a value containing `var()` is stored **unparsed**, as
 `Property{value, Unit::VAR_EXPRESSION}`
-(`Source/ThirdParty/RmlUi/Source/Core/PropertySpecification.cpp:260-267`), and resolved at
+(`Source/ThirdParty/RmlUi/Source/Core/PropertySpecification.cpp:265-272`), and resolved at
 **compute** time. That late resolution is exactly why `var()` works for every other
 property — and `transition` is the one property read *before* it, deliberately:
 `ElementStyle::TransitionPropertyChanges` takes the local property "to intercept property
-changes even before the computed values are ready" (`ElementStyle.cpp:388`) and then dropped
+changes even before the computed values are ready" (`ElementStyle.cpp:416`) and then dropped
 anything that was not already a parsed transition list. A raw string is not, so the whole
 declaration vanished.
 
@@ -270,7 +270,7 @@ background and borders at `ElementBackgroundBorder.cpp:166-173`, text at
 `:265`, `:434`, `:631` and `DecoratorShader.cpp:42`. Inheritance means *copy*, not
 *compose*: `ComputeValues` copies the parent's inherited block wholesale
 (`ComputedValues.h:394`, `inherited = parent.inherited`) and a local declaration then
-**overwrites** it (`ElementStyle.cpp:1250`, `values.opacity(p->Get<float>())`). Nothing
+**overwrites** it (`ElementStyle.cpp:1284`, `values.opacity(p->Get<float>())`). Nothing
 anywhere multiplies the two together.
 Do, and the right answer differs by what the child is:
 - **Do not redeclare `opacity` on a descendant** if any ancestor animates or toggles its
@@ -494,9 +494,19 @@ Symptom: labels the host positions — nameplates, speech bubbles — have to be
 and that takes their laid-out height, which only RmlUi knows once a line wraps.
 Cause: layout lives on the UI thread. Every RmlUi read asserts it is on that thread
 (`check(FVaCuusUIThread::IsInUIThread())` in `BuildVaCuusInteractiveSnapshot`,
-`Source/VaCuus/Private/VaCuusInteractiveSnapshot.cpp`), and the JS DOM has no `offsetWidth`,
-`clientWidth` or `getBoundingClientRect` (the element prototype in
-`Source/VaCuusJs/Private/VaCuusJsDom.cpp`). `UVaCuusView::QueryElementBounds` does answer — for one
+`Source/VaCuus/Private/VaCuusInteractiveSnapshot.cpp`). A SCRIPT in the document can measure: the JS
+DOM has `getBoundingClientRect`, `offsetParent`, `offset*` and `client*` (the element prototype in
+`Source/VaCuusJs/Private/VaCuusJsDom.cpp`). A geometry read can lay out a box changed in the same event.
+Callbacks fired during an active tree update use the last laid-out boxes. These include animation
+completion handlers and a select control's `change` handler when it auto-selects an option.
+Each flush walks the whole tree (`Source/ThirdParty/RmlUi/Source/Core/Element.cpp:148-149`).
+Consecutive reads in a script entry share one flush. A new host entry or a facade call invalidates
+that layout, and callbacks within a facade call measure live while the call is in progress.
+Measure once and keep the numbers -- in a pointer handler, per hover rather than per
+`mousemove`, and placed from one `requestAnimationFrame` -- because the UI thread dispatches every queued move
+to its listeners one by one, coalescing none (`Source/VaCuus/Private/VaCuusUIThread.cpp:1791`). Game-thread
+code cannot reach those.
+`UVaCuusView::QueryElementBounds` does answer — for one
 element, looked up by `id`, a UI frame later, into a query you allocate and poll. That is the shape
 for aiming one click, not for a layout pass over every label on every frame.
 Do: put `vacuus-measure="<integer>"` on the element (`data-attr-vacuus-measure="row.Key"` in a

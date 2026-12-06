@@ -54,6 +54,8 @@ ANNOTATIONS = {
     "consumer is backdrop-filter.",
     "backdrop-filter": "`backdrop-filter: blur(...)` is the shipped glass path -- distilled at record "
     "time and re-blurred every engine frame at composite time (arch spec 5, M5 amendment). "
+    "The glass fades with the element's opacity, so a panel fading in takes its blur with it; "
+    "at opacity 0 there is no glass (RmlUi patch #22). "
     "Non-blur backdrop filters are refused like element filters.",
     "box-shadow": "DOES NOT RENDER in v1 -- the shadow needs the current layer captured to a "
     "texture (GeometryBoxShadow.cpp:241 -> RenderInterface::SaveLayerAsTexture) and the replayer "
@@ -67,7 +69,7 @@ ANNOTATIONS = {
     "at animation start with a Warning (ElementAnimation.cpp:640-648); `vacuus lint` flags it at "
     "authoring time (Web/packages/cli/lib/lint.mjs:68-99).",
     "mask-image": "PARSES BUT DOES NOT MASK in v1 -- masking needs the mask layer captured as a "
-    "filter (ElementEffects.cpp:306 -> RenderInterface::SaveLayerAsMaskImage) and the replayer has "
+    "filter (ElementEffects.cpp:331 -> RenderInterface::SaveLayerAsMaskImage) and the replayer has "
     "no layer render targets. It is REFUSED, once per view, with a Warning (bead VaCuus-iuv). The "
     "element renders UNMASKED, and the mask artwork RmlUi drew for the capture is discarded with the "
     "refusal -- before that, it was drawn over the element. "
@@ -97,7 +99,7 @@ ANNOTATIONS = {
     "`transition` does not lowercase its token (:240) while `animation` does (:133). gotchas.md #3. "
     "Timing tokens MAY come from `var()`, but only because the vendored tree is patched for it "
     "(VENDORED_TAG.txt patch #4, bead VaCuus-6gj): upstream reads this property before computed "
-    "values exist (ElementStyle.cpp:388) and drops the whole declaration with no diagnostic at all. "
+    "values exist (ElementStyle.cpp:416) and drops the whole declaration with no diagnostic at all. "
     "gotchas.md #3b.",
     "animation": "Same tween table as `transition` (PropertyParserAnimation.cpp:27-77), but this "
     "parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently "
@@ -310,7 +312,7 @@ def main():
     w.append("ONE -- `blur`. Every other type is refused with one Warning per type and the")
     w.append("effect dropped per element (VaCuusRecordingRenderInterface.cpp:866-907;")
     w.append("returning handle 0 is RmlUi's own safe-refusal contract, and RmlUi then warns")
-    w.append("per element, ElementEffects.cpp:161-165). The shipped, verified blur consumer")
+    w.append("per element, ElementEffects.cpp:163-167). The shipped, verified blur consumer")
     w.append("is `backdrop-filter` (glass); per-element `filter:` blur is a v1.x item (arch")
     w.append("spec 5, M5 amendment).")
     w.append("")
@@ -418,7 +420,7 @@ def main():
     w.append("")
     w.append("- **Declared** like any property whose name starts with `--`; the value is stored")
     w.append("  unparsed as `Unit::STRING`, or as `Unit::VAR_EXPRESSION` when it itself contains")
-    w.append("  a `var()` (PropertySpecification.cpp:233-248). A normal property whose value")
+    w.append("  a `var()` (PropertySpecification.cpp:238-253). A normal property whose value")
     w.append("  contains `var()` is likewise stored as VAR_EXPRESSION and resolved at compute")
     w.append("  time, not parse time (:260-300).")
     w.append("- **Substituted** with fallbacks (`var(--x, <fallback>)`, nested parens counted)")
@@ -434,7 +436,7 @@ def main():
     w.append("- **Works in `transition` and `animation` timing** -- `transition` only because the")
     w.append("  vendored tree is patched for it. Resolution happens at COMPUTE time, and those two")
     w.append("  are the only properties read before that: upstream's `transition` read")
-    w.append("  (ElementStyle.cpp:388) saw the unresolved string and dropped the entire declaration")
+    w.append("  (ElementStyle.cpp:416) saw the unresolved string and dropped the entire declaration")
     w.append("  with no warning, no error and no log line, so a theme that put its durations in")
     w.append("  custom properties -- the obvious thing to do, and what this section recommends --")
     w.append("  simply never animated. `animation` was never affected (ComputedValues.cpp:8-16).")

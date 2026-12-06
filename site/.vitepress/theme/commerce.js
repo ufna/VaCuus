@@ -13,6 +13,7 @@ export const PRICE_UNIT = 'per project, perpetual'
 // buyHref() below still falls back to a prefilled mailto if this is ever set back to null,
 // so the button stays a WORKING path rather than a disabled "coming soon".
 export const BUY_URL = 'https://pay.vacuus.ufna.dev/buy'
+export const OPTKOD_INVOICE_URL = 'https://optcode.team/vacuus/'
 
 // The store channel. Live as of 2026-08-31 (owner; bead VaCuus-bs3) — until then this was
 // null, and that null is what rendered the Fab button disabled. This is Fab's short form;

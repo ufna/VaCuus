@@ -117,6 +117,9 @@ public:
 	/// has already been called after the change. This has a performance penalty, only call when necessary.
 	void UpdateDocument();
 
+	/// Updates the document if the thread is outside a tree update. Returns false during an active update.
+	bool TryUpdateDocument();
+
 	/// VaCuus patch #25: layout pass counts since the document was created.
 	struct LayoutBoundaryStats {
 		/// Passes that formatted the whole document.
@@ -198,6 +201,16 @@ private:
 	uint32_t layout_generation = 0;
 	Vector<ObserverPtr<Element>> dirty_layout_boundaries;
 	LayoutBoundaryStats layout_boundary_stats;
+
+	struct TreeUpdateScope {
+		TreeUpdateScope();
+		~TreeUpdateScope();
+		TreeUpdateScope(const TreeUpdateScope&) = delete;
+		TreeUpdateScope& operator=(const TreeUpdateScope&) = delete;
+
+		static thread_local bool active;
+		const bool previous;
+	};
 
 	friend class Rml::Context;
 	friend class Rml::Factory;

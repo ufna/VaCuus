@@ -60,9 +60,9 @@ Variant (Include/RmlUi/Core/Property.h:41-45), which does not carry the unit -- 
 is a separate member (Property.h:50-51). So the property parsed out of "100px" reads
 back as "100" and never compares equal to the string that produced it. Every dirty of
 the bound variable therefore called Element::SetProperty with an unchanged value, and
-SetProperty does not compare either (ElementStyle.cpp:642-654 -> PropertyDictionary
+SetProperty does not compare either (ElementStyle.cpp:670-686 -> PropertyDictionary
 ::SetProperty + DirtyProperty, unconditional), nor does ComputeValues, which returns
-the DIRTY set rather than a changed-value set (ElementStyle.cpp:1060-1064). So the
+the DIRTY set rather than a changed-value set (ElementStyle.cpp:1094-1098). So the
 element restyles, and a layout property relayouts the whole document, every time.
 
 Whether that also costs a PUBLISHED frame depends on which property is bound, and the
@@ -287,7 +287,7 @@ alone and watched to fail:
 
 MASK-IMAGE IS NOT FIXED HERE, only made loud (bead VaCuus-iuv). SaveLayerAsMaskImage needs
 the same layer capture, and there is nothing to make harmless short of implementing it: the
-mask decorators are drawn BEFORE the capture (Source/Core/ElementEffects.cpp:300-305), so
+mask decorators are drawn BEFORE the capture (Source/Core/ElementEffects.cpp:325-330), so
 with layers skipped at replay the mask artwork lands in the frame and paints over the
 element. Verified on screen, not inferred.
 
@@ -304,7 +304,7 @@ One file, one hunk: Source/Core/ElementStyle.cpp, ElementStyle::TransitionProper
 THE DEFECT IS UPSTREAM'S and it is silent in the strongest sense -- no warning, no error,
 no log line anywhere, in a debug build, at any log level. A property value containing var()
 is stored UNPARSED as Property{value, Unit::VAR_EXPRESSION} (Source/Core/
-PropertySpecification.cpp:260-267) and resolved at COMPUTE time (ElementStyle.cpp:277-315).
+PropertySpecification.cpp:265-272) and resolved at COMPUTE time (ElementStyle.cpp:277-315).
 That is deliberate and correct, and it is exactly why var() works everywhere else. But
 TransitionPropertyChanges reads `transition` EARLY, on purpose -- "We get the local property
 directly here to intercept property changes even before the computed values are ready"
@@ -757,7 +757,7 @@ This is the only place Source/Core turns a computed font-size into a face size; 
 GetFontFaceHandle in it is Element's accessor for the handle stored here.
 
 Line shifts: ElementStyle.cpp +2 from old :1037. Two in-repo citations moved, each compared with
-the line it named on master (equal): this file's (ElementStyle.cpp:1060-1064, top of the file) and
+the line it named on master (equal): this file's (ElementStyle.cpp:1094-1098, top of the file) and
 docs/buyer/gotchas.md (:1249). Dated design notes under docs/superpowers were left as records.
 
 Test: VaCuus.Font.FractionalSize (Source/VaCuus/Private/Tests/VaCuusFontSizeTest.cpp) -- divs at
@@ -1200,6 +1200,123 @@ activating them revives hover after MouseLeave, direct leave plus host movement,
 and touch cleanup. Replacing the physical activity gate with IsMouseInteracting
 fails both host-return and scale-return checks over the transparent background.
 
+Patch #22 -- a glass panel's blur ignores the panel's opacity, so it shows before the panel fades in.
+
+Written 2026-11-12 in a game's vendored copy; offered here together with the VaCuusRender half
+below.
+
+Files: Source/Core/ElementEffects.h (backdrop_opacity_filter), Source/Core/ElementEffects.cpp (two
+includes, ReloadEffectsData, ReleaseEffects, RenderEffects' Enter stage). Every hunk carries
+"VaCuus patch #22".
+
+Symptom: a window whose glass plate has `backdrop-filter: blur()` opens with an opacity animation
+(0 -> 1 over a fifth of a second). Its full blur appears on the first frame, in the plate's exact
+shape, and the window then fades in on top of it -- a blurred silhouette that stands in the
+window's place before the window. Closing runs it backwards: the window fades, the blur stays to
+the last frame.
+
+THE DEFECT IS UPSTREAM'S. RenderEffects(Enter) composites the filtered backdrop back under the
+element with an empty filter list, whatever the element's opacity, while the element's background,
+borders and text are premultiplied by that opacity (ElementBackgroundBorder.cpp:166-172,
+ElementText.cpp:384-387). CSS fades a backdrop-filter with its element.
+
+The fix: ReloadEffectsData -- which an opacity change already reaches, Element::OnPropertyChange
+dirties the effects data on it (Element.cpp:1951-1958) -- compiles the element's computed opacity,
+when strictly between 0 and 1 and the element has backdrop filters, as a filter named
+"backdrop-opacity" {"value": opacity}; RenderEffects puts it on the write-back composite
+(temp -> destination). At opacity 0 the backdrop sequence is skipped outright; at 1 no filter is
+compiled and the write-back is upstream's `{}`. Opacity is inherited
+(StyleSheetSpecification.cpp:351), so a window's fade reaches the glass plates inside it.
+OWN NAME, NOT "opacity": no filter instancer produces it, so a render interface can tell the
+backdrop's opacity from a stylesheet's `filter: opacity()`, which VaCuus still refuses. A render
+interface that does not know the name returns 0, AddHandleTo skips it (CompiledFilterShader.cpp:6-12),
+and the backdrop renders exactly as before the patch.
+
+The VaCuusRender half (not RmlUi, listed so a re-vendor knows what reads the filter): the recorder
+compiles "backdrop-opacity" as EVaCuusFilterKind::BackdropOpacity (VaCuusRecordingRenderInterface.cpp
+CompileFilter), the glass distiller reads it off the write-back into FVaCuusGlassEntry::Opacity -- a
+handle it cannot resolve drops the entry, as an unresolved sigma does -- and MainGlassPS multiplies
+the mask's coverage by it (Shaders/Private/VaCuusBlur.usf, GlassOpacity).
+
+Cost: one filter compile per opacity change of a glass element -- the frames upstream already
+recompiles the element's blur on (ElementEffects.cpp:155-164); nothing on a steady panel.
+
+Tests: VaCuus.Render.Glass.BackdropOpacity (VaCuusGlassRecorderTest.cpp) -- a 0.5 panel's
+write-back carries one BackdropOpacity 0.5 and the grab the blur alone; a steady translucent panel
+goes idle at the gate; opacity 1 releases the filter and the write-back is empty; opacity 0 records
+no layer at all; "opacity" is still refused. VaCuus.Render.Glass.DistillOpacity
+(VaCuusGlassPipelineTest.cpp) -- a window at 0.5 whose glass plate inherits the opacity distills to
+an entry at 0.5, at 1 to 1, at 0 to no entry. VaCuus.Render.Glass.RetiredOpacityDropsEntry -- a
+write-back naming a released opacity drops its entry instead of drawing it at full strength.
+
+Patch #23 -- two var() shorthands that overlap resolve in the hash's order, not the cascade's.
+
+Written 2026-11-19 in a game's vendored copy, after it moved from c799708 to 1.4.0.
+
+Files: Source/Core/ElementStyle.cpp (ExpandVarShorthands, SetProperty, RemoveProperty), Source/Core/PropertySpecification.cpp
+(SetShorthandPropertiesToPendingSubstitution), Include/RmlUi/Core/Unit.h (the SHORTHAND_PLACEHOLDER
+comment). Each hunk carries "VaCuus patch #23".
+
+Symptom: `.button { border: var(--w) var(--line); } .button:hover { border-color: var(--hover); }`
+never lights. Every component written that way -- a button's hover, focus and primary frame, a
+checked check box, an open select, a focused field -- shows its resting frame in every state. A
+game's buttons all went dark when its vendored copy moved from c799708 to 1.4.0, with no change
+to a single stylesheet.
+
+THE DEFECT IS UPSTREAM'S, AND OLD; the update only turned it over. A shorthand whose value holds
+var() is kept unparsed in PropertyDictionary::var_shorthands, one entry per ShorthandId with its
+specificity, and its longhands become SHORTHAND_PLACEHOLDERs. ExpandVarShorthands expands every
+entry into ONE dictionary, which the placeholders then read, so where two shorthands overlap --
+`border` and `border-color`, `border` and `border-left`, `border` and `border-width` -- the one
+expanded last wins whatever the selectors say. It walked the UnorderedMap as it lay: robin_hood
+3.9.0 happened to walk `border-color` after `border`, and 3.11.5's new mixer
+(Include/RmlUi/Core/Containers/robin_hood.h, hash_int) walks it before. 3.11.5 came with the
+RmlUi update 1c94a96, first released in 1.2.0.
+
+THE CASCADE HAS ALREADY CHOSEN, so the fix asks it rather than imposing an order. Every longhand of
+the element holds the placeholder of the declaration that won it: the rule's number is part of every
+property's specificity (StyleSheetParser.cpp ImportProperties(..., rule_count) ->
+StyleSheetNode::ImportProperties), so specificity is equal only within one rule or in the inline
+style, and there a later declaration writes over the earlier one's placeholders.
+- SetShorthandPropertiesToPendingSubstitution writes into each placeholder, as <int>, the id of the
+  TOP-LEVEL shorthand being parsed -- `border` for border-top-color, not the nested `border-top`.
+  Upstream left the placeholder empty, and nothing reads its value: every consumer (Element.cpp's
+  style serialisation, PropertiesIterator, ElementStyle's UpdateDefinition diff and ResolveVariables)
+  looks only at the unit.
+- ExpandVarShorthands expands each var shorthand of a dictionary (the definition's, then the inline
+  ones, as before) into a scratch dictionary of its own and carries over into the shared one only the
+  longhands whose placeholder IN THE SAME DICTIONARY names that shorthand. The order of the walk no
+  longer decides anything, so the UnorderedMap is walked as it lies.
+- An inline placeholder also masks the stylesheet's expansion for that longhand. If the inline
+  shorthand omits the value, resolution uses the property's default. Replacing or removing the
+  inline placeholder invalidates the expansion so the stylesheet value can become visible again.
+WHY NOT AN ORDER: sorting the shorthands by specificity settles different rules but has to guess
+between equals, since the var-shorthand map keeps no declaration order -- "the wider first" draws
+--a for `{ border-color: var(--a); border: var(--w) var(--c) }`, where the cascade says --c.
+
+Cost: one scratch dictionary per expansion, cleared and refilled; a lookup per expanded longhand.
+
+Test: VaCuus.Core.Style.VarShorthandOrder (VaCuusStyleVarShorthandOrderTest.cpp) -- a narrower
+var() shorthand over a wider one wins when more specific (border-color over border, border-left
+over border, leaving the other sides), a wider one wins when IT is more specific, and in one rule,
+or one style attribute, the declaration written later wins whichever is the wider (#same and
+#same-mirror, #inline and #inline-mirror). Every case has its mirror, so the test fails under either
+hash order with the placeholder check dropped, and the mirrored pairs fail under any fixed order.
+Controls: one var() border alone, a literal state over a var() border.
+
+Patch #24 -- allow a synchronous geometry read to defer a nested tree update.
+
+VaCuus JS uses ElementDocument::TryUpdateDocument to flush layout. Both Context::Update
+and ElementDocument::UpdateDocument hold a thread-local TreeUpdateScope until they
+return. Callbacks fired while either scope is active read the existing boxes. A select
+widget can dispatch change while choosing its first option (WidgetDropDown.cpp:59-89,
+257-283, 311-316), alongside the animation events dispatched by Element::Update
+(Element.cpp:132, 2886-2887). Re-entering the traversal from those callbacks runs
+element updates while the original traversal is still on the stack.
+
+Tests: VaCuus.Js.Dom.GeometryFlush checks both entry points using an animation finished
+by a document update and a select change dispatched during a context update.
+
 Patch #25 -- `layout-boundary: on` lays out one subtree, not the document (2026-12-06).
 
 Design and measurements: docs/dev/layout-cache.md.
@@ -1220,7 +1337,8 @@ table items.
 ElementDocument::UpdateLayout: a dirty document formats in full, as before. Otherwise each
 queued boundary is formatted alone against a RootBox stand-in holding its recorded
 containing block. Equal outputs: done. Different outputs, or no record from the last full
-pass (hidden then): one full pass.
+pass (hidden then): one full pass. Patch #24's TryUpdateDocument reaches the same
+UpdateLayout, so a JS geometry read after a change inside a boundary pays for the boundary.
 
 A boundary must be `position: absolute` or `fixed`; one that is not logs a warning once and
 is never recorded. Positioned, its own absolute and fixed descendants do not climb past it
