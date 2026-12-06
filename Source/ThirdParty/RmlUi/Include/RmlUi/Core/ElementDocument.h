@@ -117,6 +117,18 @@ public:
 	/// has already been called after the change. This has a performance penalty, only call when necessary.
 	void UpdateDocument();
 
+	/// VaCuus patch #25: layout pass counts since the document was created.
+	struct LayoutBoundaryStats {
+		/// Passes that formatted the whole document.
+		int full_passes = 0;
+		/// Boundaries formatted on their own, without a full pass.
+		int boundary_passes = 0;
+		/// Boundary-only updates that had to fall back to a full pass: a boundary's outer box changed, or it was not
+		/// formatted in the last full pass.
+		int escalations = 0;
+	};
+	const LayoutBoundaryStats& GetLayoutBoundaryStats() const { return layout_boundary_stats; }
+
 protected:
 	/// Repositions the document if necessary.
 	void OnPropertyChange(const PropertyIdSet& changed_properties) override;
@@ -154,6 +166,16 @@ private:
 	/// Updates the layout if necessary.
 	void UpdateLayout();
 
+	/// VaCuus patch #25: formats the whole document, and drops every queued boundary.
+	void FormatDocument();
+	/// VaCuus patch #25: queues a boundary whose descendants changed for a boundary-only pass.
+	void DirtyLayoutBoundary(Element* boundary);
+	/// VaCuus patch #25: formats one boundary alone against its recorded inputs.
+	/// @return False if a full pass is needed: no current record, or its outer box or overflow changed.
+	bool FormatLayoutBoundary(Element* boundary);
+	/// VaCuus patch #25: empties the boundary queue and clears each boundary's queued flag.
+	void ClearDirtyLayoutBoundaries();
+
 	/// Updates the position of the document based on the style properties.
 	void UpdatePosition();
 	/// Sets the dirty flag for document positioning
@@ -172,8 +194,15 @@ private:
 	bool layout_dirty;
 	bool position_dirty;
 
+	// VaCuus patch #25. Counts full passes; a boundary record from an older pass is stale.
+	uint32_t layout_generation = 0;
+	Vector<ObserverPtr<Element>> dirty_layout_boundaries;
+	LayoutBoundaryStats layout_boundary_stats;
+
 	friend class Rml::Context;
 	friend class Rml::Factory;
+	friend class Rml::Element;
+	friend class Rml::FormattingContext;
 };
 
 } // namespace Rml

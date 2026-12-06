@@ -32,6 +32,14 @@ public:
 protected:
 	FormattingContext() = default;
 	~FormattingContext() = default;
+
+private:
+	static UniquePtr<LayoutBox> FormatIndependentByType(ContainerBox* parent_container, Element* element, const Box* override_initial_box,
+		FormattingContextType backup_context);
+
+	// VaCuus patch #25: stores what a `layout-boundary: on` element was formatted against, and what it produced.
+	static void RecordLayoutBoundary(ContainerBox* parent_container, Element* element, const Box* override_initial_box,
+		FormattingContextType backup_context, const LayoutBox& layout_box);
 };
 
 } // namespace Rml
