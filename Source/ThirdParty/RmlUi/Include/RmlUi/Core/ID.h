@@ -154,6 +154,9 @@ enum class PropertyId : uint8_t {
 	NavDown,
 	NavLeft,
 
+	// VaCuus patch #25 (VENDORED_TAG.txt).
+	LayoutBoundary,
+
 	RmlUi_Language,
 	RmlUi_Direction,
 

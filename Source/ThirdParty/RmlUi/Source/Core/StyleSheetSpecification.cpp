@@ -383,6 +383,8 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 
 	RegisterProperty(PropertyId::ScrollbarMargin, "scrollbar-margin", "0", false, false).AddParser("length");
 	RegisterProperty(PropertyId::OverscrollBehavior, "overscroll-behavior", "auto", false, false).AddParser("keyword", "auto, contain");
+	// VaCuus patch #25: forces layout, so turning it on or off is a full pass and never a stale record.
+	RegisterProperty(PropertyId::LayoutBoundary, "layout-boundary", "off", false, true).AddParser("keyword", "off, on");
 	RegisterProperty(PropertyId::PointerEvents, "pointer-events", "auto", true, false).AddParser("keyword", "none, auto");
 
 	// Perspective and Transform specifications

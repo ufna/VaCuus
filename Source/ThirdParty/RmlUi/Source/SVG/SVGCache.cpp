@@ -8,6 +8,7 @@
 #include "../../Include/RmlUi/Core/FileInterface.h"
 #include "../../Include/RmlUi/Core/Geometry.h"
 #include "../../Include/RmlUi/Core/MeshUtilities.h"
+#include "../../Include/RmlUi/Core/Profiling.h"
 #include "../../Include/RmlUi/Core/RenderManager.h"
 #include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "../../Include/RmlUi/Core/Texture.h"
@@ -169,6 +170,8 @@ namespace SVG {
 			else
 			{
 				RMLUI_SVG_DEBUG_LOG("Loading SVG document from element %s contents", source_id.c_str());
+				// VaCuus patch #26: a zone, so a profile shows what parsing inline markup costs.
+				RMLUI_ZoneScopedN("SVGCache Parse Inline");
 				// We use a reset-release approach here in case clients use a non-std unique_ptr (lunasvg uses std::unique_ptr). We also use
 				// loadFromData(char*, size_t) instead of loadFromData(std::string) in case clients use a non-std string.
 				doc.svg_document.reset(lunasvg::Document::loadFromData(source.data(), source.size()).release());
@@ -221,6 +224,9 @@ namespace SVG {
 			return {};
 		if (dimensions.x == 0 || dimensions.y == 0)
 					return false;
+
+				// VaCuus patch #26: a zone, so a profile shows what rasterizing costs and on which thread.
+				RMLUI_ZoneScopedN("SVGCache Rasterize");
 
 				lunasvg::Bitmap bitmap;
 				if (crop_to_content)

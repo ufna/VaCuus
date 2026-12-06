@@ -194,8 +194,12 @@ bool Context::Update()
 	}
 
 	// Update all the data models before updating properties and layout.
-	for (auto& data_model : data_models)
-		data_model.second->Update(true);
+	{
+		// VaCuus patch #26: one zone per phase, so a profile splits data views, style and layout.
+		RMLUI_ZoneScopedN("Context::Update DataModels");
+		for (auto& data_model : data_models)
+			data_model.second->Update(true);
+	}
 
 	// The style definition of each document should be independent of each other. By manually resetting these flags we avoid unnecessary definition
 	// lookups in unrelated documents, such as when adding a new document. Adding an element dirties the parent definition, which in this case is the
@@ -203,14 +207,20 @@ bool Context::Update()
 	root->dirty_definition = false;
 	root->dirty_child_definitions = false;
 
-	root->Update(density_independent_pixel_ratio, Vector2f(dimensions));
-
-	for (int i = 0; i < root->GetNumChildren(); ++i)
 	{
-		if (auto doc = root->GetChild(i)->GetOwnerDocument())
+		RMLUI_ZoneScopedN("Context::Update Style");
+		root->Update(density_independent_pixel_ratio, Vector2f(dimensions));
+	}
+
+	{
+		RMLUI_ZoneScopedN("Context::Update Layout");
+		for (int i = 0; i < root->GetNumChildren(); ++i)
 		{
-			doc->UpdateLayout();
-			doc->UpdatePosition();
+			if (auto doc = root->GetChild(i)->GetOwnerDocument())
+			{
+				doc->UpdateLayout();
+				doc->UpdatePosition();
+			}
 		}
 	}
 

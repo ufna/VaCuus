@@ -9,6 +9,10 @@
 #include "DocumentHeader.h"
 #include "ElementStyle.h"
 #include "EventDispatcher.h"
+#include "Layout/ContainerBox.h"
+#include "Layout/FormattingContext.h"
+#include "Layout/LayoutBoundary.h"
+#include "Layout/LayoutBox.h"
 #include "Layout/LayoutDetails.h"
 #include "Layout/LayoutEngine.h"
 #include "StreamFile.h"
@@ -479,19 +483,118 @@ void ElementDocument::UpdateLayout()
 	// Ideally, only called once per update loop.
 	if (layout_dirty)
 	{
-		RMLUI_ZoneScoped;
-		RMLUI_ZoneText(source_url.c_str(), source_url.size());
+		FormatDocument();
+		return;
+	}
 
-		Vector2f containing_block(0, 0);
-		if (GetParentNode() != nullptr)
-			containing_block = GetParentNode()->GetBox().GetSize();
+	if (dirty_layout_boundaries.empty())
+		return;
 
-		LayoutEngine::FormatElement(this, containing_block);
+	bool needs_full_pass = false;
+	{
+		RMLUI_ZoneScopedN("ElementDocument::UpdateLayout Boundaries");
 
-		// Ignore dirtied layout during document formatting. Layouting must not require re-iteration.
-		// In particular, scrollbars being enabled may set the dirty flag, but this case is already handled within the layout engine.
+		// Formatting may queue a boundary again, as it may set layout_dirty: ignored, as for a full pass below.
+		const Vector<ObserverPtr<Element>> boundaries = std::move(dirty_layout_boundaries);
+		dirty_layout_boundaries.clear();
+		for (const ObserverPtr<Element>& boundary : boundaries)
+		{
+			if (boundary)
+				boundary->layout_boundary_dirty = false;
+		}
+
+		for (const ObserverPtr<Element>& boundary : boundaries)
+		{
+			// Destroyed, or moved to another document, since it was queued: whoever removed it dirtied its old parent.
+			if (!boundary || boundary->GetOwnerDocument() != this)
+				continue;
+
+			if (!FormatLayoutBoundary(boundary.get()))
+			{
+				needs_full_pass = true;
+				break;
+			}
+			layout_boundary_stats.boundary_passes++;
+		}
+
+		ClearDirtyLayoutBoundaries();
 		layout_dirty = false;
 	}
+
+	if (needs_full_pass)
+	{
+		layout_boundary_stats.escalations++;
+		FormatDocument();
+	}
+}
+
+void ElementDocument::FormatDocument()
+{
+	RMLUI_ZoneScopedN("ElementDocument::UpdateLayout");
+	RMLUI_ZoneText(source_url.c_str(), source_url.size());
+
+	// Records written during this pass carry the new generation; any older one belongs to a boundary this pass skips.
+	layout_generation++;
+	layout_boundary_stats.full_passes++;
+
+	Vector2f containing_block(0, 0);
+	if (GetParentNode() != nullptr)
+		containing_block = GetParentNode()->GetBox().GetSize();
+
+	LayoutEngine::FormatElement(this, containing_block);
+
+	// Ignore dirtied layout during document formatting. Layouting must not require re-iteration.
+	// In particular, scrollbars being enabled may set the dirty flag, but this case is already handled within the layout engine.
+	layout_dirty = false;
+	ClearDirtyLayoutBoundaries();
+}
+
+void ElementDocument::DirtyLayoutBoundary(Element* boundary)
+{
+	// A full pass formats every boundary anyway.
+	if (layout_dirty || boundary->layout_boundary_dirty)
+		return;
+
+	boundary->layout_boundary_dirty = true;
+	dirty_layout_boundaries.push_back(boundary->GetObserverPtr());
+}
+
+bool ElementDocument::FormatLayoutBoundary(Element* boundary)
+{
+	const LayoutBoundaryRecord* record = boundary->layout_boundary_record.get();
+	if (!record || record->generation != layout_generation)
+		return false;
+
+	const LayoutBoundaryRecord previous = *record;
+
+	// A stand-in for the parent container: FormatIndependent reads only the containing block from it, through
+	// LayoutDetails::GetContainingBlock. The boundary contains its own absolute descendants (checked when recorded), so
+	// none climbs to this root.
+	RootBox root(previous.containing_block);
+	UniquePtr<LayoutBox> layout_box =
+		FormattingContext::FormatIndependent(&root, boundary, previous.has_override_box ? &previous.override_box : nullptr, previous.backup_context);
+	if (!layout_box)
+		return false;
+
+	// FormatIndependent recorded the new outputs. The parent placed the boundary from the old ones; equal means that
+	// placement, and everything outside the boundary, still holds.
+	const LayoutBoundaryRecord* current = boundary->layout_boundary_record.get();
+	if (!current || !current->SameOutputs(previous))
+		return false;
+
+	// As LayoutEngine::FormatElement does after a full pass.
+	boundary->ClampScrollOffsetRecursive();
+	return true;
+}
+
+void ElementDocument::ClearDirtyLayoutBoundaries()
+{
+	for (const ObserverPtr<Element>& boundary : dirty_layout_boundaries)
+	{
+		if (boundary)
+			boundary->layout_boundary_dirty = false;
+	}
+	dirty_layout_boundaries.clear();
 }
 
 void ElementDocument::UpdatePosition()

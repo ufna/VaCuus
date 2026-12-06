@@ -137,7 +137,8 @@ namespace Style {
 
 			vertical_align_type(VerticalAlign::Baseline), drag(Drag::None), tab_index(TabIndex::None), overscroll_behavior(OverscrollBehavior::Auto),
 
-			has_mask_image(false), has_filter(false), has_backdrop_filter(false), has_box_shadow(false), text_overflow(TextOverflow::Clip)
+			has_mask_image(false), has_filter(false), has_backdrop_filter(false), has_box_shadow(false), layout_boundary(false),
+			text_overflow(TextOverflow::Clip)
 		{}
 
 		LengthPercentage::Type min_width_type : 1, max_width_type : 1;
@@ -159,6 +160,9 @@ namespace Style {
 		bool has_filter : 1;
 		bool has_backdrop_filter : 1;
 		bool has_box_shadow : 1;
+
+		// VaCuus patch #25: `layout-boundary: on`.
+		bool layout_boundary : 1;
 
 		TextOverflow text_overflow : 2;
 
@@ -294,6 +298,7 @@ namespace Style {
 		bool              has_filter()                 const { return rare.has_filter; }
 		bool              has_backdrop_filter()        const { return rare.has_backdrop_filter; }
 		bool              has_box_shadow()             const { return rare.has_box_shadow; }
+		bool              layout_boundary()            const { return rare.layout_boundary; }
 
 		// -- Assignment --
 		// Common
@@ -382,6 +387,7 @@ namespace Style {
 		void has_filter                (bool value)              { rare.has_filter                 = value; }
 		void has_backdrop_filter       (bool value)              { rare.has_backdrop_filter        = value; }
 		void has_box_shadow            (bool value)              { rare.has_box_shadow             = value; }
+		void layout_boundary           (bool value)              { rare.layout_boundary            = value; }
 
 		// clang-format on
 
