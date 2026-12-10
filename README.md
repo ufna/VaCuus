@@ -49,9 +49,9 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-> **Status: released, 1.5.0. Engines: UE 5.6, 5.7 and 5.8.** The 5.6 and 5.8
+> **Status: released, 1.6.0. Engines: UE 5.6, 5.7 and 5.8.** The 5.6 and 5.8
 > packages compile from this one source tree; the 5.7 package is derived from the 5.6
-> build with its provenance stated in the release notes. The 356-test automation suite
+> build with its provenance stated in the release notes. The 358-test automation suite
 > ships with the plugin and can be run locally (below). Supported platforms are Windows,
 > macOS, Linux, Android and iOS; consoles on request. Packages are published on
 > [GitHub Releases](https://github.com/ufna/VaCuus/releases), one archive per engine
@@ -62,10 +62,10 @@ document can be a full-screen HUD or a panel on a quad in the world.
 
 ## Features
 
-**New in 1.5.** Measure RmlUi elements from JavaScript with `getBoundingClientRect()`,
-`offsetParent`, `offset*` and `client*`. Show a tooltip, measure it and place it
-within the HUD in one script turn. Consecutive geometry reads can share one layout pass.
-[Recipes and examples](docs/buyer/ui-recipes.md).
+**New in 1.6.** Use `layout-boundary: on` on an absolute or fixed overlay so
+changes inside it can update just that subtree. Opt-in Unreal Insights scopes
+show the cost of RmlUi styling and layout.
+[Layout boundaries](docs/buyer/perf-guide.md#layout-boundaries).
 
 SVG files, inline SVG, SVG decorators and Lottie animations are built in. See
 [vector assets](docs/buyer/vector-assets.md) for markup, resource paths and cost,

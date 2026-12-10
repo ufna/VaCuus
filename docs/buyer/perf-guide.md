@@ -162,7 +162,7 @@ blur is composite-time work, deliberately outside the publish gate. The referenc
 HUD publishes 100% by design (it animates every frame); your pause menu should look
 like the M1 number, and `vacuus.M1HUD.PerfLog 1` prints the ratio so you can check.
 
-## Layout boundaries — a live overlay without relaying out the screen behind it
+## Layout boundaries
 
 By default, a layout change re-formats the whole document from its root.
 A dialog with a live readout over a list of a few hundred rows therefore pays the list's
