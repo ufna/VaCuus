@@ -1322,7 +1322,7 @@ void SVaCuusWidget::OnMouseLeave(const FPointerEvent& MouseEvent)
 	}
 
 	// Mandatory. Without ProcessMouseLeave the hover chain is never cleared and
-	// `:hover` styling sticks forever (Context.cpp:922-929). No geometry is needed --
+	// `:hover` styling sticks forever (Context.cpp:930-937). No geometry is needed --
 	// and none is given (SWidget.h:430).
 	SendInput(FVaCuusInputEvent::MouseLeave());
 }

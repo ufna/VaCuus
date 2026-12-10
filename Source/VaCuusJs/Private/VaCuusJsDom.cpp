@@ -1018,7 +1018,7 @@ JSValue FVaCuusJsViewContext::RemoveThunk(JSContext* Ctx, JSValueConst This, int
  * remains the host's NavigateBack operation; Element::Blur focuses its parent (Element.cpp:1213-1224).
  *
  * focusVisible follows RmlUi's focus events: OnFocusChange sends them over the changed chains
- * (Context.cpp:1706-1718), and the target action updates the pseudo classes (Element.cpp:2036-2047).
+ * (Context.cpp:1714-1726), and the target action updates the pseudo classes (Element.cpp:2036-2047).
  * Re-focusing the same element therefore does not change its existing :focus-visible state.
  */
 JSValue FVaCuusJsViewContext::FocusThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv)
