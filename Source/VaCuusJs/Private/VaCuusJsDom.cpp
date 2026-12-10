@@ -1018,7 +1018,7 @@ JSValue FVaCuusJsViewContext::RemoveThunk(JSContext* Ctx, JSValueConst This, int
  * remains the host's NavigateBack operation; Element::Blur focuses its parent (Element.cpp:1213-1224).
  *
  * focusVisible follows RmlUi's focus events: OnFocusChange sends them over the changed chains
- * (Context.cpp:1706-1718), and the target action updates the pseudo classes (Element.cpp:2036-2047).
+ * (Context.cpp:1723-1730, :2110-2118), and the target action updates the pseudo classes (Element.cpp:2071-2085).
  * Re-focusing the same element therefore does not change its existing :focus-visible state.
  */
 JSValue FVaCuusJsViewContext::FocusThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv)
@@ -1236,8 +1236,8 @@ JSValue FVaCuusJsViewContext::ScrollOffsetSetterThunk(JSContext* Ctx, JSValueCon
 // the pointer coming onto a control turns its tooltip on in the same event that a script places it
 // from -- is not in those boxes yet. ElementDocument::UpdateDocument is RmlUi's own answer, and its
 // header says when to call it: before asking for an element's size or position after a change, unless
-// Context::Update has run since. Its layout and position passes run only when dirty (ElementDocument.cpp:480,
-// :499), but the update walk before them visits every element of the document on each call (Element.cpp:148-149),
+// Context::Update has run since. Layout and position run only when dirty (ElementDocument.cpp:490-501, :612-618).
+// The update walk before them visits every element of the document on each call (Element.cpp:150-151),
 // so a flush costs one walk of the document even when nothing has changed. Consecutive reads in a guarded
 // script entry share a flush when no facade call is active (FVaCuusJsRuntime::CanReuseGeometryLayout).
 //

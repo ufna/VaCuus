@@ -612,9 +612,9 @@ button { display: block; tab-index: auto; width: 100px; height: 40px; }
 	//
 	// ON A DIFFERENT ELEMENT THAN STEP 1, and that is a property of RmlUi rather than tidiness:
 	// OnFocusChange dispatches Blur and Focus over the SET DIFFERENCE of the old and new focus
-	// chains (Context.cpp:1706-1718), so re-focusing the element that already holds focus dispatches
+	// chains (Context.cpp:1723-1730, :2110-2118), so re-focusing the element that already holds focus dispatches
 	// nothing at all -- and the pseudo classes are set from the Focus event's target phase
-	// (Element.cpp:2036-2047). Options therefore only land on a focus that actually moves.
+	// (Element.cpp:2071-2085). Options therefore only land on a focus that actually moves.
 	Rig.Eval(ViewId, "document.getElementById('row').focus({focusVisible: true})");
 	bool bFocusVisible = false;
 	Rig.RunOnUI([&bFocusVisible, Probe]()

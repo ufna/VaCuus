@@ -721,6 +721,14 @@ bool Context::ProcessPointerButtonDown(int button_index, int key_modifier_state)
 
 	if (button_index == 0)
 	{
+		// VaCuus patch #27: a chain left standing is a press whose release never arrived -- the host passed the press
+		// over empty space on to the game, and the game kept the release (a camera drag). Appended to again below, the
+		// chain would hold the same elements twice; a removed one is erased from it once (OnPointerElementDetach) and
+		// the next release clears :active through the freed copy. That press is over: its chain goes before this one's
+		// mousedown sets :active, or the reset would clear what this press set.
+		if (!pointer->active_chain.empty())
+			ResetActiveChain();
+
 		Element* new_focus = pointer->hover;
 
 		// Set the currently hovered element to focus if it isn't already the focus.

@@ -221,7 +221,7 @@ void DispatchInputEvent(Rml::Context& Context, const FVaCuusInputEvent& Event)
 
 		case EVaCuusInputEventKind::MouseLeave:
 			// Not optional: without it `mouse_active` stays set, the hover chain is never
-			// cleared and `:hover` styling sticks forever (Context.cpp:922-929). The next
+			// cleared and `:hover` styling sticks forever (Context.cpp:940-947). The next
 			// ProcessMouseMove re-arms the context.
 			Context.ProcessMouseLeave();
 			break;
