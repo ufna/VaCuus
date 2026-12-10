@@ -32,7 +32,7 @@
 
 <p align="center">
   <a href="https://github.com/ufna/VaCuus/releases/latest"><img src="https://img.shields.io/github/v/release/ufna/VaCuus?style=flat-square&label=release&labelColor=12171f&color=ffb43c" alt="Latest release" /></a>
-  <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/Unreal%20Engine-5.9-e7edf5?style=flat-square&logo=unrealengine&logoColor=white&labelColor=12171f" alt="Unreal Engine 5.9" /></a>
+  <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/Unreal%20Engine-5.6%2C%205.7%2C%205.8%2C%205.9-e7edf5?style=flat-square&logo=unrealengine&logoColor=white&labelColor=12171f" alt="Unreal Engine 5.6, 5.7, 5.8, 5.9" /></a>
   <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/platforms-Win%2C%20Mac%2C%20Linux%2C%20Android%2C%20iOS-6fd3f7?style=flat-square&labelColor=12171f" alt="Windows, macOS, Linux, Android, iOS" /></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-BUSL%201.1%20%E2%86%92%20MIT-9aa6b4?style=flat-square&labelColor=12171f" alt="Business Source License 1.1, converts to MIT" /></a>
 </p>
@@ -49,11 +49,16 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-**Unreal Engine 5.9** is the primary version for VaCuus. [Setup guide](docs/buyer/setup.md)
-
-VaCuus supports Windows, macOS, Linux, Android and iOS, with consoles on request.
-The plugin ships a 358-test automation suite you can run locally. The API is stable,
-with breaking changes reserved for major versions and documented in release notes.
+> **Released 1.6.0. Supports UE 5.6, 5.7, 5.8 and 5.9.** UE 5.9 is the primary
+> development version. The 5.6 and 5.8 packages compile from this one source tree.
+> The 5.7 package is derived from the 5.6 build as stated in the release notes.
+> The 358-test automation suite ships with the plugin and can be run locally (below).
+> Supported platforms are Windows, macOS, Linux, Android and iOS, with consoles on
+> request. The 1.6.0 archives cover UE 5.6, 5.7 and 5.8. Download the archive that
+> matches your engine (`VaCuus-<version>-UE5.8.zip` and its 5.6 and 5.7 siblings).
+> [GitHub Releases](https://github.com/ufna/VaCuus/releases) · [Setup guide](docs/buyer/setup.md)
+> The API is stable, with breaking changes reserved for major versions and documented
+> in release notes.
 
 ## Features
 
