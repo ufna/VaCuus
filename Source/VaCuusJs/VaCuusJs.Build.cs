@@ -18,15 +18,13 @@ public class VaCuusJs : ModuleRules
 		bEnableExceptions = false;
 		CppStandard = CppStandardVersion.Cpp20;
 
-		// OPTIMIZED IN DebugGame TOO, because the JS stack is native stack. quickjs recurses JS_CallInternal once
-		// per JS call, and the 256 KB budget (JS_SetMaxStackSize, VaCuusJsRuntime.cpp) is checked against the
-		// native stack pointer. UBT compiles a project plugin at /Od in DebugGame
-		// (UEBuildModuleCPP.cs:2629-2647), where MSVC gives every one of the interpreter's locals its own slot:
-		// one JS call takes 18 KB and the whole budget is 14 calls deep, so an ordinary document dies with
-		// RangeError "Maximum call stack size exceeded". To step through a .cpp of this module in DebugGame, put
-		// UE_DISABLE_OPTIMIZATION after its includes; through quickjs itself, comment the line out: deep scripts
-		// overflow again while it is out.
-		OptimizeCode = CodeOptimization.Always;
+		// QuickJS checks native stack use against a 256 KB budget (VaCuusJsRuntime.cpp:109-115).
+		// UBT's DebugGame default for project modules (UEBuildModuleCPP.cs:2626-2632) can exhaust
+		// it during a Preact mount. Override that default while respecting explicit target rules.
+		if (Target.Configuration == UnrealTargetConfiguration.DebugGame && OptimizeCode == CodeOptimization.Default)
+		{
+			OptimizeCode = CodeOptimization.Always;
+		}
 
 		// The relay .c TUs in Private/Gen (see gen_relays.sh). Upstream builds C11
 		// with GNU extensions (quickjs-ng CMakeLists.txt:9-11); UBT's C11 is strict
