@@ -32,7 +32,7 @@
 
 <p align="center">
   <a href="https://github.com/ufna/VaCuus/releases/latest"><img src="https://img.shields.io/github/v/release/ufna/VaCuus?style=flat-square&label=release&labelColor=12171f&color=ffb43c" alt="Latest release" /></a>
-  <a href="#unreal-engine-versions"><img src="https://img.shields.io/badge/Unreal%20Engine-5.6%E2%80%935.8%20%7C%205.9%20Linux%20source-e7edf5?style=flat-square&logo=unrealengine&logoColor=white&labelColor=12171f" alt="Unreal Engine 5.6–5.8 release archives and UE 5.9 Linux source builds" /></a>
+  <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/Unreal%20Engine-5.9-e7edf5?style=flat-square&logo=unrealengine&logoColor=white&labelColor=12171f" alt="Unreal Engine 5.9" /></a>
   <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/platforms-Win%2C%20Mac%2C%20Linux%2C%20Android%2C%20iOS-6fd3f7?style=flat-square&labelColor=12171f" alt="Windows, macOS, Linux, Android, iOS" /></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-BUSL%201.1%20%E2%86%92%20MIT-9aa6b4?style=flat-square&labelColor=12171f" alt="Business Source License 1.1, converts to MIT" /></a>
 </p>
@@ -49,15 +49,7 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-## Unreal Engine versions
-
-| Unreal Engine | Install VaCuus |
-| --- | --- |
-| **5.6, 5.7, 5.8** | Download the VaCuus 1.6.0 archive for your engine. [GitHub release](https://github.com/ufna/VaCuus/releases/tag/v1.6.0) |
-| **5.9 on Linux** | Build VaCuus from this repository in a C++ project. The editor and cooked Development game were verified on UE 5.9.0. [Source setup](docs/buyer/setup.md) |
-
-The 5.6 and 5.8 archives were built on their respective engines. The 5.7 archive is
-derived from the 5.6 build, as documented in the release notes.
+**Unreal Engine 5.9** is the primary version for VaCuus. [Setup guide](docs/buyer/setup.md)
 
 VaCuus supports Windows, macOS, Linux, Android and iOS, with consoles on request.
 The plugin ships a 358-test automation suite you can run locally. The API is stable,
