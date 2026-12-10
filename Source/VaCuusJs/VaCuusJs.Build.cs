@@ -18,6 +18,14 @@ public class VaCuusJs : ModuleRules
 		bEnableExceptions = false;
 		CppStandard = CppStandardVersion.Cpp20;
 
+		// QuickJS checks native stack use against a 256 KB budget (VaCuusJsRuntime.cpp:109-115).
+		// UBT's DebugGame default for project modules (UEBuildModuleCPP.cs:2626-2632) can exhaust
+		// it during a Preact mount. Override that default while respecting explicit target rules.
+		if (Target.Configuration == UnrealTargetConfiguration.DebugGame && OptimizeCode == CodeOptimization.Default)
+		{
+			OptimizeCode = CodeOptimization.Always;
+		}
+
 		// The relay .c TUs in Private/Gen (see gen_relays.sh). Upstream builds C11
 		// with GNU extensions (quickjs-ng CMakeLists.txt:9-11); UBT's C11 is strict
 		// -std=c11 (ClangToolChain.cs:559-561), which clang accepts for these
