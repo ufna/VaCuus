@@ -164,26 +164,26 @@ like the M1 number, and `vacuus.M1HUD.PerfLog 1` prints the ratio so you can che
 
 ## Layout boundaries — a live overlay without relaying out the screen behind it
 
-Any layout change, anywhere in a document, re-formats the whole document from its root.
+By default, a layout change re-formats the whole document from its root.
 A dialog with a live readout over a list of a few hundred rows therefore pays the list's
 full layout on every change in the dialog. Measured on a slider drag in such a dialog:
 layout 7.0 ms per UI frame, about 14 ms a pass, UI frames down to 45-65/s.
 
 `layout-boundary: on` (vendored patch #25) fixes that for overlays. A change inside the
-element formats that element alone; a full pass follows only when its own box, overflow
-or baseline moved. The same drag: layout 0.23 ms per UI frame, 0.45 ms a pass, ~96
-frames/s.
+element can format that element alone. Layout falls back to a full pass if the
+boundary's box, visible overflow or baseline changes, its previous layout is unavailable,
+or formatting raises another invalidation. In the same drag, layout took 0.23 ms per UI
+frame and 0.45 ms per pass, at about 96 UI frames/s.
 
 - **Absolute or fixed only.** Anything else is ignored, with a warning once per element.
 - **Edge-pinned is the shape that pays most.** `position: absolute; top: 0px; right: 0px;
-  bottom: 0px; left: 0px;` — the box never depends on its content, so a change inside never
-  falls back to a full pass. A modal backdrop with its dialog centred inside is exactly
-  this; one declaration on the backdrop class covers every dialog.
+  bottom: 0px; left: 0px;` keeps the box size independent of its content. A modal
+  backdrop with a centred dialog can often use this layout for boundary-only updates.
 - **Content-sized works, at a cost.** An absolute box with an auto width falls back to a
   full pass whenever its content changes its size, and pays nothing extra when it does not.
 - **A list or panel in flow cannot be one.** Put the live content in an overlay instead.
 - **Check it.** `ElementDocument::GetLayoutBoundaryStats()` counts full passes, boundary
-  passes and fallbacks; a boundary that keeps falling back is a content-sized one.
+  passes and fallbacks.
 
 What does NOT need a boundary: moving a slider bar, transforms, and replacing an existing
 `<svg>` element's markup lay out nothing.

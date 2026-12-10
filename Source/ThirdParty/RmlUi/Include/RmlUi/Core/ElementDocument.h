@@ -126,8 +126,8 @@ public:
 		int full_passes = 0;
 		/// Boundaries formatted on their own, without a full pass.
 		int boundary_passes = 0;
-		/// Boundary-only updates that had to fall back to a full pass: a boundary's outer box changed, or it was not
-		/// formatted in the last full pass.
+		/// Boundary-only updates that needed a full pass because their inputs or outputs changed, or because
+		/// formatting raised further invalidations.
 		int escalations = 0;
 	};
 	const LayoutBoundaryStats& GetLayoutBoundaryStats() const { return layout_boundary_stats; }

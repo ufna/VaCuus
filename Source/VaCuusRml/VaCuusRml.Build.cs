@@ -152,7 +152,7 @@ public class VaCuusRml : ModuleRules
 		// (Include/RmlUi/Core/Profiling.h). Off by default: every zone is a scope on the layout and
 		// style hot paths. Set true locally to profile. Private, so only this module's own sources
 		// compile them; Core, already a dependency, carries CpuProfilerTrace.
-		const bool bRmlInsightsZones = false;
+		bool bRmlInsightsZones = false;
 		if (bRmlInsightsZones)
 		{
 			PrivateDefinitions.Add("RMLUI_UE_INSIGHTS_PROFILING=1");

@@ -1369,7 +1369,7 @@ Element* Element::AppendChild(ElementPtr child, bool dom_element)
 
 	// VaCuus patch #25: our children changed, not our own properties.
 	if (dom_element)
-		DirtyLayoutFrom(this);
+		DirtyLayoutForChildren();
 
 	return child_ptr;
 }
@@ -1403,7 +1403,7 @@ Element* Element::InsertBefore(ElementPtr child, Element* adjacent_element)
 		if ((int)child_index >= GetNumChildren())
 			num_non_dom_children++;
 		else
-			DirtyLayoutFrom(this);
+			DirtyLayoutForChildren();
 
 		children.insert(children.begin() + child_index, std::move(child));
 		child_ptr->SetParent(this);
@@ -1496,7 +1496,7 @@ ElementPtr Element::RemoveChild(Element* child)
 
 			detached_child->SetParent(nullptr);
 
-			DirtyLayoutFrom(this);
+			DirtyLayoutForChildren();
 			DirtyStackingContext();
 			DirtyDefinition(DirtyNodes::Self);
 
@@ -1812,6 +1812,18 @@ void Element::OnAttributeChange(const ElementAttributes& changed_attributes)
 void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 {
 	RMLUI_ZoneScoped;
+	if (GetComputedValues().layout_boundary() && !layout_boundary_warned &&
+		(changed_properties.Contains(PropertyId::LayoutBoundary) || changed_properties.Contains(PropertyId::Position)))
+	{
+		const Style::Position position = GetPosition();
+		if (position != Style::Position::Absolute && position != Style::Position::Fixed)
+		{
+			// An in-flow block can be formatted by its parent context (BlockFormattingContext.cpp:225-253).
+			layout_boundary_warned = true;
+			Log::Message(Log::LT_WARNING, "layout-boundary ignored: the element must be absolutely positioned or fixed: %s", GetAddress().c_str());
+		}
+	}
+
 	const bool top_right_bottom_left_changed = (           //
 		changed_properties.Contains(PropertyId::Top) ||    //
 		changed_properties.Contains(PropertyId::Right) ||  //
@@ -1990,10 +2002,18 @@ void Element::DirtyLayout()
 	DirtyLayoutFrom(parent);
 }
 
+void Element::DirtyLayoutForChildren()
+{
+	if (GetComputedValues().layout_boundary())
+		DirtyLayoutFrom(this);
+	else
+		DirtyLayout();
+}
+
 void Element::DirtyLayoutFrom(Element* first)
 {
 	ElementDocument* document = GetOwnerDocument();
-	if (!document)
+	if (!document || document->layout_dirty)
 		return;
 
 	// VaCuus patch #25. The nearest boundary owns the change. Nested boundaries: the inner one is formatted alone, and
@@ -2161,6 +2181,8 @@ void Element::SetOwnerDocument(ElementDocument* document, bool force_set)
 	// If this element is a document, then never change owner_document, except if forced.
 	if (owner_document != this || force_set)
 	{
+		// A detached subtree can be reinserted under a different containing block in the same generation.
+		layout_boundary_record.reset();
 		owner_document = document;
 		for (ElementPtr& child : children)
 			child->SetOwnerDocument(document, false);

@@ -30,6 +30,24 @@ namespace VaCuusLayoutBoundaryTest
 {
 static const char* GContextName = "vacuus_layout_boundary_test";
 
+class FLayoutCallback final : public Rml::Element
+{
+public:
+	explicit FLayoutCallback(const Rml::String& Tag) : Rml::Element(Tag) {}
+
+	Rml::Element* RemoveOnNextLayout = nullptr;
+
+protected:
+	virtual void OnLayout() override
+	{
+		if (Rml::Element* Child = RemoveOnNextLayout)
+		{
+			RemoveOnNextLayout = nullptr;
+			Child->GetParentNode()->RemoveChild(Child);
+		}
+	}
+};
+
 /**
  * #backdrop is the modal backdrop shape: absolute, pinned to all four edges, so its box never depends on what is
  * inside it. #shrink is absolute with an auto width, so its box is its content's: a change inside must escalate.
@@ -48,10 +66,14 @@ body { display: block; width: 100%; height: 100%; font-family: LatoLatin; }
 #after { display: block; height: 10px; }
 #shrink { display: block; position: absolute; top: 0px; left: 0px; layout-boundary: on; }
 #wide { display: block; width: 50px; height: 10px; }
-#static { display: block; overflow: hidden; height: 50px; layout-boundary: on; }
+#static { display: block; height: 50px; layout-boundary: on; }
 #static-inner { display: block; }
 #flexdrop { display: flex; position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px; align-items: center; justify-content: center; layout-boundary: on; }
 #centered { display: block; width: 100px; height: 20px; }
+#hidden-wrap { display: block; }
+#nested { display: block; position: absolute; top: 0px; left: 0px; width: 100px; height: 60px; layout-boundary: on; }
+#nested-child { display: block; width: 20px; height: 20px; }
+layout-callback { display: flow-root; }
 </style></head>
 <body>
 	<div id="list">
@@ -59,7 +81,10 @@ body { display: block; width: 100%; height: 100%; font-family: LatoLatin; }
 		<div class="row" id="row1">row 1</div>
 		<div class="row" id="row2">row 2</div>
 	</div>
-	<div id="backdrop"><div id="grow"/><div id="after"/></div>
+	<div id="backdrop">
+		<div id="hidden-wrap"><div id="nested"><div id="nested-child"/></div></div>
+		<div id="grow"/><div id="after"/><layout-callback id="callback"/>
+	</div>
 	<div id="shrink"><div id="wide"/></div>
 	<div id="static"><div id="static-inner"/></div>
 	<div id="flexdrop"><div id="centered"/></div>
@@ -79,6 +104,7 @@ bool FVaCuusLayoutBoundaryTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
+	Rml::ElementInstancerGeneric<FLayoutCallback> CallbackInstancer;
 	FVaCuusEngine& Engine = FVaCuusEngine::Get();
 	if (!TestTrue(TEXT("Initialized"), Engine.Initialize()))
 	{
@@ -89,6 +115,7 @@ bool FVaCuusLayoutBoundaryTest::RunTest(const FString& Parameters)
 		Engine.Shutdown();
 	};
 
+	Rml::Factory::RegisterElementInstancer("layout-callback", &CallbackInstancer);
 	Rml::Context* Context = Rml::CreateContext(GContextName, Rml::Vector2i(400, 300));
 	if (!TestNotNull(TEXT("Context"), Context))
 	{
@@ -121,6 +148,7 @@ bool FVaCuusLayoutBoundaryTest::RunTest(const FString& Parameters)
 		return Found;
 	};
 
+	Rml::Element* List = FindElement("list");
 	Rml::Element* Grow = FindElement("grow");
 	Rml::Element* After = FindElement("after");
 	Rml::Element* Shrink = FindElement("shrink");
@@ -128,7 +156,10 @@ bool FVaCuusLayoutBoundaryTest::RunTest(const FString& Parameters)
 	Rml::Element* StaticInner = FindElement("static-inner");
 	Rml::Element* Row0 = FindElement("row0");
 	Rml::Element* Centered = FindElement("centered");
-	if (!Grow || !After || !Shrink || !Wide || !StaticInner || !Row0 || !Centered)
+	Rml::Element* HiddenWrap = FindElement("hidden-wrap");
+	Rml::Element* NestedChild = FindElement("nested-child");
+	FLayoutCallback* LayoutCallback = static_cast<FLayoutCallback*>(FindElement("callback"));
+	if (!List || !Grow || !After || !Shrink || !Wide || !StaticInner || !Row0 || !Centered || !HiddenWrap || !NestedChild || !LayoutCallback)
 	{
 		return false;
 	}
@@ -240,6 +271,44 @@ bool FVaCuusLayoutBoundaryTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("inside #flexdrop: (25) no full pass"), Now.full_passes, Before.full_passes);
 		TestEqual(TEXT("inside #flexdrop: one boundary pass"), Now.boundary_passes, Before.boundary_passes + 1);
 		TestCentered(TEXT("after a boundary pass"));
+	}
+
+	// Hiding the wrapper only formats the outer boundary, so the nested boundary still has a record
+	// with the current document generation. A later update must still skip the hidden subtree.
+	{
+		const FStats BeforeHide = Document->GetLayoutBoundaryStats();
+		HiddenWrap->SetProperty("display", "none");
+		Context->Update();
+
+		const FStats BeforeChange = Document->GetLayoutBoundaryStats();
+		TestEqual(TEXT("hiding the nested boundary uses the outer boundary"), BeforeChange.boundary_passes, BeforeHide.boundary_passes + 1);
+		TestEqual(TEXT("hiding the nested boundary keeps the full-pass generation"), BeforeChange.full_passes, BeforeHide.full_passes);
+		TestEqual(TEXT("nested child starts 20px wide"), NestedChild->GetBox().GetSize().x, 20.0f);
+
+		NestedChild->SetProperty("width", "35px");
+		Context->Update();
+		const FStats Now = Document->GetLayoutBoundaryStats();
+		TestEqual(TEXT("hidden nested boundary is skipped"), Now.boundary_passes, BeforeChange.boundary_passes);
+		TestEqual(TEXT("hidden nested boundary needs no full pass"), Now.full_passes, BeforeChange.full_passes);
+		TestEqual(TEXT("hidden nested child keeps its previous geometry"), NestedChild->GetBox().GetSize().x, 20.0f);
+
+		HiddenWrap->RemoveProperty("display");
+		Context->Update();
+		TestEqual(TEXT("showing the nested boundary applies its new geometry"), NestedChild->GetBox().GetSize().x, 35.0f);
+	}
+
+	// A native layout callback can change the DOM outside the formatted subtree.
+	{
+		const FStats Before = Document->GetLayoutBoundaryStats();
+		TestEqual(TEXT("outside list starts with three rows"), List->GetBox().GetSize().y, 60.0f);
+		LayoutCallback->RemoveOnNextLayout = Row0;
+		Grow->SetInnerRML("<div class=\"slab\"/>");
+		Context->Update();
+
+		const FStats Now = Document->GetLayoutBoundaryStats();
+		TestEqual(TEXT("layout callback removed an outside row"), List->GetNumChildren(), 2);
+		TestEqual(TEXT("the outside invalidation causes a full pass"), Now.full_passes, Before.full_passes + 1);
+		TestEqual(TEXT("the outside list has the geometry of two rows"), List->GetBox().GetSize().y, 40.0f);
 	}
 
 	return true;

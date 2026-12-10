@@ -27,7 +27,7 @@
 #elif defined(RMLUI_UE_INSIGHTS_PROFILING)
 
 	// VaCuus patch #26: RmlUi's zones as Unreal Insights CPU scopes, on the cpu trace channel. Names are
-	// static strings, as TRACE_CPUPROFILER_EVENT_SCOPE_STR requires (CpuProfilerTrace.h:425-428):
+	// static strings, as TRACE_CPUPROFILER_EVENT_SCOPE_STR requires (CpuProfilerTrace.h:405-409):
 	// the function for a bare zone, the literal for a named one. Colours, plots, frame marks and
 	// zone text have no Insights counterpart and compile to nothing.
 	//

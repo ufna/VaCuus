@@ -2,7 +2,6 @@
 #include "../../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../../Include/RmlUi/Core/Element.h"
 #include "../../../Include/RmlUi/Core/ElementDocument.h"
-#include "../../../Include/RmlUi/Core/Log.h"
 #include "../../../Include/RmlUi/Core/Profiling.h"
 #include "BlockFormattingContext.h"
 #include "ContainerBox.h"
@@ -44,14 +43,6 @@ void FormattingContext::RecordLayoutBoundary(ContainerBox* parent_container, Ele
 	if (position != Style::Position::Absolute && position != Style::Position::Fixed)
 	{
 		element->layout_boundary_record.reset();
-		if (!element->layout_boundary_warned)
-		{
-			element->layout_boundary_warned = true;
-			Log::Message(Log::LT_WARNING,
-				"layout-boundary ignored: the element must be absolutely positioned or fixed. Every change inside it lays out the "
-				"whole document: %s",
-				element->GetAddress().c_str());
-		}
 		return;
 	}
 

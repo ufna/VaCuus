@@ -665,6 +665,7 @@ private:
 	/// document when there is none. DirtyLayout() starts at the parent, since a change to an element's own properties
 	/// may change how its parent places it; a change to its children starts at the element itself.
 	void DirtyLayoutFrom(Element* first);
+	void DirtyLayoutForChildren();
 
 	void SetDataModel(DataModel* new_data_model);
 

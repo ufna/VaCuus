@@ -16,8 +16,8 @@ struct LayoutBoundaryRecord {
 	// last full pass (hidden, or not an independent formatting context), so its inputs are unknown.
 	uint32_t generation = 0;
 
-	// Inputs: FormattingContext::FormatIndependent's arguments, the containing block already resolved against the
-	// parent container (LayoutDetails::GetContainingBlock, scrollbars subtracted).
+	// Inputs: FormattingContext::FormatIndependent's arguments and the padding box of the containing block
+	// (LayoutDetails::GetContainingBlock).
 	Vector2f containing_block;
 	bool has_override_box = false;
 	Box override_box;

@@ -477,6 +477,16 @@ void ElementDocument::UpdateDocument()
 	UpdatePosition();
 }
 
+static bool IsExcludedFromLayout(const Element* element)
+{
+	for (; element; element = element->GetParentNode())
+	{
+		if (element->GetComputedValues().display() == Style::Display::None)
+			return true;
+	}
+	return false;
+}
+
 void ElementDocument::UpdateLayout()
 {
 	// Note: Carefully consider when to call this function for performance reasons.
@@ -494,7 +504,7 @@ void ElementDocument::UpdateLayout()
 	{
 		RMLUI_ZoneScopedN("ElementDocument::UpdateLayout Boundaries");
 
-		// Formatting may queue a boundary again, as it may set layout_dirty: ignored, as for a full pass below.
+		// Clear the queued flags up front so invalidation from layout callbacks can be detected during the pass.
 		const Vector<ObserverPtr<Element>> boundaries = std::move(dirty_layout_boundaries);
 		dirty_layout_boundaries.clear();
 		for (const ObserverPtr<Element>& boundary : boundaries)
@@ -509,16 +519,18 @@ void ElementDocument::UpdateLayout()
 			if (!boundary || boundary->GetOwnerDocument() != this)
 				continue;
 
-			if (!FormatLayoutBoundary(boundary.get()))
+			// A scoped parent pass may have skipped this hidden subtree without changing the full-pass generation.
+			if (IsExcludedFromLayout(boundary.get()))
+				continue;
+
+			// OnLayout and OnResize can dirty other parts of the document. The scoped pass never reaches them.
+			if (!FormatLayoutBoundary(boundary.get()) || layout_dirty || !dirty_layout_boundaries.empty())
 			{
 				needs_full_pass = true;
 				break;
 			}
 			layout_boundary_stats.boundary_passes++;
 		}
-
-		ClearDirtyLayoutBoundaries();
-		layout_dirty = false;
 	}
 
 	if (needs_full_pass)
@@ -562,7 +574,7 @@ void ElementDocument::DirtyLayoutBoundary(Element* boundary)
 bool ElementDocument::FormatLayoutBoundary(Element* boundary)
 {
 	const LayoutBoundaryRecord* record = boundary->layout_boundary_record.get();
-	if (!record || record->generation != layout_generation)
+	if (!boundary->GetComputedValues().layout_boundary() || !record || record->generation != layout_generation)
 		return false;
 
 	const LayoutBoundaryRecord previous = *record;
