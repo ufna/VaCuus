@@ -1316,3 +1316,41 @@ element updates while the original traversal is still on the stack.
 
 Tests: VaCuus.Js.Dom.GeometryFlush checks both entry points using an animation finished
 by a document update and a select change dispatched during a context update.
+
+Patch #27 -- a press whose release never arrives leaves its active chain, and a later release clears
+:active through freed elements.
+
+Written 2026-12-09 in a game's vendored copy, after an editor crash (0xC0000409 in ucrtbase's
+invoke_watson, UI thread: ProcessMouseButtonUp -> ProcessPointerButtonUp -> ResetActiveChain ->
+Element::SetPseudoClass("active", false) -> ElementStyle's pseudo_classes erase -> the STL's
+check on a freed buffer). File: Source/Core/Context.cpp (ProcessPointerButtonDown). The hunk
+carries "VaCuus patch #27".
+
+Symptom: a game whose camera turns while the left button is held over its full-screen document.
+SVaCuusWidget queues every press to RmlUi (SVaCuusWidget.cpp:897-907) and answers Unhandled for one
+over no interactive rect (:930-934), so the press goes on to the game. The viewport takes the mouse
+capture on it (SceneViewport.cpp:722, :746), Slate routes the release to the captor alone
+(SlateApplication.cpp:5551-5565), and RmlUi never hears it. MouseCancel does not cover this: the
+widget sends it when it loses a capture of its own (SVaCuusWidget.cpp:1367-1377), and a press it
+passed on never had one. Two such drags over the same element, the element then redrawn (a document
+that rewrites its marks as the camera moves), and the next click anywhere crashes on its release.
+
+THE DEFECT IS UPSTREAM'S. ProcessMouseButtonDown appends the hover chain to the active chain and
+relies on the release to clear it. With the release lost, the next press appends again, so the
+chain holds the same elements twice. OnElementDetach erases an element from it once (std::find,
+then erase), so a removed element stays in it once, freed, and ResetActiveChain writes into it.
+
+The fix, in ProcessPointerButtonDown, primary button: a chain still standing at a press belongs to
+a press that is over; ResetActiveChain runs first, before the press's mousedown sets :active (a
+reset after it would clear what this press set). The chain therefore never holds an element twice,
+and a lost release no longer keeps :active on its elements past the next press. Held once, an
+element leaves the chain by itself: OnElementDetach erases it when it is removed, and when its
+document is released (~ElementDocument detaches every descendant).
+Secondary fingers keep their own chains (patch #18), already erased with remove/erase.
+
+Cost: nothing on an ordinary press, whose chain the release has emptied.
+
+Tests: VaCuus.Core.Input.ActiveChainLostRelease (VaCuusInputActiveChainTest.cpp) -- a lost release
+over #a, a second press over #a, #a removed and held alive, then a click on #b: #b clicks once and
+the click leaves the removed #a alone (its :active is not cleared through the chain); and a lost
+release over #b loses :active at the next press, not at that press's release.
