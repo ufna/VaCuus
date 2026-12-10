@@ -148,6 +148,16 @@ public class VaCuusRml : ModuleRules
 		});
 		PrivateDependencyModuleNames.Add("VaCuusVectorDependencies");
 
+		// VaCuus patch #26 (VENDORED_TAG.txt): RmlUi's zones as Unreal Insights CPU scopes
+		// (Include/RmlUi/Core/Profiling.h). Off by default: every zone is a scope on the layout and
+		// style hot paths. Set true locally to profile. Private, so only this module's own sources
+		// compile them; Core, already a dependency, carries CpuProfilerTrace.
+		bool bRmlInsightsZones = false;
+		if (bRmlInsightsZones)
+		{
+			PrivateDefinitions.Add("RMLUI_UE_INSIGHTS_PROFILING=1");
+		}
+
 		PrivateDependencyModuleNames.AddRange(new[] { "Core" });
 
 		// FreeType2 plus the two libraries IT needs, named here rather than inherited.

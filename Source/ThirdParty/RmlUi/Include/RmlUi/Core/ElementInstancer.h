@@ -75,13 +75,18 @@ public:
 
 	ElementPtr InstanceElement(Element* /*parent*/, const String& tag, const XMLAttributes& /*attributes*/) override
 	{
+		// Insights is a private module define. Keep this public template identical in consuming modules.
+#if defined(RMLUI_TRACY_PROFILING)
 		RMLUI_ZoneScopedN("ElementGenericInstance");
+#endif
 		return ElementPtr(new T(tag));
 	}
 
 	void ReleaseElement(Element* element) override
 	{
+#if defined(RMLUI_TRACY_PROFILING)
 		RMLUI_ZoneScopedN("ElementGenericRelease");
+#endif
 		delete element;
 	}
 };

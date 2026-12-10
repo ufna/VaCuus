@@ -80,6 +80,10 @@ ANNOTATIONS = {
     "(perf-guide.md, Exp-GLYPH-WARMUP). Budget it at load, not per frame.",
     "pointer-events": "Inherited, but there is no subtree pruning -- `none` on a parent still walks "
     "children during hit tests (docs/research/m2-api-notes/rmlui-input.md:198).",
+    "layout-boundary": "VaCuus patch #25. `on`: a layout change inside the element lays out that element "
+    "alone, not the document; a full pass follows only if its own box, overflow or baseline moved. "
+    "Must be `position: absolute` or `fixed`, else it warns once and does nothing. Fits an edge-pinned "
+    "overlay (`position: absolute` on all four edges). See perf-guide.md, \"Layout boundaries\".",
     "nav-up": "The nav-* family is NOT inherited: spatial-nav rules must sit on the focusable "
     "element itself, and targets use `#id` syntax (rmlui-input.md:190-207, :450).",
     "nav-down": "See nav-up.",

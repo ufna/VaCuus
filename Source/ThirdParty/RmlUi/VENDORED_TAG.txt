@@ -1317,6 +1317,64 @@ element updates while the original traversal is still on the stack.
 Tests: VaCuus.Js.Dom.GeometryFlush checks both entry points using an animation finished
 by a document update and a select change dispatched during a context update.
 
+Patch #25 -- `layout-boundary: on` lays out one subtree, not the document (2026-12-06).
+
+Usage and measurements: docs/buyer/perf-guide.md, "Layout boundaries".
+
+New property `layout-boundary: off | on` (PropertyId::LayoutBoundary, rare computed
+value, forces layout). Element::DirtyLayout no longer forwards straight to the document:
+DirtyLayoutFrom walks up to the nearest boundary and queues it on the document instead.
+DirtyLayout starts at the parent (an element's own properties may move it in its parent);
+child insertion and removal start at the element itself (AppendChild, InsertBefore,
+RemoveChild). No boundary above: the document is dirtied, as before.
+
+FormattingContext::FormatIndependent records, for every boundary it formats, its inputs
+(resolved containing block, override box, backup context) and what its parent reads back
+(box, visible overflow, baseline), in a LayoutBoundaryRecord stamped with the document's
+full-pass generation. The last call in a pass wins, which is the final one for flex and
+table items.
+
+ElementDocument::UpdateLayout: a dirty document formats in full, as before. Otherwise each
+queued boundary is formatted alone against a RootBox stand-in holding its recorded
+containing block. Hidden subtrees are skipped, even when their record predates only a
+boundary pass. Changed outputs, missing inputs, or invalidation during scoped formatting
+trigger a full pass. Patch #24's TryUpdateDocument reaches the same UpdateLayout for JS
+geometry reads.
+
+A boundary must be `position: absolute` or `fixed`; one that is not logs a warning once and
+is never recorded. Positioned, its own absolute and fixed descendants do not climb past it
+to the stand-in. Out of flow, no parent asks it for a shrink-to-fit width -- and none may
+be asked for: FlexContainer::GetShrinkToFitWidth re-formats the whole subtree in a 10000px
+measuring root (ContainerBox.cpp:263-270, FlexFormattingContext.cpp:95-113). The first
+version recorded it, after the real layout, and drew every flex-centred dialog top-left
+with its content at measuring widths.
+
+New files: Source/Core/Layout/LayoutBoundary.h (header only, no relay needed).
+Observable: ElementDocument::GetLayoutBoundaryStats (full passes, boundary passes,
+escalations). VaCuus.Core.Layout.Boundary covers an edge-pinned block boundary, an
+edge-pinned flex boundary centring its child (after a full pass and after a boundary pass),
+a change outside, a content-sized boundary escalating, an in-flow boundary, both kinds
+of change in one frame, a hidden nested boundary, and an OnLayout callback that changes
+the document outside a boundary. The original cases were verified on Win64 UE 5.8.
+Restore checks: forwarding DirtyLayout
+to the document fails the boundary-pass and escalation assertions; skipping SameOutputs
+fails both #shrink escalation assertions; recording the shrink-to-fit width again fails
+the centring assertions.
+
+Patch #26 -- RmlUi's profiling zones as Unreal Insights CPU scopes (2026-12-06).
+
+Include/RmlUi/Core/Profiling.h gains an RMLUI_UE_INSIGHTS_PROFILING branch beside Tracy's:
+named zones become TRACE_CPUPROFILER_EVENT_SCOPE_STR, bare ones take __FUNCTION__; colour,
+text, plots and frame marks compile to nothing. The engine header is included inside a
+pushed and popped warning state, since WindowsPlatformCompilerSetup.h:36 turns C4800 into
+an error for every RmlUi source after it. Public templates keep the same definitions in
+modules that consume RmlUi. Context::Update gains one zone per phase
+(DataModels, Style, Layout); SVGCache one for parsing inline markup and one for rasterizing.
+
+Off by default: VaCuusRml.Build.cs adds the define only when bRmlInsightsZones is set true.
+Off, every RMLUI_Zone* expands to nothing, as before. These zones measured patch #25
+(docs/buyer/perf-guide.md, "Layout boundaries").
+
 Patch #27 -- a press whose release never arrives leaves its active chain, and a later release clears
 :active through freed elements.
 
