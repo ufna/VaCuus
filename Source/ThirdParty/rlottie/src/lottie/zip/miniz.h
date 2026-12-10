@@ -1674,7 +1674,9 @@ MINIZ_EXPORT mz_bool mz_zip_writer_add_read_buf_callback(
 /* level_and_flags - compression level (0-10, see MZ_BEST_SPEED,
  * MZ_BEST_COMPRESSION, etc.) logically OR'd with zero or more mz_zip_flags, or
  * just set to MZ_DEFAULT_COMPRESSION. */
-MINIZ_EXPORT mz_bool mz_zip_writer_add_file(
+/* VaCuus: keep this implementation local. OpenColorIO links minizip-ng
+ * (UE 5.9 OpenColorIOLib.Build.cs:46), which defines the same C symbol. */
+static mz_bool mz_zip_writer_add_file(
     mz_zip_archive *pZip, const char *pArchive_name, const char *pSrc_filename,
     const void *pComment, mz_uint16 comment_size, mz_uint level_and_flags,
     mz_uint32 ext_attributes);
@@ -9091,10 +9093,10 @@ mz_bool mz_zip_writer_add_cfile(
       user_extra_data_central_len);
 }
 
-mz_bool mz_zip_writer_add_file(mz_zip_archive *pZip, const char *pArchive_name,
-                               const char *pSrc_filename, const void *pComment,
-                               mz_uint16 comment_size, mz_uint level_and_flags,
-                               mz_uint32 ext_attributes) {
+static mz_bool mz_zip_writer_add_file(
+    mz_zip_archive *pZip, const char *pArchive_name, const char *pSrc_filename,
+    const void *pComment, mz_uint16 comment_size, mz_uint level_and_flags,
+    mz_uint32 ext_attributes) {
   MZ_FILE *pSrc_file = NULL;
   mz_uint64 uncomp_size = 0;
   MZ_TIME_T file_modified_time;

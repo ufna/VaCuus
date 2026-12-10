@@ -357,7 +357,7 @@ private:
 		JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv, int Magic, JSValueConst* FuncData);
 
 	/** The vacuus.view getter: {id, width, height} computed at read time. */
-	static JSValue ViewGetterThunk(JSContext* Ctx, JSValueConst This);
+	static JSValue ViewGetterThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv);
 
 	/** vacuus.stats(): {updateMs, renderMs, fps} from the always-on last-sample store (FVaCuusPerfLog). */
 	static JSValue StatsThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv);

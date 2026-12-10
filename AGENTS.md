@@ -136,18 +136,18 @@ entirely; the recipe and its trap are on `VaCuus-akj.6.22`.)
 
 ```bash
 # Build (editor target)
-cd /w/Unreal/UnrealEngine && ./Engine/Build/BatchFiles/Linux/Build.sh \
+cd /w/Unreal/UE5.9 && ./Engine/Build/BatchFiles/Linux/Build.sh \
   VcHostEditor Linux Development -project=/w/Unreal/VcHost/VcHost.uproject
 
 # Build (monolithic game target — exercises a different code path, check it before a milestone lands)
 ./Engine/Build/BatchFiles/Linux/Build.sh VcHost Linux Development -project=/w/Unreal/VcHost/VcHost.uproject
 
 # Automation suite
-/w/Unreal/UnrealEngine/Engine/Binaries/Linux/UnrealEditor-Cmd /w/Unreal/VcHost/VcHost.uproject \
+/w/Unreal/UE5.9/Engine/Binaries/Linux/UnrealEditor-Cmd /w/Unreal/VcHost/VcHost.uproject \
   -ExecCmds="Automation RunTests VaCuus; Quit" -unattended -nullrhi -nosplash
 
 # Headless visual run
-/w/Unreal/UnrealEngine/Engine/Binaries/Linux/UnrealEditor /w/Unreal/VcHost/VcHost.uproject \
+/w/Unreal/UE5.9/Engine/Binaries/Linux/UnrealEditor /w/Unreal/VcHost/VcHost.uproject \
   -game -RenderOffscreen -ForceRes -resx=1920 -resy=1080 \
   -ExecCmds="vacuus.M2Demo, vacuus.M1HUD.AutoShot 10"
 ```

@@ -947,6 +947,16 @@ bool FVaCuusJsDomTwoViewIsolationTest::RunTest(const FString& Parameters)
 			" document.getElementById('only-beta') !== null].map(String).join('|')"),
 		FString(TEXT("beta|null|true")));
 
+	const char* ReadView = "(({id, width, height}) => [id, width, height].join('|'))(vacuus.view)";
+	TestEqual(TEXT("vacuus.view reports the initial bounds"), Rig.Eval(ViewAlpha, ReadView),
+		FString::Printf(TEXT("%u|400|300"), ViewAlpha));
+
+	Rig.Thread->EnqueueResize(ViewAlpha, FIntPoint(640, 360));
+	TestEqual(TEXT("vacuus.view reports the resized bounds on the next read"), Rig.Eval(ViewAlpha, ReadView),
+		FString::Printf(TEXT("%u|640|360"), ViewAlpha));
+	TestEqual(TEXT("the other view keeps its own id and bounds"), Rig.Eval(ViewBeta, ReadView),
+		FString::Printf(TEXT("%u|400|300"), ViewBeta));
+
 	TestEqual(TEXT("no JS error anywhere in the run"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
 	return true;
 }

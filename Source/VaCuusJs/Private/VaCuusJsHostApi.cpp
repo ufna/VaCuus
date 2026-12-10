@@ -215,9 +215,9 @@ void FVaCuusJsViewContext::InstallHostApi(JSValue Vacuus)
 	// the first one. JS_DefinePropertyGetSet frees the atom's refs it takes; the atom
 	// itself is ours to free.
 	JSAtom ViewAtom = JS_NewAtom(Ctx, "view");
+	// QuickJS accepts any callable as the getter (quickjs.c:11117-11125).
 	JS_DefinePropertyGetSet(Ctx, Vacuus, ViewAtom,
-		JS_NewCFunction2(Ctx, reinterpret_cast<JSCFunction*>(&FVaCuusJsViewContext::ViewGetterThunk), "view", 0,
-			JS_CFUNC_getter, 0),
+		JS_NewCFunction(Ctx, &FVaCuusJsViewContext::ViewGetterThunk, "view", 0),
 		JS_UNDEFINED, JS_PROP_ENUMERABLE);
 	JS_FreeAtom(Ctx, ViewAtom);
 }
@@ -515,7 +515,8 @@ JSValue FVaCuusJsViewContext::TranslateThunk(JSContext* Ctx, JSValueConst /*This
 	return JS_NewString(Ctx, TCHAR_TO_UTF8(*Resolved));
 }
 
-JSValue FVaCuusJsViewContext::ViewGetterThunk(JSContext* Ctx, JSValueConst /*This*/)
+JSValue FVaCuusJsViewContext::ViewGetterThunk(
+	JSContext* Ctx, JSValueConst /*This*/, int /*Argc*/, JSValueConst* /*Argv*/)
 {
 	const FFacadeCallScope FacadeCall(Ctx);
 	FVaCuusJsViewContext* Self = FacadeCall.GetView();

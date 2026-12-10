@@ -94,12 +94,9 @@ ALLOW = {
     ("VaCuusUMGWidget.h", "VaCuusUMGWidget.gen.cpp:22"):
         "UHT-generated, lives under Intermediate/ and is absent from a clean tree",
     ("VaCuusWorldSink.h", "RendererInterface.h:489"):
-        "a 5.6 line number, and this gate resolves against ONE engine root (--engine, "
-        "default 5.8). 5.8 moved IPooledRenderTarget out of that header, leaving it 455 "
-        "lines, so line 489 exists only in the 5.6 tree the citation names. NOTE the "
-        "general limitation this exposes: every 5.6-tree citation added by the port is "
-        "unverifiable here, and the ones that pass do so only because 5.8's file happens "
-        "to be long enough -- which is why they are all spelled '5.6 <file>:<line>'",
+        "a 5.6 citation. The gate resolves against the single SDK selected by --engine. "
+        "UE 5.8 moved IPooledRenderTarget out of this header. Version-qualified citations "
+        "need the matching SDK to verify the cited source text",
 }
 
 CITE = re.compile(
@@ -490,7 +487,7 @@ def main():
                     help="exact drift: does each cited line still say what it said when cited?")
     ap.add_argument("--drift", action="store_true",
                     help="advisory worklist of citations whose target moved after they were written")
-    ap.add_argument("--engine", default=os.environ.get("UE_ROOT", "/w/Unreal/UnrealEngine"))
+    ap.add_argument("--engine", default=os.environ.get("UE_ROOT", "/w/Unreal/UE5.9"))
     ap.add_argument("--project", default=os.environ.get("VACUUS_PROJECT", "/w/Unreal/VcHost"))
     ap.add_argument("--content", default=os.environ.get("VACUUS_CONTENT", "/w/Unreal/VaCuusDemo"))
     args = ap.parse_args()

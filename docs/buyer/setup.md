@@ -40,6 +40,9 @@ Visual Studio 2022 with the C++ workload on Win64, Xcode on macOS, the bundled c
 toolchain on Linux. First launch after dropping the plugin in takes a few minutes — that
 is the plugin compiling, once.
 
+For UE 5.9 on Linux, install from this repository and compile in your C++ project.
+The 1.6.0 release archives cover UE 5.6, 5.7 and 5.8.
+
 Two more properties of the shipped copy, both of which differ from the repository and
 neither of which the engine tells you about:
 
@@ -51,9 +54,11 @@ neither of which the engine tells you about:
   the engine that built the package. A different engine version will warn on load; that is
   a compatibility marker, not a hard block.
 
-  **Which engines this plugin supports: 5.6, 5.7 and 5.8.** One source tree serves all
-  three — built (editor and packaged-game targets) and tested, on Linux. The plugin
-  itself needed no changes for 5.7; a project created on an older engine may need its
+  **Release archives cover UE 5.6, 5.7 and 5.8.** The 5.6 and 5.8 archives were
+  built and tested on Linux for editor and game targets. The 5.7 archive uses the
+  5.6 build with a 5.7 engine stamp. [Release notes](https://github.com/ufna/VaCuus/releases/tag/v1.6.0)
+
+  A project created on an older engine may need its
   `Target.cs` brought to the engine's current defaults
   (`DefaultBuildSettings = BuildSettingsVersion.V6;
   IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_7;`) — that is a project-side

@@ -3,7 +3,7 @@
 # which is the one configuration the ordinary dev loop here cannot see (bead VaCuus-y1z).
 #
 #   bash Tools/strict_includes_check.sh <engine-root> <path/to/Host.uproject>
-#   UE_ROOT=/w/Unreal/UnrealEngine UE_PROJECT=/w/Unreal/VcHost/VcHost.uproject \
+#   UE_ROOT=/w/Unreal/UE5.9 UE_PROJECT=/w/Unreal/VcHost/VcHost.uproject \
 #     bash Tools/strict_includes_check.sh
 #
 # WHY THIS EXISTS. TWICE an outside contributor has been the first person to compile this

@@ -30,7 +30,7 @@ set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SHA="HEAD"
 OUT=""
-ENGINE="${UE_ROOT:-/w/Unreal/UnrealEngine}"
+ENGINE="${UE_ROOT:-/w/Unreal/UE5.9}"
 FAST=0
 ZIP=0
 KEEP_CLONE=0

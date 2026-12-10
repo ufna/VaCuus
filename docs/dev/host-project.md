@@ -14,20 +14,49 @@ repository, so the repo stays a clean plugin folder. On this machine that host i
 `/w/Unreal/VcHost`, and the plugin reaches it as a **git clone** at
 `VcHost/Plugins/VaCuus` whose `origin` is the canonical checkout `/w/Unreal/VaCuus`.
 
+The primary Linux development SDK is Unreal Engine 5.9.0 from Epic's
+`5.9.0-release` tag, installed at `/w/Unreal/UE5.9`. The workspace registers
+it as `5.9` for `VcHost.uproject`. The editor and game targets use
+`BuildSettingsVersion.Latest` and `EngineIncludeOrderVersion.Latest` to
+pick up the selected SDK's defaults.
+
+After running `Setup.sh` in a fresh 5.9 source checkout, run
+`Engine/Build/BatchFiles/BuildUBT.sh` from the engine root to publish
+UnrealBuildTool where the Linux build wrapper loads it. For the first build,
+also build `ShaderCompileWorker Linux Development` so the editor can compile
+missing shaders.
+
+For packaging, keep the iOS resources when running `Setup.sh`. Even on Linux,
+AutomationTool builds its iOS script assembly, whose resource file references
+`GreenCheck.png` and `GreyCheck.png` in
+`Engine/Source/Programs/AutomationTool/IOS/Resources`. The two files can also
+be restored from an existing SDK if their SHA-1 hashes match `Commit.gitdeps.xml`.
+
 Build the editor target:
 
 ```bash
-/w/Unreal/UnrealEngine/Engine/Build/BatchFiles/Linux/Build.sh \
+/w/Unreal/UE5.9/Engine/Build/BatchFiles/Linux/Build.sh \
     VcHostEditor Linux Development -project=/w/Unreal/VcHost/VcHost.uproject
 ```
 
-Run the automation suite (read the results from `VcHost/Saved/Logs/VcHost.log`; stdout is
-unreliable at the end of a run, and note that `-ExecCmds` splits on **commas**, not
-semicolons):
+Build the monolithic game target:
 
 ```bash
-/w/Unreal/UnrealEngine/Engine/Binaries/Linux/UnrealEditor-Cmd /w/Unreal/VcHost/VcHost.uproject \
-    -ExecCmds="Automation RunTests VaCuus, Quit" -unattended -nullrhi -nosplash
+/w/Unreal/UE5.9/Engine/Build/BatchFiles/Linux/Build.sh \
+    VcHost Linux Development -project=/w/Unreal/VcHost/VcHost.uproject
+```
+
+For a loose staged game check, run UAT `BuildCookRun` with `-cook -stage`.
+Keep the default editor-content settings so the bundled Landmass plugin can
+cook its engine materials. Omit `-SkipPak` for loose staging because that flag
+expects previously staged archives.
+
+Run the automation suite and read its results from `VcHost/Saved/Logs/VcHost.log`.
+The semicolon passes `Quit` to Automation so the editor exits after the suite.
+
+```bash
+/w/Unreal/UE5.9/Engine/Binaries/Linux/UnrealEditor-Cmd /w/Unreal/VcHost/VcHost.uproject \
+    -ExecCmds="Automation RunTests VaCuus; Quit" -unattended -nullrhi -nosplash
 ```
 
 No editor may be running while you build — it holds the module `.so` files open.
@@ -35,7 +64,7 @@ No editor may be running while you build — it holds the module `.so` files ope
 To verify discovery of other plugins' document roots, build the editor and run:
 
 ```bash
-python3 Tools/plugin_roots_check.py /w/Unreal/UnrealEngine /w/Unreal/VcHost/VcHost.uproject
+python3 Tools/plugin_roots_check.py /w/Unreal/UE5.9 /w/Unreal/VcHost/VcHost.uproject
 ```
 
 This Linux check installs temporary content-only plugins before editor startup, including
