@@ -4,23 +4,18 @@ import { useData } from 'vitepress'
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import ProductLayout from './ProductLayout.vue'
 import LicenseBox from './LicenseBox.vue'
-import PrivacyLine from './PrivacyLine.vue'
+import DocsFooter from './DocsFooter.vue'
 import { METRIKA_ID } from '../analytics.js'
 import './style.css'
 import './product.css'
 
-// The privacy line rides the default Layout's `layout-bottom` slot rather than
-// themeConfig.footer: the stock footer hides itself on any page with a sidebar
-// (vitepress/dist/client/theme-default/components/VPFooter.vue sets `has-sidebar` from
-// useSidebar() and its own stylesheet makes `.VPFooter.has-sidebar { display: none }`),
-// which is every /docs/* page, i.e. the pages a visitor spends the most time on. The slot
-// renders on every page; the landing page is left out because ProductLayout.vue's footer
-// carries the same link, and two privacy lines on one screen reads as a mistake.
+// VitePress hides its stock footer when a sidebar is present. Use layout-bottom
+// so the author and privacy links also appear on every documentation page.
 const Layout = {
   setup() {
     const { frontmatter } = useData()
     return () => frontmatter.value.product ? h(ProductLayout) : h(DefaultTheme.Layout, null, {
-        'layout-bottom': () => h(PrivacyLine)
+        'layout-bottom': () => h(DocsFooter)
       })
   }
 }

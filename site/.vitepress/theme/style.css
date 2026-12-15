@@ -654,14 +654,40 @@
   color: var(--vc-accent);
   border-bottom-color: var(--vc-accent);
 }
-/* PrivacyLine.vue — the one line under every non-landing page (theme/index.js, layout-bottom). */
-.vc-privacy-line {
+/* Shared author credit in both layouts. */
+.vc-credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.vc-credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--vc-accent);
+  font: 600 14px/1.5 var(--vc-font-mono);
+}
+.vc-credit a:hover, .vc-credit a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.vc-docs-footer {
   border-top: 1px solid var(--vp-c-divider);
+  padding: 18px 24px 22px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+@media (min-width: 960px) {
+  .VPContent.has-sidebar ~ .vc-docs-footer { margin-left: var(--vp-sidebar-width); }
+}
+.vc-privacy-line {
   color: var(--vp-c-text-3);
   font-size: 12px;
   line-height: 1.5;
-  text-align: center;
-  padding: 18px 24px 22px;
 }
 .vc-privacy-line a {
   color: var(--vp-c-text-2);

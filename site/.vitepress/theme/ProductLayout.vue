@@ -2,6 +2,7 @@
 import { ref, shallowRef, watch, provide, defineAsyncComponent, nextTick } from 'vue'
 import { Content, useRoute } from 'vitepress'
 import { DOWNLOAD_URL, TERMS_URL, CONTACT_EMAIL } from './commerce.js'
+import AuthorCredit from './AuthorCredit.vue'
 import Icon from './Icon.vue'
 import { usePageMotion, useEntrances } from './motion.js'
 import './motion.css'
@@ -70,7 +71,8 @@ watch(() => route.path, () => {
         <div class="end-cols">
           <div>
             <a class="brand" href="/"><img src="/mark.svg" width="44" height="36" alt="">VaCuus</a>
-            <p>Game UI for Unreal Engine.<br>Built by <a href="https://ufna.dev">Vladimir Alyamkin</a>.</p>
+            <p>Game UI for Unreal&nbsp;Engine.</p>
+            <AuthorCredit />
           </div>
           <nav aria-label="Product"><b>Product</b>
             <a href="/showcase">Showcase</a><a href="/performance">Performance</a>
