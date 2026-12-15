@@ -1,45 +1,69 @@
 <rml>
 <head>
-	<title>VaCuus M5 Decorator Demo</title>
+	<title>Northbound / M5 Decorators</title>
+	<link type="text/rcss" href="Prism/lab.rcss"/>
 	<link type="text/rcss" href="m5_deco.rcss"/>
 </head>
-
-<!-- DELIBERATELY STATIC, like the glass demo: after the settle the idle gate withholds
-     every frame — a decorated document that does not change publishes nothing (the
-     Task 4 idle claim; compiled shaders are pooled with the element data,
-     DecoratorShader.cpp:49-53, so nothing recompiles per frame). The plain twin
-     (m5_deco_plain.rml) is the PerfLog A/B control: same layout, decorators off. -->
 <body>
-	<div id="m5-title">VaCuus M5 // DECORATORS</div>
+<div id="lab">
+	<img id="summit" src="Northbound/summit.png"/>
+	<div id="wash"/>
+	<svg id="crest" src="Northbound/crest.svg"/>
+	<div id="series" class="label">NORTHBOUND  /  M5 DECORATORS</div>
+	<div id="m5-title">GEAR LOCKER</div>
+	<svg id="stripe" src="Prism/stripe.svg"/>
+	<div id="mode">SHADERS</div>
 
+	<!-- Both static twins use the same atlas, labels and panel geometry. -->
 	<div id="g-linear" class="deco panel">
-		<div class="panel-title">LINEAR 90&#176;</div>
-		<div class="note">red to blue, left to right</div>
+		<svg class="plate" src="Prism/plate.svg"/>
+		<div class="number">01</div>
+		<img class="gear" src="Northbound/gear.png" rect="0 0 512 512"/>
+		<div class="panel-title">LINEAR</div>
+		<div class="note label">90&#176;  /  STORM COMPASS</div>
 	</div>
-
 	<div id="g-stripes" class="deco panel">
-		<div class="panel-title">REPEATING LINEAR 45&#176;</div>
-		<div class="note">gold/black hazard stripes</div>
+		<svg class="plate" src="Prism/plate.svg"/>
+		<div class="number">02</div>
+		<img class="gear" src="Northbound/gear.png" rect="512 0 512 512"/>
+		<div class="panel-title">REPEATING</div>
+		<div class="note label">45&#176;  /  POWER CELL</div>
 	</div>
-
 	<div id="g-radial" class="deco panel">
-		<div class="panel-title">RADIAL : CIRCLE</div>
-		<div class="note">white core into deep blue rim</div>
+		<svg class="plate" src="Prism/plate.svg"/>
+		<div class="number">03</div>
+		<img class="gear" src="Northbound/gear.png" rect="1024 0 512 512"/>
+		<div class="panel-title">RADIAL</div>
+		<div class="note label">CIRCLE  /  FROST SHARD</div>
 	</div>
-
 	<div id="g-conic" class="deco panel">
-		<div class="panel-title">CONIC : HUE WHEEL</div>
-		<div class="note">full hue circle about the center</div>
+		<svg class="plate" src="Prism/plate.svg"/>
+		<div class="number">04</div>
+		<img class="gear" src="Northbound/gear.png" rect="0 512 512 512"/>
+		<div class="panel-title">CONIC</div>
+		<div class="note label">HUE WHEEL  /  RIDGE MAP</div>
 	</div>
-
 	<div id="g-glass" class="deco panel">
-		<div class="panel-title">BUILTIN : shader(glass-panel)</div>
-		<div class="note">translucent fill + border glow</div>
+		<svg class="plate" src="Prism/plate.svg"/>
+		<div class="number">05</div>
+		<img class="gear" src="Northbound/gear.png" rect="512 512 512 512"/>
+		<div class="panel-title">BUILTIN</div>
+		<div class="note label">GLASS PANEL  /  HEAT FLASK</div>
 	</div>
-
 	<div id="g-control" class="panel">
-		<div class="panel-title">CONTROL : NO DECORATOR</div>
-		<div class="note">plain background-color fill</div>
+		<svg class="plate" src="Prism/plate.svg"/>
+		<div class="number">06</div>
+		<img class="gear" src="Northbound/gear.png" rect="1024 512 512 512"/>
+		<div class="panel-title">CONTROL</div>
+		<div class="note label">FLAT FILL  /  RELAY RADIO</div>
 	</div>
+	<svg id="ridge" src="Prism/ridge.svg"/>
+	<div id="footer">
+		<svg id="footer-mark" src="Northbound/medal.svg"/>
+		<div id="footer-title">FIELD SERIES</div>
+		<div id="footer-rule"/>
+		<div id="footer-note">Six pieces of alpine gear. The radio keeps its original flat finish.</div>
+	</div>
+</div>
 </body>
 </rml>

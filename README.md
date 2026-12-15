@@ -38,8 +38,8 @@
 </p>
 
 <p align="center">
-  <a href="site/public/shots/refhud.png"><img src="docs/marketing/readme/refhud.webp" alt="The VaCuus reference HUD: scoreboard, killfeed, minimap, ability bar, damage numbers and a settings panel over an Unreal level" width="100%" /></a><br />
-  <sub><code>vacuus.RefHud</code> — the reference HUD the plugin ships and measures itself against: 1,732 live nodes over an Unreal level, captured headless.</sub>
+  <a href="site/public/shots/refhud.png"><img src="docs/marketing/readme/refhud.webp" alt="Northbound HUD with two live leaderboards, an event feed, gear cooldowns and a minimap against a mountain skyline" width="100%" /></a><br />
+  <sub><code>vacuus.RefHud</code> — Northbound in Unreal Engine. Two teams of 24, 64 moving radar blips and 1,732 live nodes.</sub>
 </p>
 
 You author screens as `.rml`/`.rcss` documents — the web languages, not a UMG graph — and
@@ -93,7 +93,7 @@ or run `vacuus.VectorDemo` in the editor.
       <p><a href="docs/buyer/vector-assets.md">SVG and Lottie guide</a></p>
     </td>
     <td width="58%">
-      <a href="site/public/shots/vectors.png"><img src="docs/marketing/readme/vectors.webp" alt="The vector demo showing an SVG file, inline SVG, an SVG decorator and Lottie animation over an Unreal level" width="640" /></a>
+      <a href="site/public/shots/vectors.png"><img src="docs/marketing/readme/vectors.webp" alt="Skybreaker achievement with a winged badge, four SVG and Lottie examples and a mountain backdrop" width="640" /></a>
     </td>
   </tr>
   <tr>
@@ -103,7 +103,7 @@ or run `vacuus.VectorDemo` in the editor.
       <p>Bind <code>UPROPERTY</code> data straight into the markup, script it in JavaScript, or author in TSX with Preact via <code>vacuus dev</code>.</p>
     </td>
     <td width="58%">
-      <a href="site/public/shots/m2demo.png"><img src="docs/marketing/readme/m2demo.webp" alt="Interaction demo: buttons with hover and focus states, a text field, a scrolling list and a pass-through region" width="640" /></a>
+      <a href="site/public/shots/m2demo.png"><img src="docs/marketing/readme/m2demo.webp" alt="Field Kit showing squad buttons, a callsign field, scrolling gear and a pass-through inspection panel" width="640" /></a>
     </td>
   </tr>
   <tr>
@@ -112,7 +112,7 @@ or run `vacuus.VectorDemo` in the editor.
       <p><code>UVaCuusWidget</code> puts a document in UMG; <code>UVaCuusWorldComponent</code> puts the same document on a quad in the level. World panels take clicks by raycast, and data binding and JavaScript keep running on them exactly as on screen.</p>
     </td>
     <td>
-      <a href="site/public/shots/world.png"><img src="docs/marketing/readme/world.webp" alt="A JavaScript demo document rendered on a quad standing in an Unreal level: killfeed, health bars and damage numbers" width="640" /></a>
+      <a href="site/public/shots/world.png"><img src="docs/marketing/readme/world.webp" alt="An angled world panel with a live activity feed and health bars above a snowy valley" width="640" /></a>
     </td>
   </tr>
   <tr>
@@ -121,7 +121,7 @@ or run `vacuus.VectorDemo` in the editor.
       <p><code>backdrop-filter: blur(…)</code> blurs the actual 3D scene behind a panel, rounded or square, and re-blurs it every engine frame at composite time — the document itself can stay idle and publish nothing while the world behind it moves.</p>
     </td>
     <td>
-      <a href="site/public/shots/glass.png"><img src="docs/marketing/readme/glass.webp" alt="Three panels over an Unreal level: rounded backdrop blur, square backdrop blur, and an unblurred control" width="640" /></a>
+      <a href="site/public/shots/glass.png"><img src="docs/marketing/readme/glass.webp" alt="Optics Lab comparing rounded and square blur with a clear view of the mountain station" width="640" /></a>
     </td>
   </tr>
   <tr>
@@ -151,8 +151,9 @@ another thread; the snapshot is that answer.
 
 ### Measured, not promised
 
-The workload is the plugin's own 1,732-node reference HUD, animating every frame on purpose —
-the worst case it ships. Cooked Shipping, Linux, Vulkan, 1920×1080, UE 5.8.1:
+These figures come from the original 1,732-node reference HUD in August 2026.
+Northbound uses the same model with different artwork and draw calls.
+The original run used cooked Shipping, Linux, Vulkan, 1920×1080 and UE 5.8.1.
 
 | | Measured | Budget | Headroom |
 | --- | ---: | ---: | ---: |
@@ -162,9 +163,9 @@ the worst case it ships. Cooked Shipping, Linux, Vulkan, 1920×1080, UE 5.8.1:
 | Added disk, binary + cooked bundle | **+3.22 MiB** | 10 MB | ~3× |
 
 A static HUD published **1 frame in 6,910** — publication is withheld while the content hash
-is unchanged, so a static pause menu costs only its composite. Every number is re-runnable in your own
-project (`vacuus.RefHud` + `vacuus.M1HUD.PerfLog 1`); methods, the Dev column and the rows
-that are tighter than these are in [`docs/buyer/perf-guide.md`](docs/buyer/perf-guide.md).
+is unchanged, so a static pause menu costs only its composite. Use
+`vacuus.RefHud baseline` with `vacuus.M1HUD.PerfLog 1` to profile the original layout.
+See the [performance guide](docs/buyer/perf-guide.md) for the method and build settings.
 
 A separate [comparison project](https://github.com/ufna/VaCuus/tree/master/Tools/Benchmark)
 measures game-thread CPU in a common scene and validates the rendered frames.

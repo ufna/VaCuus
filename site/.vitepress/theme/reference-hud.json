@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-15",
+  "engine": "5.9.0",
+  "build": "Linux Development, UnrealEditor -game, Vulkan",
+  "scene": "Northbound / vacuus.RefHud",
+  "map": "/Engine/Maps/Entry",
+  "viewport": "1920x1080",
+  "maxFps": 60,
+  "processor": "Ryzen 9 7950X3D",
+  "gpu": "GeForce RTX 3090 Ti",
+  "nodes": 1732,
+  "windowSeconds": 5,
+  "warmupSeconds": 5,
+  "units": "PerfLog [win] means in ms, draws per frame",
+  "windows": [
+    {
+      "frames": 300,
+      "draws": 1197.0,
+      "Update": 1.426,
+      "Record": 0.957,
+      "GameTick": 0.009,
+      "SlateTick": 0.004,
+      "OnPaint": 0.003,
+      "Input": 0.0,
+      "ModelSample": 0.011
+    },
+    {
+      "frames": 300,
+      "draws": 1197.0,
+      "Update": 1.509,
+      "Record": 1.017,
+      "GameTick": 0.009,
+      "SlateTick": 0.005,
+      "OnPaint": 0.003,
+      "Input": 0.0,
+      "ModelSample": 0.011
+    },
+    {
+      "frames": 300,
+      "draws": 1197.0,
+      "Update": 1.459,
+      "Record": 1.006,
+      "GameTick": 0.009,
+      "SlateTick": 0.005,
+      "OnPaint": 0.003,
+      "Input": 0.0,
+      "ModelSample": 0.013
+    },
+    {
+      "frames": 300,
+      "draws": 1197.0,
+      "Update": 1.612,
+      "Record": 1.087,
+      "GameTick": 0.01,
+      "SlateTick": 0.005,
+      "OnPaint": 0.003,
+      "Input": 0.0,
+      "ModelSample": 0.013
+    },
+    {
+      "frames": 300,
+      "draws": 1197.0,
+      "Update": 1.455,
+      "Record": 1.003,
+      "GameTick": 0.009,
+      "SlateTick": 0.005,
+      "OnPaint": 0.003,
+      "Input": 0.0,
+      "ModelSample": 0.011
+    },
+    {
+      "frames": 301,
+      "draws": 1197.0,
+      "Update": 1.456,
+      "Record": 0.983,
+      "GameTick": 0.009,
+      "SlateTick": 0.005,
+      "OnPaint": 0.003,
+      "Input": 0.0,
+      "ModelSample": 0.01
+    }
+  ]
+}

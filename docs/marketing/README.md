@@ -66,23 +66,21 @@ upload the PNG separately under Settings → General → Social preview.
 | --- | --- | --- |
 | `threads.svg` | one UI frame across the three threads | hand-written; restates CLAUDE.md "Architecture Overview" |
 | `refhud.webp` | the hero, full frame | `Tools/gen_readme_shots.sh` |
-| `m2demo.webp`, `world.webp`, `glass.webp`, `deco.webp`, `vectors.webp` | feature-row crops | `Tools/gen_readme_shots.sh` |
-| `material-box.webp` | material-box comparison, lower-right group of the material demo | `Tools/gen_readme_shots.sh` |
+| `m2demo.webp`, `world.webp`, `glass.webp`, `deco.webp`, `vectors.webp` | full-frame previews | `Tools/gen_readme_shots.sh` |
+| `material-box.webp` | full material lab with nine-slice comparison | `Tools/gen_readme_shots.sh` |
 
 Sources are the site's 1920×1080 headless captures in `site/public/shots/`; the feature rows
-link to those full frames. The crops exist because a README table cell is ~445 px wide: the
-full frame shrank the UI in `m2demo` and `glass` to texture. Crop boxes are in the script.
+link to those full frames. Keep each entire frame so the titles, controls and comparison panels remain visible.
 
 **Relative paths, WebP.** README.md links every image by relative path, so it renders on any
 branch with no deploy step. Rasters are WebP rather than PNG because `*.png` is a Git LFS
 pattern here and LFS bills each download — and a README image is downloaded on every view;
-`*.webp` stays an ordinary blob (all five together: 0.21 MB). The cost is in the package:
+`*.webp` stays an ordinary blob. The cost is in the package:
 README.md ships there (`Config/FilterPlugin.ini`, `/README.md`) and `docs/marketing/` does not
 (only `docs/buyer/` ships, `Tools/fab_inventory.sh`), so the packaged copy shows alt text.
 
-The hero caption's "1,732 live nodes" and the "Measured, not promised" table are quoted from
-`docs/buyer/perf-guide.md` (the budget table and the idle-gate section) and change only when
-that page does. The status blockquote is the release-time edit, as before; the release badge
+The hero shows Northbound. The Shipping results in the README use the earlier
+`vacuus.RefHud baseline` layout. Both runs are in `docs/buyer/perf-guide.md`. The status blockquote is the release-time edit, as before; the release badge
 reads the latest GitHub release by itself, and the Unreal Engine badge carries the engine list,
 so a new engine means editing the badge too.
 
@@ -97,17 +95,26 @@ should say:
 - **Topics:** unreal-engine, ue5, unreal-engine-plugin, ue5-plugin, game-ui, hud, user-interface,
   webui, html, css, rmlui, quickjs, gamedev, game-development, cpp, multithreading, ai-coding
 
-## Capture recipes after the separator cleanup
+## Northbound captures
 
-Use a 1920×1080 offscreen game viewport with `-ForceRes`. Screen demos use
-`vacuus.M2Demo`, `vacuus.M5Glass`, `vacuus.M5Deco`, `vacuus.RefHud` or
-`vacuus.VectorDemo`, followed by `vacuus.M1HUD.AutoShot 30`. The world capture
-uses `vacuus.M5World 0 1024 1024 0.25, vacuus.WorldDemo.Shot 2`.
-Stop each editor normally before building again. Compress the captured PNGs with
-TinyPNG before copying them to `site/public/shots`; regenerate the README crops
-from those captures. The SVG/Lottie demo is `vectors.png` / `vectors.webp`.
+Run one command per offscreen game session with `-ForceRes -resx=1920 -resy=1080`.
+Use the empty map `/Engine/Maps/Entry` for the two alpine variants to avoid
+occlusion by level geometry. Their scenery is a second world panel. To see the
+current level behind the UI, omit `alpine`. The two glass variants both pan the
+camera. The material shaders need to finish compiling before capture.
 
-The material-frame comparison is `vacuus.M5MatSpike` followed by
-`vacuus.M1HUD.AutoShot 2000`, captured as `material-box.png`. Allow its materials to
-finish shader compilation before taking the shot; an early frame has labels but
-no material frames. The README crop keeps the lower-right comparison group.
+| Image | Console commands for `-ExecCmds` |
+| --- | --- |
+| refhud | `vacuus.RefHud, vacuus.RefHud.Count 2, vacuus.M5Glass.Shot 9.35` |
+| m2demo | `vacuus.M2Demo, vacuus.M5Glass.Shot 2.25` |
+| world | `vacuus.M5World alpine, vacuus.WorldDemo.Shot 10.3` |
+| glass | `vacuus.M5Glass alpine, vacuus.M5Glass.Shot 5.1` |
+| deco | `vacuus.M5Deco, vacuus.M5Glass.Shot 2.25` |
+| material-box | `vacuus.M5MatSpike, vacuus.M5Glass.Shot 4.25` |
+| vectors | `vacuus.VectorDemo, vacuus.M5Glass.Shot 2.25` |
+
+`vacuus.M5Glass.Shot` schedules a delayed UI capture for any of the screen
+demos. Keep the uncompressed frames outside the repository. Run
+`SHOTS_DIR=/path/to/frames bash Tools/gen_readme_shots.sh` for the full-frame
+README WebPs. Compress the PNGs with TinyPNG before copying to
+`site/public/shots` and publishing the matching Fab stills.

@@ -1,200 +1,132 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>VaCuus — Fab thumbnail</title>
-    <link rel="stylesheet" href="base.css" />
-    <style>
-      /* ------------------------------------------------------ thumbnail --
-         The store tile. Read at 1/4 size in a search grid, so exactly three
-         things have to survive the downscale: the wordmark, the tagline, and
-         the silhouette of a dense HUD. Everything else is texture. */
-
-      .top {
-        position: absolute;
-        left: 84px;
-        right: 84px;
-        top: 62px;
-      }
-
-      .lead {
-        position: absolute;
-        left: 84px;
-        top: 350px;
-        width: 1000px;
-        display: flex;
-        gap: 34px;
-      }
-      /* The hazard column is the landing's beta-status decorator, reused as the
-         left margin rule of the mark. */
-      .lead .bar {
-        width: 14px;
-        flex: none;
-        align-self: stretch;
-      }
-
-      .wordmark {
-        font-size: 220px;
-        margin: -30px 0 0;
-      }
-
-      .tagline {
-        margin: 28px 0 0;
-        font-size: 50px;
-        line-height: 1.18;
-        font-weight: 450;
-        font-stretch: 104%;
-        letter-spacing: -0.017em;
-        color: var(--vc-ink);
-      }
-      .tagline em {
-        font-style: normal;
-        font-weight: 650;
-        color: var(--vc-accent);
-      }
-
-      .badges {
-        display: flex;
-        gap: 16px;
-        margin-top: 46px;
-        flex-wrap: wrap;
-      }
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 20px;
-        background: var(--vc-panel);
-        border: 1px solid var(--vc-line);
-        border-left: 3px solid var(--vc-accent);
-        border-radius: 2px;
-        font-family: var(--vc-font-mono);
-        font-size: 23px;
-        letter-spacing: 0.02em;
-        color: var(--vc-ink-2);
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
-      .badge b {
-        color: var(--vc-ink);
-        font-weight: 600;
-      }
-
-      /* ---- the visual: a real capture, cropped to its densest corner ---- */
-
-      .shot {
-        position: absolute;
-        left: 1100px;
-        right: -1px;
-        top: 101px;
-        height: 877px;
-        background: var(--vc-bezel);
-        border: 1px solid var(--vc-line);
-        border-right: 0;
-        border-radius: 4px 0 0 4px;
-        padding: 12px 0 0 12px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 48px rgba(0, 0, 0, 0.45);
-      }
-      .shot .frame {
-        position: relative;
-        display: block;
-        width: 100%;
-        height: 809px;
-        overflow: hidden;
-        border-radius: 2px 0 0 0;
-        /* 0.85x of the vacuus.M5World capture, window ≈ source x 514..1466,
-           y 40..992 — the JS-demo panel cluster (killfeed, damage numbers, bound
-           bars) centred, with sky above and the tiled plane converging below so
-           the quad reads as IN the world. Chosen over the flat scoreboard crop
-           for the same reason as its WorldDemo predecessor: converging edges. */
-        background-image: url('/site/public/shots/world.png');
-        background-size: 1632px auto;
-        background-position: -437px -34px;
-        background-repeat: no-repeat;
-      }
-      /* Left edge of the plate fades into the ground so the crop reads as a
-         window onto something larger, not a pasted rectangle. */
-      .shot .frame::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(90deg, rgba(8, 10, 13, 0.92) 0%, transparent 13%);
-      }
-      .shot .bar {
-        display: flex;
-        align-items: baseline;
-        gap: 14px;
-        padding: 14px 18px 0 4px;
-        font-family: var(--vc-font-mono);
-        font-size: 19px;
-        color: #8b95a2;
-        letter-spacing: 0.02em;
-        white-space: nowrap;
-      }
-      .shot .bar .tag {
-        color: var(--vc-accent-bright);
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        font-weight: 600;
-        flex: none;
-      }
-      .shot .ticks i {
-        border-color: rgba(255, 255, 255, 0.34);
-        width: 20px;
-        height: 20px;
-      }
-      .shot .ticks i:nth-child(1) {
-        top: 24px;
-        left: 24px;
-      }
-      .shot .ticks i:nth-child(2) {
-        top: 24px;
-        right: 24px;
-      }
-      .shot .ticks i:nth-child(3) {
-        bottom: 92px;
-        left: 24px;
-      }
-      .shot .ticks i:nth-child(4) {
-        bottom: 92px;
-        right: 24px;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="tile">
-      <div class="bg-grid"></div>
-      <div class="bg-glow"></div>
-      <span class="ticks"><i></i><i></i><i></i><i></i></span>
-
-      <div class="top rail">
-        <span class="eyebrow">HTML / CSS UI for Unreal Engine</span>
-        <span class="dash"></span>
-        <span class="eyebrow"><b>vacuus.ufna.dev</b></span>
-      </div>
-
-      <div class="lead">
-        <span class="bar hazard"></span>
-        <div>
-          <div class="wordmark">Va<span class="c">C</span>uus</div>
-          <p class="tagline">
-            Game UI in HTML/CSS &mdash;<br /><em>off the game thread</em>
-          </p>
-          <div class="badges">
-            <span class="badge"><b>UE 5.6 &ndash; 5.8</b></span>
-            <span class="badge"><b>260</b> tests ship in the box</span>
-          </div>
-        </div>
-      </div>
-
-      <figure class="shot">
-        <span class="frame"></span>
-        <span class="ticks"><i></i><i></i><i></i><i></i></span>
-        <figcaption class="bar">
-          <span class="tag">vacuus.M5World</span>
-          <span>JS + data binding live on a world quad, headless</span>
-        </figcaption>
-      </figure>
-    </div>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <title>VaCuus / Northbound</title>
+  <style>
+    @font-face {
+      font-family: Archivo;
+      font-weight: 100 900;
+      src: url("../../../site/public/fonts/archivo-latin.woff2");
+    }
+    @font-face {
+      font-family: Barlow;
+      font-weight: 900;
+      font-style: italic;
+      src: url("../../../site/public/fonts/barlow-condensed-black-italic.woff2");
+    }
+    body {
+      --gold: #ffda23;
+      background: #04152d;
+      color: #fafbff;
+      margin: 0;
+      overflow: hidden;
+      font-family: Archivo, sans-serif;
+    }
+    .landscape, .shade, .pilot, .kit, .ride { position: absolute; }
+    .landscape {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 28%;
+      transform: scaleX(-1);
+    }
+    .shade {
+      inset: 0;
+      background: linear-gradient(90deg, #041022 1%, #06162bec 23%, #0c2349aa 41%, transparent 68%),
+                  linear-gradient(0deg, #020d25ba, transparent 34%);
+    }
+    .pilot { width: 59%; right: -1%; top: 8%; }
+    .kit {
+      bottom: 11%;
+      right: 5.5%;
+      width: 40%;
+      display: flex;
+      gap: 1.1%;
+    }
+    .kit div {
+      position: relative;
+      flex: 1;
+      aspect-ratio: .86;
+      transform: skewX(-11deg);
+      border: 1px solid #bddcff9c;
+      background: linear-gradient(150deg,#1d3654ed,#030b1bf5 81%);
+      box-shadow: 1px 7px 10px #02071955;
+      border-radius: 3px;
+    }
+    .kit div:first-child {
+      background: linear-gradient(145deg,#8c5907e6,#17141b 78%);
+      outline: 3px solid var(--gold);
+      transform: skewX(-11deg) translateY(-7%) scale(1.09);
+      z-index: 1;
+    }
+    .kit div::after {
+      content: "";
+      position: absolute;
+      width: 102%;
+      aspect-ratio: 1;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%,-50%) skewX(11deg);
+      background: url("../../../site/public/northbound/gear-small.webp") var(--slot) / 300% 200%;
+    }
+    main {
+      position: absolute;
+      top: 50%;
+      left: 5.5%;
+      transform: translateY(-50%);
+    }
+    header {
+      font-size: 5.2vw;
+      font-weight: 900;
+      letter-spacing: -.055em;
+      display: flex;
+      align-items: center;
+      gap: 1.1vw;
+    }
+    header img { width: 6.8vw; }
+    p {
+      margin: 4.8vw 0 1.8vw;
+      font-size: 1.9vw;
+      letter-spacing: .14em;
+      font-weight: 750;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    p::before {
+      content: "";
+      width: 40px;
+      height: 20px;
+      transform: skewX(-23deg);
+      background: repeating-linear-gradient(90deg,var(--gold) 0 8px,transparent 8px 16px);
+    }
+    h1 {
+      margin: 0 0 0 -.03em;
+      font: italic 900 9.6vw/.91 Barlow, sans-serif;
+      letter-spacing: -.018em;
+      text-transform: uppercase;
+      filter: drop-shadow(0 6px 0 #020d264a);
+    }
+    h1 span { color: var(--gold); display: block; }
+    .ride { width: 187%; top: -45%; left: 34%; }
+    body.showcase .shade { background: linear-gradient(90deg, #041022 0 34%, #06162bda 41%, transparent 62%); }
+    body.showcase h1 { font-size: 8.8vw; }
+  </style>
+</head>
+<body>
+  <img class="landscape" src="../../../site/public/northbound/summit.webp" alt="">
+  <div class="shade"></div>
+  <img class="pilot" src="../../../site/public/northbound/pilot.webp" alt="">
+  <div class="kit">
+    <div style="--slot:0 0"></div><div style="--slot:50% 0"></div><div style="--slot:100% 0"></div>
+    <div style="--slot:0 100%"></div><div style="--slot:50% 100%"></div><div style="--slot:100% 100%"></div>
+  </div>
+  <main>
+    <header><img src="../../../site/public/mark.svg" alt="">VaCuus</header>
+    <p>Unreal Engine 5</p>
+    <h1>Game UI in <span>HTML &amp; CSS</span></h1>
+  </main>
+</body>
 </html>

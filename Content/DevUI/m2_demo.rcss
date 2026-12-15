@@ -1,383 +1,103 @@
-/* VaCuus M2 interaction demo - stylesheet.
-
-   RENDERER SUBSET, same as m1_hud.rcss and for the same reason: the M1 recorder
-   implements solid fills (including alpha), 1px borders, border-radius as plain
-   geometry, text, <img>, 2D transforms, and scissor clipping via a non-visible
-   `overflow`. NO decorators/gradients, NO box-shadow, NO filter or
-   backdrop-filter, NO transitions or animations (M5+).
-
-   THE HARD RULE THAT USED TO FOLLOW FROM THAT IS GONE (bead VaCuus-4ik). This
-   header used to forbid border-radius AND transform on #list-clip below, on the
-   grounds that either would leave the list "rendering unclipped over the rest of
-   the screen". The replayer now carries a stencil pass and honours both clip-mask
-   commands, so both are safe -- and while fixing it, half of that claim turned
-   out to have been wrong all along:
-
-     - TRANSFORM was exactly as bad as stated. ElementUtilities.cpp:174-175 turns
-       the scissor off unconditionally when a transform is active on the clipping
-       chain, so with the mask skipped NOTHING clipped. Photographed:
-       docs/research/proofs/4ik-clip-mask/cmp_transform.png, rows 09-17 painting
-       over the terrain.
-     - BORDER-RADIUS was not. :171-175 keeps the element in the scissor region
-       when there is no transform -- "If we only have border-radius then we add
-       this element to the scissor region as well as the clip mask" -- so the box
-       still clipped rectangularly and only the four corner ARCS went unclipped.
-       Measured at 11.7 differing pixels in one corner, not a screenful.
-
-   #list-clip still uses neither, for a smaller reason than correctness: either
-   would allocate a per-view stencil target this demo has no use for. */
-
-/* RmlUi ships NO user-agent stylesheet -- verified rather than repeated: there is
-   not one .rcss file anywhere in Source/ThirdParty/RmlUi, and `display` is
-   registered with a default of "inline"
-   (ThirdParty/RmlUi/Source/Core/StyleSheetSpecification.cpp:306). So every tag
-   that needs a box has to be told, including the scrollbar internals further
-   down. */
-div { display: block; }
-span { display: inline; }
-
-body
-{
-	display: block;
-	width: 100%;
-	height: 100%;
-	font-family: LatoLatin;
-	font-size: 16px;
-	color: #D2E9F2;
-
-	/* THE NAVIGATION BOOTSTRAP, and it is load-bearing twice over.
-
-	   <body> IS the document element in RML (Factory registers the `body` tag to
-	   the ElementDocument instancer, ThirdParty/RmlUi/Source/Core/Factory.cpp:180),
-	   and AdoptDocument shows the document with FocusFlag::Document -- so at load
-	   the document element itself holds focus.
-
-	   The arrow-key branch of ElementDocument::ProcessDefaultAction then resolves
-	   `focus_node` to the nearest focusable ancestor of the focus leaf and FALLS
-	   BACK TO THE DOCUMENT when there is none (ElementDocument.cpp:618-626), and
-	   reads the nav property off THAT element with GetLocalProperty
-	   (ElementDocument.cpp:628). With no local `nav-*` on the document the lookup
-	   returns null and the whole branch is skipped: the first direction key is a
-	   silent no-op and the UI looks dead to a pad. With it,
-	   FindNextNavigationElement short-cuts `current_element == this` to tab order
-	   (ElementDocument.cpp:798-799) and the press enters the grid.
-
-	   (The brief and several M2 comments cite 795-796 for that short-cut; at the
-	   vendored SHA 0ae381e it is 798-799 -- :795 is the Nav::TreeOrder case.)
-
-	   `nav` is a Box SHORTHAND over nav-up/right/down/left
-	   (StyleSheetSpecification.cpp:382), so one value sets all four. */
-	nav: auto;
+@font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+body {
+    display:block; width:100%; height:100%; font-family:LatoLatin; font-size:22px;
+    color:#f5fbff; background-color:#061733; overflow:hidden; nav:auto;
 }
-
-/* ------------------------------------------------------------------ */
-/* Spatial navigation and focusability, per element                    */
-/*                                                                     */
-/* PER ELEMENT BY NECESSITY. All four nav-* properties are registered   */
-/* with inherited=false (StyleSheetSpecification.cpp:378-381) and are   */
-/* read with GetLocalProperty (ElementDocument.cpp:628), which sees     */
-/* only inline styles and the element's OWN matched definition. The     */
-/* `body { nav: auto }` above therefore does nothing for anything       */
-/* inside body.                                                        */
-/*                                                                     */
-/* `tab-index: auto` comes along because it is RmlUi's focusability     */
-/* requirement (CanFocusElement, ElementDocument.cpp:30-43) -- without  */
-/* it an element is skipped by Tab, by the arrows and by the pad, and   */
-/* Return/Space will not click it either (ElementDocument.cpp:641-650   */
-/* gates Click() on the focus leaf's computed tab-index).              */
-/* ------------------------------------------------------------------ */
-button, input
-{
-	nav: auto;
-	tab-index: auto;
+div, img, input, button { display:block; box-sizing:border-box; }
+img { pointer-events:none; }
+div { position:absolute; white-space:nowrap; }
+button, input { position:absolute; tab-index:auto; nav:auto; padding:0; }
+button { cursor:pointer; }
+.display, .m2-btn, #load { font-family:North; font-weight:900; }
+.label { color:#91e9ff; letter-spacing:3px; font-size:17px; }
+#summit, #dusk, #footing { position:absolute; width:100%; height:100%; }
+#dusk { decorator:linear-gradient(90deg,#031125fe 0%,#05152ef8 32%,#031635b0 48%,#03163500 72%); }
+#pilot { position:absolute; bottom:-3vw; right:-1vw; width:52vw; height:52vw; }
+#footing { decorator:linear-gradient(0deg,#020b20ed,#02132c00 22%); pointer-events:none; }
+#brand { right:52px; top:25px; font-size:47px; color:#ffffff; }
+#p-buttons, #p-input { top:43px; }
+#p-buttons { left:52px; }
+#p-input { left:501px; }
+.m2-btn, #m2-input {
+    top:42px; height:60px; background-color:#113256; color:#ffffff;
+    border:2px #38618b; border-radius:8px;
 }
-
-#m2-title
-{
-	position: absolute;
-	left: 40px;
-	top: 22px;
-	font-size: 19px;
-	color: #7DE6FF;
+.m2-btn { width:128px; text-align:center; font-size:28px; line-height:53px; }
+#btn-a { left:0; }
+#btn-b { left:141px; }
+#btn-c { left:282px; nav-right:"#m2-input"; }
+.m2-btn:hover { background-color:#ffbf40; color:#09162a; border-color:#ffefb0; }
+.m2-btn:focus { background-color:#852eac; border-color:#ff9ef6; color:#ffffff; }
+.m2-btn:active { background-color:#ff6030; border-color:#ffd665; color:#ffffff; }
+#m2-input {
+    left:0; width:408px; padding:10px 68px 10px 15px; font-size:22px;
+    background-color:#041527; cursor:text;
 }
-
-/* ------------------------------------------------------------------ */
-/* Panels. Plain divs: no tab-index, no marker attribute, so the        */
-/* interactive predicate does NOT report them.                          */
-/*                                                                     */
-/* THAT IS NOT COSMETIC. A reported panel rect would cover its own      */
-/* children, and because pass-through is the absence of coverage rather */
-/* than an occluder (FVaCuusInteractiveSnapshot's class comment), an    */
-/* interactive #p-pass would take the very clicks #pass-zone exists to  */
-/* let through. Keeping the panels inert is what makes section 4 work.  */
-/* ------------------------------------------------------------------ */
-#p-buttons, #p-list, #p-input, #p-pass
-{
-	position: absolute;
-	width: 420px;
-	padding: 10px;
-	background-color: #10202AE6;
-	border: 1px #3A5A6C;
-	border-radius: 8px;
+#m2-input:focus { background-color:#113b57; border-color:#66faff; }
+#m2-input selection { color:#001025; background-color:#66faff; }
+#edit { left:340px; top:62px; font-size:15px; letter-spacing:2px; color:#80c8e8; pointer-events:none; }
+#m2-title { left:47px; top:158px; font-size:100px; }
+#load { left:408px; top:212px; font-size:27px; color:#ffc55d; }
+#p-list { left:52px; top:287px; width:419px; }
+#list-clip {
+    position:relative; height:calc(100vh - 398px); min-height:176px; overflow-y:scroll; overflow-x:hidden;
+    background-color:#051932f0; border:1px #244263;
 }
-#p-buttons { left: 40px;  top: 60px; }
-#p-list    { left: 40px;  top: 250px; }
-#p-input   { left: 500px; top: 60px; }
-#p-pass    { left: 500px; top: 250px; }
-
-.panel-title
-{
-	margin-bottom: 10px;
-	font-size: 12px;
-	color: #8FA9B5;
+.row { position:relative; height:82px; line-height:82px; border-bottom:1px #223957; padding-left:94px; font-size:24px; }
+.row.alt { background-color:#0f2542; }
+.row.first { background-color:#164873; border-left:5px #69eaff; padding-left:89px; }
+.row:hover { background-color:#1c5580; }
+.row img { position:absolute; width:70px; height:70px; left:10px; top:6px; }
+.qty { right:16px; top:0; color:#90cee9; font-size:18px; }
+scrollbarvertical, slidertrack, sliderbar { display:block; width:14px; background-color:#081729; }
+sliderbar { min-height:28px; background-color:#46aecb; border-radius:5px; }
+sliderbar:hover { background-color:#68eaff; }
+sliderbar:active { background-color:#ffbd49; }
+#p-pass { left:501px; top:287px; }
+#pass-zone {
+    width:408px; height:calc(100vh - 398px); min-height:440px; tab-index:auto; focus:none;
+    border-radius:16px; border:2px #438fe9a0;
+    decorator:linear-gradient(155deg,#173e80f7,#0b2551fb 60%,#0b1836fa);
 }
-
-.hint
-{
-	margin-top: 8px;
-	font-size: 11px;
-	color: #6F8894;
+#aura { width:100%; height:62%; decorator:radial-gradient(circle,#3ed5ff9f,#2c80ff55 47%,#1d7cff00 70%); }
+#serial { top:20px; left:23px; font-size:14px; letter-spacing:3px; color:#9deaff; }
+#orbit, #orbit-ring { left:45px; top:9%; width:312px; height:312px; border:1px #6ddfff66; border-radius:156px; }
+#orbit-ring { left:64px; top:12%; width:274px; height:274px; border-color:#80caff44; }
+#shard { position:absolute; left:24px; top:6%; width:352px; height:352px; }
+#pass-label, #quality, #detail { width:100%; text-align:center; }
+#quality { top:60%; color:#ffca55; }
+#pass-label { top:63%; font-size:56px; }
+#detail { top:75%; color:#bad5f5; font-size:19px; line-height:27px; }
+#pass-inner {
+    bottom:23px; left:24px; width:356px; height:48px; color:#98eaff; border-radius:6px;
+    background-color:#102e50; border:1px #377597; font-size:14px; letter-spacing:2px;
+    text-align:center; line-height:45px; cursor:default; focus:none;
 }
-
-/* ------------------------------------------------------------------ */
-/* 1. Buttons                                                          */
-/*                                                                     */
-/* Three unmistakably different states, because a screenshot is the     */
-/* evidence: dark slate -> amber on :hover -> orange on :active ->      */
-/* magenta on :focus. Magenta for focus specifically so a pad-driven    */
-/* screenshot with no cursor anywhere near the button cannot be read as */
-/* a hover.                                                            */
-/* ------------------------------------------------------------------ */
-.m2-btn
-{
-	display: inline-block;
-	width: 120px;
-	height: 44px;
-	margin-right: 8px;
-	line-height: 42px;
-	text-align: center;
-	font-size: 15px;
-	color: #9FDCEF;
-	background-color: #0D1B22;
-	border: 1px #2F5566;
-	border-radius: 6px;
-
-	/* Latched by FVaCuusSystemInterface::SetMouseCursor and published in the
-	   snapshot, which is what SVaCuusWidget::OnCursorQuery answers Slate from. */
-	cursor: pointer;
+#sector { right:58px; bottom:181px; color:#ffce72; background-color:#061527bc; padding:6px 12px; }
+#location { right:55px; bottom:57px; font-size:110px; }
+#altitude { right:58px; bottom:41px; font-size:18px; letter-spacing:4px; }
+#hints { left:52px; bottom:43px; font-size:18px; color:#b5c8e6; white-space:pre; }
+.key { color:#ffbe50; }
+@media (max-width:1510px) {
+    #location { font-size:68px; bottom:65px; }
+    #sector { bottom:146px; }
 }
-.m2-btn.last { margin-right: 0; }
-
-.m2-btn:hover
-{
-	color: #05090C;
-	background-color: #FFC44D;
-	border-color: #FFE9AE;
+@media (max-width:1230px) {
+    #brand, #sector, #location, #altitude { display:none; }
 }
-
-/* :active is set by RmlUi on mouse-DOWN, for the primary button only and only
-   while the point is inside the element (Element.cpp:2018-2023). It is also set
-   on every ancestor in the bubble chain that contains the point -- which is why
-   no panel here styles :active. */
-.m2-btn:active
-{
-	color: #FFFFFF;
-	background-color: #FF6A2A;
-	border-color: #FFC44D;
+@media (max-height:1010px) {
+    #pass-zone { min-height:295px; }
+    #shard { top:3%; width:260px; height:260px; left:72px; }
+    #orbit { top:5%; width:250px; height:250px; left:78px; }
+    #orbit-ring { display:none; }
+    #detail { display:none; }
+    #quality { top:55%; }
+    #pass-label { top:60%; font-size:50px; }
 }
-
-.m2-btn:focus
-{
-	color: #FFFFFF;
-	background-color: #7A2A8F;
-	border-color: #FF6AF0;
-}
-
-/* An explicit nav edge, to exercise the string form of the property: from the
-   last button, "right" leaves the row and goes to the text field instead of
-   wrapping. The leading '#' is REQUIRED -- without it RmlUi logs a warning and
-   navigates nowhere (ElementDocument.cpp:760-766) -- and the quotes are required
-   too, because the value is parsed by the "string" parser after the keyword
-   parser rejects it (StyleSheetSpecification.cpp:378-381). */
-#btn-c { nav-right: "#m2-input"; }
-
-/* ------------------------------------------------------------------ */
-/* 2. Wheel-scrollable list                                            */
-/*                                                                     */
-/* THREE THINGS ARE ALL REQUIRED for the wheel to move anything, and    */
-/* dropping any one of them fails silently:                             */
-/*                                                                     */
-/*  - display: block. An `inline` element is routed to FormatInlineBox  */
-/*    and never becomes a ContainerBox, so it can never be a scroll     */
-/*    container -- and RmlUi does NOT blockify on `overflow`.           */
-/*  - an explicit height. With height:auto the available space degrades */
-/*    to HUGE_VALF (Layout/ContainerBox.cpp:137-141), the box grows to  */
-/*    fit, and GetScrollHeight() > GetClientHeight() stays false        */
-/*    (Element.cpp:2005-2006) -- so GetClosestScrollableContainer       */
-/*    returns the parent and the wheel scrolls nothing.                 */
-/*  - overflow-y: auto or scroll. Those are the only two values         */
-/*    Element::GetClosestScrollableContainer accepts                    */
-/*    (Element.cpp:2002-2003).                                          */
-/*                                                                     */
-/* `scroll` rather than `auto` so the bar exists unconditionally         */
-/* (Layout/ContainerBox.cpp:17,22) and is therefore always draggable in */
-/* a screenshot; overflow-x stays hidden so a long row cannot add a      */
-/* second bar and change the layout under the test.                     */
-/* ------------------------------------------------------------------ */
-#list-clip
-{
-	display: block;
-	height: 176px;
-	overflow-y: scroll;
-	overflow-x: hidden;
-	background-color: #0A141AC8;
-	border: 1px #223844;
-	/* Neither border-radius nor transform here. That was a CORRECTNESS rule until
-	   bead VaCuus-4ik; now it is only a cost one -- either would take the clip-mask
-	   path and allocate a stencil target for this view. See the file header. */
-}
-
-.row
-{
-	height: 24px;
-	padding: 0 8px;
-	font-size: 13px;
-	line-height: 24px;
-	color: #C4DEE9;
-}
-.row.alt { background-color: #14222CB4; }
-
-/* The scrollbar internals. RmlUi creates them as non-DOM children under the tags
-   `scrollbarvertical` (ElementScroll.cpp:193) and `slidertrack` / `sliderbar` /
-   `sliderarrowdec` / `sliderarrowinc` (WidgetScroll.cpp:84-87), and with no
-   user-agent stylesheet they are invisible and zero-sized until styled here.
-
-   The vertical scrollbar's WIDTH is what ElementScroll measures to reserve space
-   (ElementScroll.cpp:43-44), so it has to be set. The bar's LENGTH is computed
-   from the scroll ratio while its height is auto, with min-height honoured
-   (WidgetScroll.cpp:295-301) -- hence min-height rather than height, or a
-   twenty-row list would give a bar too small to grab.
-
-   The two arrows are deliberately left unsized: WidgetScroll clamps a negative
-   box to (0,0) (WidgetScroll.cpp:215-218), so no rule means no arrows. */
-scrollbarvertical
-{
-	display: block;
-	width: 14px;
-	background-color: #071016;
-}
-slidertrack
-{
-	display: block;
-	background-color: #0C1A21;
-}
-sliderbar
-{
-	display: block;
-	width: 14px;
-	min-height: 28px;
-	background-color: #2F5566;
-	border-radius: 3px;
-}
-sliderbar:hover { background-color: #4E869D; }
-sliderbar:active { background-color: #7DE6FF; }
-
-/* ------------------------------------------------------------------ */
-/* 3. Text input                                                       */
-/* ------------------------------------------------------------------ */
-/* `cursor: text` is not decoration: RmlUi pushes the name through
-   SystemInterface::SetMouseCursor, VaCuus latches it into the published snapshot
-   and SVaCuusWidget::OnCursorQuery answers Slate from it -- so an I-beam here and
-   an arrow over the buttons is evidence that the geometry deciding
-   EVaCuusRectFlags::TextInput is the same geometry the cursor came from. */
-#m2-input
-{
-	display: block;
-	width: 380px;
-	height: 34px;
-	padding: 0px 8px;
-	font-size: 15px;
-	color: #DCF2FA;
-	background-color: #0A1419;
-	border: 1px #2F5566;
-	border-radius: 6px;
-	cursor: text;
-}
-/* Styled differently from .m2-btn:focus on purpose: a screenshot has to say which
-   control holds the caret, and "the border went cyan" is readable at 1920x1080
-   where a one-pixel caret is not. */
-#m2-input:focus
-{
-	background-color: #0E2430;
-	border-color: #5FE0FF;
-}
-/* RmlUi's own selection element, for the IME composition span. Unreachable on
-   Linux (no ITextInputMethodSystem, so no composition ever starts) and styled
-   anyway, because it is where a Windows validation pass would look. */
-#m2-input selection
-{
-	color: #05090C;
-	background-color: #5FE0FF;
-}
-
-/* ------------------------------------------------------------------ */
-/* 4. Pass-through region                                              */
-/*                                                                     */
-/* `tab-index: auto` is what makes this zone interactive by the         */
-/* snapshot's own predicate, so the `vacuus-passthrough` attribute in   */
-/* the RML is the ONLY reason it is not reported. Remove the attribute  */
-/* and clicks here stop reaching the game -- that is the before/after   */
-/* this section exists to make available.                               */
-/*                                                                     */
-/* `focus: none` IS THE SECOND OPT-OUT, AND IT IS LOAD-BEARING.         */
-/* `vacuus-passthrough` opts out of POINTER COVERAGE ONLY: it is a      */
-/* VaCuus marker read by the snapshot walk, and RmlUi's own tab search  */
-/* knows nothing about it. `focus` defaults to auto and is inherited    */
-/* (StyleSheetSpecification.cpp:376), so with `tab-index: auto` here    */
-/* CanFocusElement answers Yes (ElementDocument.cpp:30-43) and          */
-/* FindNextTabElement lands on this element like any other.             */
-/* MEASURED BEFORE THIS LINE EXISTED, with the shipped commands:        */
-/* `vacuus.M2Demo` then `vacuus.M1HUD.Nav Tab Tab Tab Tab Tab` put      */
-/* focus here (bWantsKeyboardFocus true, bTextInputFocused false, the   */
-/* zone still absent from the rect list), after which SVaCuusWidget     */
-/* consumed EVERY key -- WASD included -- over the one region this      */
-/* section advertises as the game's, while clicks at (720,380) still    */
-/* fell through. `focus: none` closes it, and it prunes the subtree     */
-/* with it (CanFocus::NoAndNoChildren, ElementDocument.cpp:37-38),      */
-/* which is why #pass-inner needs no rule of its own.                   */
-/*                                                                     */
-/* Deliberately NOT styled with :focus/:hover, and now BOTH halves are  */
-/* true: :hover cannot fire because the zone is never reported and so   */
-/* never hit, :focus cannot fire because of the line above. A rule that */
-/* could not fire would be a lie in a stylesheet.                       */
-/* ------------------------------------------------------------------ */
-#pass-zone
-{
-	display: block;
-	height: 130px;
-	padding: 10px;
-	tab-index: auto;
-	focus: none;
-	background-color: #1A0F1EB4;
-	border: 1px #6B4A7A;
-	border-radius: 6px;
-}
-#pass-label
-{
-	font-size: 12px;
-	color: #C79FD8;
-}
-#pass-inner
-{
-	display: block;
-	width: 200px;
-	height: 34px;
-	margin-top: 12px;
-	line-height: 32px;
-	text-align: center;
-	font-size: 12px;
-	color: #C79FD8;
-	background-color: #241429;
-	border: 1px #6B4A7A;
-	border-radius: 4px;
+@media (max-height:885px) {
+    #shard { top:2%; width:154px; height:154px; left:123px; }
+    #orbit { display:none; }
+    #pass-label { top:59%; font-size:38px; }
+    #quality { top:51%; }
+    #pass-inner { height:40px; line-height:37px; bottom:14px; }
 }

@@ -1,6 +1,6 @@
 <rml>
 <head>
-	<title>VaCuus Reference HUD</title>
+	<title>VaCuus Reference HUD / Northbound</title>
 	<!-- Base sheet FIRST (the missing UA layer; div is inline without it). The
 	     leading slash is load-bearing: link hrefs are DOCUMENT-relative -- the
 	     head handler joins them against this document's own URL -- EXCEPT that a
@@ -15,6 +15,7 @@
 	     the script with one named Error). Captured at load, executed at
 	     OnDocumentReady; the read goes bundle-first through ReadScriptByVfsPath. -->
 	<script src="refhud_logic.js"></script>
+	<script src="viewport.js"></script>
 </head>
 
 <!--
@@ -51,11 +52,11 @@
 	                 span/text + charge pip)                     1 + 4*6        25
 	damage pool      #dmg-layer + 24 x (span + text) [JS]        1 + 24*2       49
 	crosshair        #crosshair + 4 arms + dot + #hitmarker + 2 strokes          9
-	compass          #compass + window + strip + 8 x (span+text) + needle        20
+	compass          #compass + strip + 8 x (span+text) + needle                 19
 	ammo/objective   #ammo + 2 x span/text + #objective + span/text              8
 	settings         #settings + h1/text + 3 x slider row(5)
 	                 + toggle row(5) + button/text                              25
-	vignette/perf    #vignette + #perf + text                                    3
+	canvas/art       #stage + #vignette + #perf + text                           4
 	                                                            TOTAL       1,732
 
 	Exp-REF-COUNT asserts the steady-state count in [1,650, 1,850]; if a breach
@@ -73,13 +74,16 @@
 	keyframes with zero script cost.
 -->
 <body data-model="refhud">
-	<div id="vignette"/>
+	<div id="stage">
+	<img id="vignette" src="../Northbound/summit.png"/>
+	<!-- Game title: 1 element + 1 text. -->
+	<div id="perf">NORTHBOUND</div>
 
 	<!-- Player plate: 24 nodes. Health/Mana are floats rendered as GEOMETRY
 	     (data-style-width) AND text -- a stuck pipeline is visible at a glance. -->
 	<div id="plate">
-		<div id="plate-frame"/>
-		<div id="portrait"><span class="portrait-glyph">VC</span><div id="level-badge">{{Level}}</div></div>
+		<img id="plate-frame" src="../Northbound/pilot.png" rect="122 0 1010 1000"/>
+		<div id="portrait"><span class="portrait-glyph">LVL</span><div id="level-badge">{{Level}}</div></div>
 		<div id="plate-right">
 			<div id="player-name">{{PlayerName}}</div>
 			<div class="bar-row"><span class="bar-label">HP</span><div class="bar-track"><div id="hp-fill" data-style-width="Health + '%'"/></div><span class="bar-value">{{Health}}</span></div>
@@ -90,31 +94,29 @@
 	<!-- Buff bar: 18 x 7 static nodes; the sweep animates on RCSS keyframes
 	     alone (kf-buff-sweep), three stagger classes -- no driver, no script. -->
 	<div id="buffbar">
-		<div class="buff-slot"><div class="buff-icon b0"/><div class="buff-sweep stag-0"/><span class="buff-stack">x2</span><span class="buff-timer">12s</span></div>
-		<div class="buff-slot"><div class="buff-icon b1"/><div class="buff-sweep stag-1"/><span class="buff-stack">x1</span><span class="buff-timer">8s</span></div>
-		<div class="buff-slot"><div class="buff-icon b2"/><div class="buff-sweep stag-2"/><span class="buff-stack">x3</span><span class="buff-timer">31s</span></div>
-		<div class="buff-slot"><div class="buff-icon b3"/><div class="buff-sweep stag-0"/><span class="buff-stack">x1</span><span class="buff-timer">4s</span></div>
-		<div class="buff-slot"><div class="buff-icon b4"/><div class="buff-sweep stag-1"/><span class="buff-stack">x2</span><span class="buff-timer">19s</span></div>
-		<div class="buff-slot"><div class="buff-icon b5"/><div class="buff-sweep stag-2"/><span class="buff-stack">x1</span><span class="buff-timer">55s</span></div>
-		<div class="buff-slot"><div class="buff-icon b0"/><div class="buff-sweep stag-0"/><span class="buff-stack">x4</span><span class="buff-timer">7s</span></div>
-		<div class="buff-slot"><div class="buff-icon b1"/><div class="buff-sweep stag-1"/><span class="buff-stack">x1</span><span class="buff-timer">23s</span></div>
-		<div class="buff-slot"><div class="buff-icon b2"/><div class="buff-sweep stag-2"/><span class="buff-stack">x2</span><span class="buff-timer">3s</span></div>
-		<div class="buff-slot"><div class="buff-icon b3"/><div class="buff-sweep stag-0"/><span class="buff-stack">x1</span><span class="buff-timer">44s</span></div>
-		<div class="buff-slot"><div class="buff-icon b4"/><div class="buff-sweep stag-1"/><span class="buff-stack">x5</span><span class="buff-timer">16s</span></div>
-		<div class="buff-slot"><div class="buff-icon b5"/><div class="buff-sweep stag-2"/><span class="buff-stack">x1</span><span class="buff-timer">9s</span></div>
-		<div class="buff-slot"><div class="buff-icon b0"/><div class="buff-sweep stag-0"/><span class="buff-stack">x2</span><span class="buff-timer">27s</span></div>
-		<div class="buff-slot"><div class="buff-icon b1"/><div class="buff-sweep stag-1"/><span class="buff-stack">x1</span><span class="buff-timer">6s</span></div>
-		<div class="buff-slot"><div class="buff-icon b2"/><div class="buff-sweep stag-2"/><span class="buff-stack">x3</span><span class="buff-timer">38s</span></div>
-		<div class="buff-slot"><div class="buff-icon b3"/><div class="buff-sweep stag-0"/><span class="buff-stack">x1</span><span class="buff-timer">14s</span></div>
-		<div class="buff-slot"><div class="buff-icon b4"/><div class="buff-sweep stag-1"/><span class="buff-stack">x2</span><span class="buff-timer">2s</span></div>
-		<div class="buff-slot"><div class="buff-icon b5"/><div class="buff-sweep stag-2"/><span class="buff-stack">x1</span><span class="buff-timer">61s</span></div>
+		<div class="buff-slot"><img class="buff-icon b0" src="../Northbound/gear.png" rect="0 0 512 512"/><div class="buff-sweep stag-0"/><span class="buff-stack">x2</span><span class="buff-timer">12s</span></div>
+		<div class="buff-slot"><img class="buff-icon b1" src="../Northbound/gear.png" rect="512 0 512 512"/><div class="buff-sweep stag-1"/><span class="buff-stack">x1</span><span class="buff-timer">8s</span></div>
+		<div class="buff-slot"><img class="buff-icon b2" src="../Northbound/gear.png" rect="1024 0 512 512"/><div class="buff-sweep stag-2"/><span class="buff-stack">x3</span><span class="buff-timer">31s</span></div>
+		<div class="buff-slot"><img class="buff-icon b3" src="../Northbound/gear.png" rect="0 512 512 512"/><div class="buff-sweep stag-0"/><span class="buff-stack">x1</span><span class="buff-timer">4s</span></div>
+		<div class="buff-slot"><img class="buff-icon b4" src="../Northbound/gear.png" rect="512 512 512 512"/><div class="buff-sweep stag-1"/><span class="buff-stack">x2</span><span class="buff-timer">19s</span></div>
+		<div class="buff-slot"><img class="buff-icon b5" src="../Northbound/gear.png" rect="1024 512 512 512"/><div class="buff-sweep stag-2"/><span class="buff-stack">x1</span><span class="buff-timer">55s</span></div>
+		<div class="buff-slot"><img class="buff-icon b0" src="../Northbound/gear.png" rect="0 0 512 512"/><div class="buff-sweep stag-0"/><span class="buff-stack">x4</span><span class="buff-timer">7s</span></div>
+		<div class="buff-slot"><img class="buff-icon b1" src="../Northbound/gear.png" rect="512 0 512 512"/><div class="buff-sweep stag-1"/><span class="buff-stack">x1</span><span class="buff-timer">23s</span></div>
+		<div class="buff-slot"><img class="buff-icon b2" src="../Northbound/gear.png" rect="1024 0 512 512"/><div class="buff-sweep stag-2"/><span class="buff-stack">x2</span><span class="buff-timer">3s</span></div>
+		<div class="buff-slot"><img class="buff-icon b3" src="../Northbound/gear.png" rect="0 512 512 512"/><div class="buff-sweep stag-0"/><span class="buff-stack">x1</span><span class="buff-timer">44s</span></div>
+		<div class="buff-slot"><img class="buff-icon b4" src="../Northbound/gear.png" rect="512 512 512 512"/><div class="buff-sweep stag-1"/><span class="buff-stack">x5</span><span class="buff-timer">16s</span></div>
+		<div class="buff-slot"><img class="buff-icon b5" src="../Northbound/gear.png" rect="1024 512 512 512"/><div class="buff-sweep stag-2"/><span class="buff-stack">x1</span><span class="buff-timer">9s</span></div>
+		<div class="buff-slot"><img class="buff-icon b0" src="../Northbound/gear.png" rect="0 0 512 512"/><div class="buff-sweep stag-0"/><span class="buff-stack">x2</span><span class="buff-timer">27s</span></div>
+		<div class="buff-slot"><img class="buff-icon b1" src="../Northbound/gear.png" rect="512 0 512 512"/><div class="buff-sweep stag-1"/><span class="buff-stack">x1</span><span class="buff-timer">6s</span></div>
+		<div class="buff-slot"><img class="buff-icon b2" src="../Northbound/gear.png" rect="1024 0 512 512"/><div class="buff-sweep stag-2"/><span class="buff-stack">x3</span><span class="buff-timer">38s</span></div>
+		<div class="buff-slot"><img class="buff-icon b3" src="../Northbound/gear.png" rect="0 512 512 512"/><div class="buff-sweep stag-0"/><span class="buff-stack">x1</span><span class="buff-timer">14s</span></div>
+		<div class="buff-slot"><img class="buff-icon b4" src="../Northbound/gear.png" rect="512 512 512 512"/><div class="buff-sweep stag-1"/><span class="buff-stack">x2</span><span class="buff-timer">2s</span></div>
+		<div class="buff-slot"><img class="buff-icon b5" src="../Northbound/gear.png" rect="1024 512 512 512"/><div class="buff-sweep stag-2"/><span class="buff-stack">x1</span><span class="buff-timer">61s</span></div>
 	</div>
 
-	<!-- Compass: the m1_hud shape, 20 nodes. -->
+	<!-- Compass: 19 nodes. -->
 	<div id="compass">
-		<div id="compass-window">
-			<div id="compass-strip"><span class="cdir">W</span><span class="cdir">NW</span><span class="cdir cn">N</span><span class="cdir">NE</span><span class="cdir">E</span><span class="cdir">SE</span><span class="cdir">S</span><span class="cdir">SW</span></div>
-		</div>
+		<div id="compass-strip"><span class="cdir">W</span><span class="cdir">NW</span><span class="cdir cn">N</span><span class="cdir">NE</span><span class="cdir">E</span><span class="cdir">SE</span><span class="cdir">S</span><span class="cdir">SW</span></div>
 		<div id="compass-needle"/>
 	</div>
 
@@ -124,11 +126,11 @@
 	     meter width. The data-for row is the hidden template (display:none,
 	     DataViewDefault.cpp:479): excluded from the count, cloned 24 times. -->
 	<div id="sb-alpha" class="sb-panel">
-		<div class="sb-row sb-head"><span class="sb-rank">ALPHA</span><div class="sb-avatar"/><div class="sb-class"/><span class="sb-name">OPERATIVE</span><span class="sb-stat">K</span><span class="sb-stat">D</span><span class="sb-stat">A</span><span class="sb-score">SCORE</span><span class="sb-ping">PING</span><div class="sb-ping-track"/><div class="sb-ping-fill"/></div>
+		<div class="sb-row sb-head"><span class="sb-rank">ALPHA</span><svg class="sb-avatar" src="alpha.svg"/><div class="sb-class"/><span class="sb-name">CALLSIGN</span><span class="sb-stat">K</span><span class="sb-stat">D</span><span class="sb-stat">A</span><span class="sb-score">SCORE</span><span class="sb-ping">PING</span><div class="sb-ping-track"/><div class="sb-ping-fill"/></div>
 		<div class="sb-row" data-for="row : TeamAlpha"><span class="sb-rank">{{row.Rank}}</span><div class="sb-avatar"/><div class="sb-class"/><span class="sb-name">{{row.Name}}</span><span class="sb-stat">{{row.Kills}}</span><span class="sb-stat">{{row.Deaths}}</span><span class="sb-stat">{{row.Assists}}</span><span class="sb-score">{{row.Score}}</span><span class="sb-ping">{{row.Ping}}</span><div class="sb-ping-track"/><div class="sb-ping-fill" data-style-width="row.Ping * 0.3 + 'px'"/></div>
 	</div>
 	<div id="sb-bravo" class="sb-panel">
-		<div class="sb-row sb-head"><span class="sb-rank">BRAVO</span><div class="sb-avatar"/><div class="sb-class"/><span class="sb-name">OPERATIVE</span><span class="sb-stat">K</span><span class="sb-stat">D</span><span class="sb-stat">A</span><span class="sb-score">SCORE</span><span class="sb-ping">PING</span><div class="sb-ping-track"/><div class="sb-ping-fill"/></div>
+		<div class="sb-row sb-head"><span class="sb-rank">BRAVO</span><svg class="sb-avatar" src="bravo.svg"/><div class="sb-class"/><span class="sb-name">CALLSIGN</span><span class="sb-stat">K</span><span class="sb-stat">D</span><span class="sb-stat">A</span><span class="sb-score">SCORE</span><span class="sb-ping">PING</span><div class="sb-ping-track"/><div class="sb-ping-fill"/></div>
 		<div class="sb-row" data-for="row : TeamBravo"><span class="sb-rank">{{row.Rank}}</span><div class="sb-avatar"/><div class="sb-class"/><span class="sb-name">{{row.Name}}</span><span class="sb-stat">{{row.Kills}}</span><span class="sb-stat">{{row.Deaths}}</span><span class="sb-stat">{{row.Assists}}</span><span class="sb-score">{{row.Score}}</span><span class="sb-ping">{{row.Ping}}</span><div class="sb-ping-track"/><div class="sb-ping-fill" data-style-width="row.Ping * 0.3 + 'px'"/></div>
 	</div>
 
@@ -155,10 +157,10 @@
 
 	<!-- Ability bar: 4 x 6 nodes. -->
 	<div id="abilitybar">
-		<div class="ab-slot"><div class="ab-icon a0"/><div class="ab-cd"/><span class="ab-key">1</span><div class="ab-pip"/></div>
-		<div class="ab-slot"><div class="ab-icon a1"/><div class="ab-cd"/><span class="ab-key">2</span><div class="ab-pip"/></div>
-		<div class="ab-slot"><div class="ab-icon a2"/><div class="ab-cd cd-on"/><span class="ab-key">3</span><div class="ab-pip"/></div>
-		<div class="ab-slot"><div class="ab-icon a3"/><div class="ab-cd"/><span class="ab-key">4</span><div class="ab-pip"/></div>
+		<div class="ab-slot"><img class="ab-icon a0" src="../Northbound/gear.png" rect="0 0 512 512"/><div class="ab-cd"/><span class="ab-key">1</span><div class="ab-pip"/></div>
+		<div class="ab-slot"><img class="ab-icon a1" src="../Northbound/gear.png" rect="1024 0 512 512"/><div class="ab-cd"/><span class="ab-key">2</span><div class="ab-pip"/></div>
+		<div class="ab-slot"><img class="ab-icon a2" src="../Northbound/gear.png" rect="512 0 512 512"/><div class="ab-cd cd-on"/><span class="ab-key">3</span><div class="ab-pip"/></div>
+		<div class="ab-slot"><img class="ab-icon a3" src="../Northbound/gear.png" rect="512 512 512 512"/><div class="ab-cd"/><span class="ab-key">4</span><div class="ab-pip"/></div>
 	</div>
 
 	<!-- Ammo + objective: 8 nodes, model-fed. -->
@@ -167,12 +169,12 @@
 
 	<!-- Settings panel: 25 static nodes, visibly parked bottom-left. -->
 	<div id="settings">
-		<h1>SYSTEM // SETTINGS</h1>
+		<h1>FIELD SETTINGS</h1>
 		<div class="set-row"><span>Master Volume</span><div class="set-track"><div class="set-knob k70"/></div></div>
 		<div class="set-row"><span>Field of View</span><div class="set-track"><div class="set-knob k55"/></div></div>
 		<div class="set-row"><span>HUD Opacity</span><div class="set-track"><div class="set-knob k90"/></div></div>
 		<div class="set-row set-toggle"><span>VaCuus Overlay</span><span class="toggle on">ON</span></div>
-		<button id="settings-close">RESUME [ESC]</button>
+		<button id="settings-close">RESUME   /   ESC</button>
 	</div>
 
 	<!-- Minimap: container + 6 textless chrome + 64 [JS] blips. -->
@@ -184,7 +186,7 @@
 		<div id="mm-north"/>
 	</div>
 
-	<!-- Perf overlay: 1 element + 1 text. -->
-	<div id="perf">VaCuus RefHud</div>
+
+	</div>
 </body>
 </rml>

@@ -89,6 +89,7 @@ static const TCHAR* GCatalogNodesRichVfsPath = TEXT("catalog_nodes_rich.rml");
 static const TCHAR* GM5HudVfsPath = TEXT("M5Hud/m5_hud.rml");
 static const TCHAR* GLocDemoVfsPath = TEXT("loc_demo.rml");
 static const TCHAR* GRefHudVfsPath = TEXT("RefHud/refhud.rml");
+static const TCHAR* GRefHudBaselinePath = TEXT("RefHud/baseline.rml");
 static const TCHAR* GDragDemoVfsPath = TEXT("drag_demo.rml");
 static const TCHAR* GTexDemoVfsPath = TEXT("tex_demo.rml");
 
@@ -817,8 +818,11 @@ static void PumpCameraPan()
 	// glass — but the world quad placed 16° right of the base heading stays in frame
 	// for the whole session, which a linear pan would sweep away in seconds.
 	FRotator Rotation = PlayerController->GetControlRotation();
-	Rotation.Yaw = GState->bM5Demo
-					   ? GState->CameraPanBaseYaw + 10.0f * float(FMath::Sin(Elapsed * 0.5))
+	// The alpine backdrop has a finite width. Keep both edges outside the viewport.
+	const bool bAlpine = !GState->FeaturePanels.IsEmpty();
+	const float Sweep = bAlpine ? 4.0f : 10.0f;
+	Rotation.Yaw = (GState->bM5Demo || bAlpine)
+					   ? GState->CameraPanBaseYaw + Sweep * float(FMath::Sin(Elapsed * 0.5))
 					   : GState->CameraPanBaseYaw + float(Elapsed) * 12.0f;
 	PlayerController->SetControlRotation(Rotation);
 }
@@ -1264,7 +1268,8 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 	// load below (the StartModelDriver ordering contract), then fed every frame --
 	// the C++ third of the spec 2(h) driver split; refhud_logic.js and the RCSS
 	// keyframes are the other two and need nothing from this side.
-	if (FCString::Strcmp(GDocumentVfsPath, GRefHudVfsPath) == 0)
+	if (FCString::Strcmp(GDocumentVfsPath, GRefHudVfsPath) == 0 ||
+		FCString::Strcmp(GDocumentVfsPath, GRefHudBaselinePath) == 0)
 	{
 		GState->bRefHud = true;
 		StartRefHudDriver(View);
@@ -2923,7 +2928,7 @@ static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal
 		Panel->RegisterComponent();
 	};
 	Place(bTerminal ? TEXT("Features/landscape.rml") : TEXT("Features/alpine.rml"),
-		FIntPoint(1600, 900), FVector(500, 0, 0), 0, 0.86);
+		FIntPoint(1600, 900), FVector(500, 0, 0), 0, GState->CameraPanHandle.IsValid() ? 1.05 : 0.86);
 	if (bTerminal)
 	{
 		Place(TEXT("Features/terminal.rml"), FIntPoint(1080, 760), FVector(220, 32, 0), 24, 0.235);
@@ -3059,8 +3064,10 @@ static FAutoConsoleCommand GRefHudCommand(
 	TEXT("scoreboard panels over two independent data arrays (sparse C++ stat bumps), 64 rAF minimap blips writing one ")
 	TEXT("transform each, a 52-row killfeed (12 live + 40 clipped history) with JS churn, a 24-slot timer-driven damage ")
 	TEXT("pool, 18 keyframe-animated buffs, plate/ammo/objective via UpdateModel. Shares every vacuus.M1HUD.* ")
-	TEXT("sub-command; vacuus.RefHud.Count logs the node count."),
-	FConsoleCommandDelegate::CreateLambda([] { Toggle(GRefHudVfsPath); }));
+	TEXT("sub-command. vacuus.RefHud.Count logs the node count. Use vacuus.RefHud baseline for the August 2026 workload."),
+	FConsoleCommandWithArgsDelegate::CreateLambda(
+		[](const TArray<FString>& Args)
+		{ Toggle(Args.Num() > 0 && Args[0] == TEXT("baseline") ? GRefHudBaselinePath : GRefHudVfsPath); }));
 
 /**
  * vacuus.RefHud.Count [delaySeconds]: the Exp-REF-COUNT field door -- see
@@ -3105,7 +3112,7 @@ static FDelegateHandle GRefHudLaunchFlagHandle = FCoreUObjectDelegates::PostLoad
 			return;
 		}
 		FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(GRefHudLaunchFlagHandle);
-		Toggle(GRefHudVfsPath);
+		Toggle(FParse::Param(FCommandLine::Get(), TEXT("VaCuusRefHudBaseline")) ? GRefHudBaselinePath : GRefHudVfsPath);
 		ScheduleAfter(8.0f,
 			[]
 			{
@@ -3204,8 +3211,15 @@ static FAutoConsoleCommand GM5GlassCommand(
 	TEXT("Toggle the M5 glass demo (DevUI/m5_glass.rml): a static document with a rounded and a square ")
 	TEXT("backdrop-filter:blur(16px) panel plus a blur-free control panel, over a slowly panning camera — the ")
 	TEXT("document idles while the blurred scene behind the panels keeps moving (composite-time glass, spec §2(a)). ")
-	TEXT("Shares every vacuus.M1HUD.* sub-command."),
-	FConsoleCommandDelegate::CreateLambda([] { Toggle(GM5GlassVfsPath); }));
+	TEXT("Shares every vacuus.M1HUD.* sub-command. Add alpine for a moving mountain backdrop."),
+	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	{
+		Toggle(GM5GlassVfsPath);
+		if (GState && Args.Num() == 1 && Args[0].Equals(TEXT("alpine"), ESearchCase::IgnoreCase))
+		{
+			ScheduleAfter(0.5f, [Owner = GState->View] { PlaceFeaturePanels(Owner, false); });
+		}
+	}));
 
 /** Second screenshot beat for headless glass runs: AutoShot covers the first, this schedules the rest. */
 static void M5GlassShot(const TArray<FString>& Args)

@@ -1,3 +1,5 @@
+import run from './reference-hud.json' with { type: 'json' }
+
 function feature(id, name, group, description, alt, guide) {
   return {
     name, group, description, alt,
@@ -27,7 +29,19 @@ export const captures = [
     'A gold star with wings and a ring of animated sparks marks a division promotion.', 'vector-assets')
 ]
 
+// Each window is five seconds. PerfLog reports to the nearest microsecond.
+// Sum the stage means per window before rounding the average for display.
+function ms(...keys) {
+  const sums = run.windows.map(row => keys.reduce((total, key) => total + Math.round(row[key] * 1000), 0))
+  const microseconds = Math.round(sums.reduce((total, value) => total + value, 0) / sums.length)
+  return (microseconds / 1000).toFixed(3)
+}
+
 export const referenceHud = {
-  name: 'Reference HUD', src: '/shots/refhud.png',
-  alt: 'VaCuus reference HUD with live scoreboards in a desert'
+  game: ms('GameTick', 'SlateTick', 'OnPaint', 'ModelSample', 'Input'),
+  ui: ms('Update', 'Record'),
+  nodes: run.nodes.toLocaleString('en-US'),
+  draws: Math.round(run.windows.reduce((sum, row) => sum + row.draws, 0) / run.windows.length).toLocaleString('en-US'),
+  name: 'Northbound / Reference HUD', src: '/shots/refhud.png?v=northbound',
+  alt: 'Northbound with two live team scoreboards, gear cooldowns, an event feed and radar against a snowy ridge'
 }

@@ -1,177 +1,79 @@
-/* VaCuus M4 JavaScript demo - stylesheet. m3_demo.rcss carried forward (same renderer
-   subset: solid fills, 1px borders, border-radius, text -- NO decorators/gradients/
-   transitions), plus the M4-only surfaces: the JS-driven second bar, the stance pill's
-   classList states, and the damage-number zone.
-
-   RmlUi ships NO user-agent stylesheet ('display' defaults to "inline",
-   StyleSheetSpecification.cpp:306), so every tag that needs a box is told here. */
-div { display: block; }
-span { display: inline; }
-
-body
-{
-	display: block;
-	width: 100%;
-	height: 100%;
-	font-family: LatoLatin;
-	font-size: 16px;
-	color: #D2E9F2;
+@font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+body {
+    display:block; width:100%; height:100%; color:#f6fcff; font-family:LatoLatin;
+    font-size:22px; white-space:nowrap;
 }
-
-#m4-title
-{
-	position: absolute;
-	left: 48px;
-	top: 36px;
-	font-size: 26px;
-	color: #7FE3FF;
+div, img, button { display:block; position:absolute; box-sizing:border-box; }
+img { pointer-events:none; }
+.display, .dmg { font-family:North; font-weight:900; }
+.label, #probe { font-size:20px; letter-spacing:3px; color:#74e9ff; }
+#relay {
+    left:calc(50% - 494px); top:calc(50% - 373px); width:988px; height:746px;
+    background-color:#06182df2; border:3px #66d9ff; border-radius:24px;
 }
-
-/* The six panels, absolutely positioned so nothing depends on flow rules the acceptance
-   screenshot is not about. Left column: scalars/bars/nested/write; right column:
-   killfeed on top (as M3), damage numbers under it. */
-#p-scalars, #p-bar, #p-nested, #p-write, #p-kills, #p-dmg
-{
-	position: absolute;
-	left: 48px;
-	width: 620px;
-	padding: 14px 18px;
-	background-color: #0A1A24E0;
-	border: 1px #1E5A73;
-	border-radius: 6px;
+#view { width:100%; height:378px; border-radius:20px 20px 0 0; overflow:hidden; }
+#ridge { width:100%; height:553px; top:-39px; }
+#shade { width:100%; height:100%; decorator:linear-gradient(90deg,#021633fd 0%,#032652d4 29%,#06264b00 72%); }
+#scout { right:4px; top:6px; width:532px; height:532px; }
+#shadow { width:100%; height:100%; decorator:linear-gradient(0deg,#06182dff,#06182d00 25%); }
+#m4-title { left:38px; top:35px; }
+#p-scalars { width:100%; height:378px; }
+#callsign { left:30px; top:42px; font-size:117px; }
+#sequence {
+    top:28px; right:29px; padding:7px 15px; border-radius:5px; background-color:#03283be6;
+    color:#96ffe5; font-size:18px; letter-spacing:2px;
 }
-
-#p-scalars { top: 90px;  height: 168px; }
-#p-bar     { top: 278px; height: 158px; }
-#p-nested  { top: 456px; height: 100px; }
-#p-write   { top: 576px; height: 132px; }
-
-/* The right column, m3_demo's layout argument verbatim: later in the file than the
-   shared rule above so left/width win the equal-specificity cascade. */
-#p-kills { left: 700px; top: 90px;  width: 470px; height: 186px; }
-#p-dmg   { left: 700px; top: 296px; width: 470px; height: 96px; }
-
-.panel-title
-{
-	color: #56C7E8;
-	font-size: 14px;
-	margin-bottom: 10px;
+#p-scalars.alert #sequence { background-color:#b62235; color:white; }
+#stance-val, #zone { top:200px; font-size:26px; }
+#stance-val { left:38px; }
+#stance-val.stance-0 { color:#63ffb7; }
+#stance-val.stance-1 { color:#ffd76b; }
+#stance-val.stance-2 { color:#ff7f69; }
+#zone { left:210px; color:#d5efff; }
+#objective {
+    top:271px; left:38px; padding:3px 15px; font-size:25px; color:#ffe19a;
+    border-left:5px #ffae32; background-color:#031c38b8;
 }
-
-.row { height: 22px; }
-
-.key
-{
-	color: #74909C;
-	width: 190px;
-	display: inline-block;
+#p-bar, #p-nested, #p-write { left:38px; width:420px; }
+#p-bar { top:381px; }
+#p-bar .label { top:9px; }
+#hp { top:-12px; right:0; font-size:42px; }
+#bar-track, #js-bar-track { width:100%; height:18px; background-color:#173758; }
+#bar-track { top:54px; }
+#js-bar-track { top:79px; }
+#bar-fill, #js-bar-fill { height:100%; }
+#bar-fill { background-color:#3bf2ac; }
+#js-bar-fill { background-color:#42caff; width:0%; }
+#p-nested { top:509px; height:80px; border-top:1px #345170; border-bottom:1px #345170; }
+#p-nested .label { top:26px; }
+#target { left:130px; top:9px; font-size:43px; }
+#range { right:0; top:23px; font-size:25px; color:#a4d3e6; }
+#p-write { top:619px; }
+#probe { right:4px; top:0; }
+#ammo { right:4px; top:18px; font-size:60px; }
+#write-btn {
+    width:290px; height:86px; background-color:#ffb938; color:#102040;
+    border:3px #ffca67; border-radius:12px; padding:0; text-align:center;
+    font-size:46px; line-height:77px; cursor:pointer; tab-index:auto;
 }
-
-.val { color: #FFFFFF; }
-
-/* data-class-alert="bAlert": the game-fed bool as a class, unchanged from M3. */
-#p-scalars.alert
-{
-	background-color: #3A0B10E0;
-	border: 1px #FF5A5A;
-}
-
-/* Panel 2: the BOUND bar (data-style-width) over the JS bar (style proxy from rAF).
-   Different fill colors on purpose -- the panel's claim is that both bars are always
-   the same LENGTH, and same-colored bars would let one occlusion bug read as proof. */
-#bar-track, #js-bar-track
-{
-	width: 100%;
-	height: 26px;
-	margin-bottom: 10px;
-	background-color: #102A38;
-	border: 1px #1E5A73;
-}
-
-#bar-fill
-{
-	height: 24px;
-	background-color: #2FD07A;
-}
-
-/* The JS twin. Width 0 until the first rAF write lands, which is one frame after the
-   document shows -- a JS bar stuck at 0 while the bound bar moves is the failure shot. */
-#js-bar-fill
-{
-	width: 0%;
-	height: 24px;
-	background-color: #35A7E0;
-}
-
-/* The stance pill's classList states (stance-0/1/2 = Standing/Crouched/Prone). Set via
-   Element::SetClass, which styles directly -- the class ATTRIBUTE staying stale is the
-   facade's documented trap and no part of rendering. Three loud colors: a class that
-   never arrives must not be confusable with subtle styling. */
-#stance-val.stance-0 { color: #2FD07A; }
-#stance-val.stance-1 { color: #FFC14E; }
-#stance-val.stance-2 { color: #FF5A5A; }
-
-/* The write button, M3's control unchanged -- what changed is where the click LANDS. */
-.m3-btn
-{
-	display: inline-block;
-	padding: 6px 14px;
-	margin-top: 4px;
-	background-color: #14384A;
-	border: 1px #2E7F9E;
-	border-radius: 4px;
-	color: #CFEFFA;
-}
-
-.m3-btn:hover  { background-color: #1D5570; }
-.m3-btn:active { background-color: #2A7A9C; }
-.m3-btn:focus  { border: 1px #7FE3FF; }
-
-/* Killfeed rows -- IDENTICAL styling to m3_demo.rcss, deliberately: the parity
-   screenshots compare an M4 feed against the M3 arithmetic, and a styling drift would
-   read as a content drift. The rows here are JS-created clones of the same markup the
-   M3 data-for template generated. */
-.kill-row { height: 22px; }
-.killer   { color: #7FE3FF; }
-.k-sep    { color: #74909C; }
-.victim   { color: #FFFFFF; }
-/* margin-left, not source whitespace: inter-span text does not survive row generation
-   (observed on a real M3 shot) -- and the JS rows are built without any, so the gap has
-   to be the box's here too. */
-.weapon   { color: #74909C; font-size: 13px; margin-left: 8px; }
-
-.hs
-{
-	display: inline-block;
-	color: #FF5A5A;
-	border: 1px #FF5A5A;
-	border-radius: 3px;
-	font-size: 12px;
-	padding: 0px 4px;
-	margin-left: 6px;
-}
-
-/* Damage numbers: inline spans so survivors reflow left as their elders' timers reap
-   them; crit every 4th serial, larger and brighter. */
-.dmg
-{
-	display: inline-block;
-	color: #FFC14E;
-	font-size: 20px;
-	margin-right: 14px;
-}
-
-.dmg-crit
-{
-	color: #FF5A5A;
-	font-size: 24px;
-}
-
-#probe { color: #74909C; margin-bottom: 6px; }
-
-.hint
-{
-	color: #5B7280;
-	font-size: 13px;
-	margin-top: 8px;
+#write-btn:hover { background-color:#ffe599; }
+#write-btn:focus { border-color:#64faff; }
+#write-btn:active { background-color:#fd7840; }
+#p-kills, #p-dmg { left:498px; width:448px; }
+#p-kills { top:381px; height:238px; border-left:2px #244466; padding-left:34px; }
+#p-kills .label { top:9px; }
+#kill-rows { top:49px; width:406px; }
+.kill-row { position:relative; height:32px; font-size:20px; }
+.killer { color:#71e6ff; }
+.k-sep { color:#69acc8; margin:0 10px; }
+.victim { color:#ffffff; }
+.weapon { margin-left:12px; color:#8db6cd; font-size:18px; }
+.hs { display:inline-block; padding:0 5px; margin-left:12px; font-size:15px; color:#ff8461; border:1px #ff8461; }
+#p-dmg { top:631px; height:74px; background-color:#182947; border-radius:10px; }
+#p-dmg .label { top:24px; left:33px; }
+#dmg-zone { top:4px; right:15px; }
+.dmg { display:inline-block; margin-right:18px; font-size:44px; color:#ffd174; }
+.dmg-crit { font-size:49px; color:#ff735c; }
+@media (max-height:759px) {
+    #relay { transform-origin:0 0; transform:scale(0.9); top:15px; left:calc(50% - 445px); }
 }

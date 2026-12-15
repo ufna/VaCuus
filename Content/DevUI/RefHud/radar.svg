@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="204" height="204" viewBox="0 0 204 204">
+<g fill="none" stroke="#438097">
+<circle cx="102" cy="102" r="95" stroke-width="4" stroke-dasharray="1 9"/>
+<circle cx="102" cy="102" r="66"/><circle cx="102" cy="102" r="31"/>
+<path d="M32 32L172 172M172 32L32 172"/>
+</g>
+<path d="M102 102L102 2Q54 3 21 43Z" fill="#42fadc" fill-opacity=".21"/>
+</svg>

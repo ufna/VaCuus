@@ -1,0 +1,21 @@
+@font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+body {
+	display:block; margin:0; width:100%; height:100%; font-family:North;
+	font-weight:900; font-size:42px; color:#f9fbff;
+}
+div, img, svg {
+	display:block; position:absolute; box-sizing:border-box; white-space:nowrap; pointer-events:none;
+}
+#lab { left:0; top:0; width:1920px; height:1080px; overflow:hidden; }
+.label { font-family:LatoLatin; font-weight:400; font-size:19px; letter-spacing:3px; color:#b3e4ff; }
+#crest { left:116px; top:27px; width:96px; height:100px; }
+#series { left:244px; top:23px; color:#65e8ff; }
+#m5-title { left:235px; top:32px; font-size:92px; letter-spacing:1px; font-effect:shadow(3px 4px #041328); }
+#stripe { left:1489px; top:44px; width:354px; height:76px; }
+#mode { left:1520px; top:48px; width:263px; text-align:center; font-size:47px; color:#081830; }
+#ridge { left:0; top:930px; width:1920px; height:150px; }
+#footer { left:120px; top:943px; width:1722px; height:71px; }
+#footer-mark { left:0; top:2px; width:46px; height:46px; }
+#footer-title { left:65px; top:1px; font-size:32px; color:#ffdf16; }
+#footer-rule { left:325px; top:9px; height:30px; width:2px; background-color:#5f87b5; }
+#footer-note { left:352px; top:10px; font-family:LatoLatin; font-weight:400; font-size:23px; color:#e7f7ff; }

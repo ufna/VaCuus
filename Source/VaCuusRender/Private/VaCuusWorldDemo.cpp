@@ -256,7 +256,8 @@ static void PumpInteractiveModel()
 	View->UpdateModel(FName(GModelName), FVaCuusDemoModel::StaticStruct(), &Model);
 }
 
-static void SpawnPanel(FIntPoint Size, float Scale, FString DocumentPath, bool bInteractive, bool bAfterTonemap = false)
+static void SpawnPanel(FIntPoint Size, float Scale, FString DocumentPath, bool bInteractive,
+	bool bAfterTonemap = false, bool bAlpine = false)
 {
 	if (!GEngine || !GEngine->GameViewport)
 	{
@@ -302,6 +303,22 @@ static void SpawnPanel(FIntPoint Size, float Scale, FString DocumentPath, bool b
 	// The quad's +X normal points back at the camera; world size = pixels * scale.
 	Actor->SetActorLocationAndRotation(PanelLoc, (-Forward).Rotation());
 	Component->SetWorldScale3D(FVector(Scale));
+	if (bAlpine)
+	{
+		// The panel and scenery are separate world surfaces. Owning both on the
+		// same actor keeps the normal toggle and world tear-down paths intact.
+		Actor->SetActorLocationAndRotation(PanelLoc + CamRot.RotateVector(FVector(0, 27, 0)),
+			CamRot.Quaternion() * FRotator(0, 198, 0).Quaternion());
+		UVaCuusWorldComponent* Ridge = NewObject<UVaCuusWorldComponent>(Actor);
+		Ridge->DrawSize = FIntPoint(1600, 900);
+		Ridge->DocumentPath = TEXT("Features/alpine.rml");
+		Ridge->bAutoLoadDocument = true;
+		Ridge->bAfterTonemap = true;
+		Ridge->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Ridge->SetWorldLocationAndRotation(CamLoc + Forward * 500.0, (-Forward).Rotation());
+		Ridge->SetWorldScale3D(FVector(0.86));
+		Ridge->RegisterComponent();
+	}
 
 	GState = MakeUnique<FState>();
 	GState->Actor = Actor;
@@ -401,6 +418,16 @@ static void ToggleInteractive(const TArray<FString>& Args)
 	if (GState)
 	{
 		TearDown();
+		return;
+	}
+
+	if (Args.Num() == 1 && Args[0].Equals(TEXT("alpine"), ESearchCase::IgnoreCase))
+	{
+		ScheduleAfter(0.5f, []
+		{
+			SpawnPanel(FIntPoint(1024, 1024), 0.245f, GInteractiveDocumentVfsPath,
+				/*bInteractive=*/true, /*bAfterTonemap=*/true, /*bAlpine=*/true);
+		});
 		return;
 	}
 
@@ -1080,7 +1107,7 @@ static FAutoConsoleCommand GInteractiveCommand(
 	TEXT("vacuus.M5World"),
 	TEXT("Toggle the M5 Task 7 world panel: m4_demo.rml on a quad before the camera with JS + data binding live ")
 	TEXT("(model driver + OnModelWrite ear armed). [delaySeconds] [sizeX] [sizeY] [scale]; defaults 0 1024 1024 0.12. ")
-	TEXT("Click it by raycast, or run vacuus.M5World.InputSmoke."),
+	TEXT("Click it by raycast, or run vacuus.M5World.InputSmoke. Use vacuus.M5World alpine for the angled mountain scene."),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&ToggleInteractive));
 
 static FAutoConsoleCommand GInputSmokeCommand(

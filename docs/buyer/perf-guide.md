@@ -1,14 +1,42 @@
 # Performance guide — the budgets, the numbers, and the idioms that hit them
 
+## Northbound HUD
+
+Run `vacuus.RefHud` for the Northbound scoreboard. On 2026-12-15 we ran
+UE 5.9.0 Development on Linux with Vulkan, a Ryzen 9 7950X3D and an RTX 3090 Ti.
+We used an empty level with no player input. With your project path as the
+first argument to `UnrealEditor`, append the following options.
+
+```sh
+/Engine/Maps/Entry -game -RenderOffscreen -vulkan -ForceRes -resx=1920 -resy=1080 \
+  -unattended -nosound -seconds=38 \
+  -ExecCmds="t.MaxFPS 60, vacuus.RefHud, vacuus.RefHud.Count 2, vacuus.RefHud.Count 34, vacuus.M1HUD.PerfLog 1"
+```
+
+Discard the first five seconds. Take the next six 5-second `PerfLog [win]` windows.
+For each, sum the logged mean times of GameTick, SlateTick, OnPaint, ModelSample
+and Input on the game thread, and Update and Record on the UI thread. The mean
+of those six sums was **0.029 ms** on the game thread and **2.495 ms** for UI
+update and recording. The draw count was **1,197 per frame**. Both node counts
+were 1,732. These are CPU stage times for the demo. They exclude GPU work and
+other stages such as the JavaScript pump. Results vary with build and hardware.
+
+## Original reference HUD
+
+The August 2026 budget table uses the original HUD. Run `vacuus.RefHud baseline` to
+load that layout. The default `vacuus.RefHud` shows Northbound with the same
+two 24-player arrays, 64 blips, 52 event rows, 18 cooldowns and 24 damage values.
+Both have 1,732 live nodes. Their draw counts and timing differ.
+
 The reference-HUD baseline measurements below predate SVG/Lottie integration.
 For vector rasterization costs, sizes and the dedicated measurement, see
 [vector assets](vector-assets.md).
 
 Everything here is measured, and you can re-run all of it: the workload is the
-plugin's own reference HUD (`vacuus.RefHud` — 1,732 nodes at declared steady state,
+plugin's original reference HUD (`vacuus.RefHud baseline` — 1,732 nodes at declared steady state,
 every driver family live), the instrument is the built-in perf logger
 (`vacuus.M1HUD.PerfLog 1`; in packaged Shipping the plugin-parsed launch flags
-`-VaCuusRefHud -VaCuusPerfLog`). The full evidence with methods per row is
+`-VaCuusRefHud -VaCuusRefHudBaseline -VaCuusPerfLog`). The full evidence with methods per row is
 `docs/passport/2026-08-vacuus-perf-passport.md`; this page is what to DO with it.
 
 **Measurement venue for every number below:** 7950X3D, Linux, Vulkan, offscreen

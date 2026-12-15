@@ -2,6 +2,9 @@
 import { ref, computed } from 'vue'
 import data from '../../../Tools/Benchmark/measurements.json'
 import Icon from './Icon.vue'
+import { referenceHud as hud } from './captures.js'
+import run from './reference-hud.json'
+const samples = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(run, null, 2))
 const download = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data, null, 2))
 const motion = ref(true)
 const metric = ref('p50')
@@ -23,11 +26,11 @@ const max = Math.ceil(Math.max(...data.runs.map(r=>r.p95))/100)*100
     <h1>Off the game thread</h1>
     <p class="lede">The game queues input and reads a snapshot. A dedicated UI thread updates the document and records draw commands. The render thread replays them into a texture that Slate composites. <a class="frame-link" href="/#rendering">Follow a frame</a>.</p>
     <div class="readout">
-      <div v-for="[value,unit,label] in [['0.012','ms','Game thread per frame'],['1.077','ms','UI update + recording'],['1,732','','Live nodes'],['908','','Draws per frame']]" :key="label">
+      <div v-for="[value,unit,label] in [[hud.game,'ms','Game thread per frame'],[hud.ui,'ms','UI update + recording'],[hud.nodes,'','Live nodes'],[hud.draws,'','Draws per frame']]" :key="label">
         <strong>{{value}} <small>{{unit}}</small></strong><span>{{label}}</span>
       </div>
     </div>
-    <p class="caption">Animated reference HUD · 1920 × 1080 · Development. Run <code>vacuus.RefHud</code>, then <code>vacuus.M1HUD.PerfLog 1</code>. <a href="/docs/perf-guide">Measurement guide</a></p>
+    <p class="caption">Northbound · UE 5.9 Development · Linux Vulkan · 1920 × 1080 · 60 fps. Average of six 5-second windows after warmup. <a :href="samples" download="northbound-hud.json">Download measurements</a> · <a href="/docs/perf-guide#northbound-hud">Reproduce this run</a></p>
   </div>
   <section class="bench">
     <div class="wrap block">

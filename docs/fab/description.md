@@ -35,10 +35,11 @@ in `docs/fab/gallery/`.
 
 VaCuus renders your game's interface from HTML and CSS documents — menus, HUDs and
 in-world panels — on its own UI thread. Layout, styling and draw-command recording all
-happen away from the game thread, which only enqueues input and reads back a snapshot:
-at the plugin's own 1,732-node reference HUD, that costs the game thread about 0.01 ms
-per frame. Measured, not estimated — the perf guide with the full budget table ships in
-the package, and every number in it is re-runnable on your machine.
+happen away from the game thread. The Northbound demo updates two 24-player
+scoreboards, gear timers and a live radar. Its 1,732 nodes cost the game thread
+0.029 ms per frame on average in a UE 5.9 Linux Development run at 1080p on a
+Ryzen 9 7950X3D. UI update and recording took 2.495 ms on the separate UI thread.
+The included performance guide explains how to repeat the run.
 
 **Plain text, live reload.** A screen is an `.rml` document plus `.rcss` styles — files
 on disk, not editor assets. There is no graph to wire and no recompile: the editor
@@ -94,8 +95,7 @@ https://github.com/ufna/VaCuus/issues
 ## Technical information (Fab form fields)
 
 **Features:**
-- UI runs on a dedicated thread: game thread pays ~0.01 ms/frame even at the 1,732-node
-  reference HUD (measured; budget table ships in the package)
+- Dedicated UI thread with a 1,732-node Northbound reference HUD and reproducible CPU measurements
 - HTML/CSS authoring (`.rml`/`.rcss`, vendored RmlUi 6.x) with live reload in PIE and at
   runtime — no editor asset, no recompile
 - Data binding straight from `UPROPERTY` fields, Blueprint- and C++-friendly

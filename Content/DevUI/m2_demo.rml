@@ -1,100 +1,69 @@
 <rml>
 <head>
-	<title>VaCuus M2 Interaction Demo</title>
-	<link type="text/rcss" href="m2_demo.rcss"/>
+    <title>Northbound / Field kit</title>
+    <link type="text/rcss" href="m2_demo.rcss"/>
 </head>
 <body>
-	<div id="m2-title">VaCuus M2 // INTERACTION DEMO</div>
-
-	<!-- 1. BUTTONS. RCSS only, no script: :hover, :active and :focus each restyle
-	     them, so a screenshot says which state the input path produced. The three
-	     are in normal flow inside the panel rather than absolutely positioned,
-	     because vacuus.M2Demo.Rects prints the rects the UI thread actually
-	     published and guessing coordinates from RCSS is what that command exists
-	     to replace. -->
-	<div id="p-buttons">
-		<div class="panel-title">1 : BUTTONS :hover :active :focus</div>
-		<button id="btn-a" class="m2-btn">ALPHA</button>
-		<button id="btn-b" class="m2-btn">BRAVO</button>
-		<button id="btn-c" class="m2-btn last">CHARLIE</button>
-	</div>
-
-	<!-- 2. WHEEL-SCROLLABLE LIST. #list-clip carries `vacuus-interactive`, and that
-	     is load-bearing rather than decoration: the snapshot's predicate would not
-	     otherwise cover the list BODY (a plain div with no tab-index and a tag RmlUi
-	     ships no behaviour for), so SVaCuusWidget::OnMouseWheel would answer
-	     Unhandled over the rows and the wheel would zoom the game camera instead of
-	     scrolling the list. The scrollbar itself is covered without any marker --
-	     `scrollbarvertical` is in the known-interactive tag list (controller
-	     decision D8) -- which is what makes dragging it work.
-
-	     NOT `tab-index: auto` for the same job: that would make the list focusable,
-	     and a focused scroll container swallows the arrow keys into
-	     ElementDocument's navigation instead of scrolling. -->
-	<div id="p-list">
-		<div class="panel-title">2 : WHEEL-SCROLL LIST (drag the bar too)</div>
-		<div id="list-clip" vacuus-interactive>
-			<div class="row">01 PLASMA CELL</div>
-			<div class="row alt">02 COOLANT FLASK</div>
-			<div class="row">03 RIFLE SCOPE MK II</div>
-			<div class="row alt">04 BREACHING CHARGE</div>
-			<div class="row">05 FIELD RATION</div>
-			<div class="row alt">06 SIGNAL FLARE</div>
-			<div class="row">07 REPAIR KIT</div>
-			<div class="row alt">08 NIGHT OPTIC</div>
-			<div class="row">09 SMOKE CANISTER</div>
-			<div class="row alt">10 STIM INJECTOR</div>
-			<div class="row">11 ARMOUR PLATE</div>
-			<div class="row alt">12 DATA SLATE</div>
-			<div class="row">13 GRAPPLE LINE</div>
-			<div class="row alt">14 THERMAL LANCE</div>
-			<div class="row">15 SPARE MAGAZINE</div>
-			<div class="row alt">16 WATER PURIFIER</div>
-			<div class="row">17 RADIO BEACON</div>
-			<div class="row alt">18 LOCK BYPASS</div>
-			<div class="row">19 SALVAGE TORCH</div>
-			<div class="row alt">20 SPENT CASING</div>
-		</div>
-	</div>
-
-	<!-- 3. TEXT INPUT. `type="text"` is what makes the rect carry
-	     EVaCuusRectFlags::TextInput (controller decision D14a), so the click that
-	     lands in it also activates the platform IME context -- on Linux there is
-	     none, and typing goes OnKeyChar -> the queue -> Context::ProcessTextInput
-	     instead (D16). maxlength is RmlUi's own attribute
-	     (InputTypeText.cpp:45-47). -->
-	<div id="p-input">
-		<div class="panel-title">3 : TEXT INPUT (type, Tab, Shift-Tab)</div>
-		<input id="m2-input" type="text" maxlength="24"/>
-		<div class="hint">Tab moves ALPHA -&gt; BRAVO -&gt; CHARLIE -&gt; this field</div>
-	</div>
-
-	<!-- 4. PASS-THROUGH. `vacuus-passthrough` is a PLAIN attribute and the match is
-	     case-insensitive (VaCuusInteractiveSnapshot.cpp:40-41); lowercase is the
-	     convention.
-
-	     WHY #pass-zone IS `tab-index: auto` IN THE RCSS: pass-through is the ABSENCE
-	     of coverage, never an occluder, so marking a region that was never
-	     interactive proves nothing -- it would read as pass-through either way. This
-	     zone would be reported on its own merits, and the attribute is the only
-	     reason it is not. Delete the attribute and the clicks below stop reaching the
-	     game; that is the before/after.
-
-	     WHY IT ALSO CARRIES `focus: none`: the attribute is a POINTER opt-out and
-	     nothing else. RmlUi's tab search never sees it, so a `tab-index: auto` zone
-	     stays reachable by Tab -- and a focused element inside the region the demo
-	     advertises as the game's makes the widget eat every key over it. The rcss
-	     block for section 4 has the measurement.
-
-	     #pass-inner is a real <button>, i.e. interactive by tag, and it is inside the
-	     marked subtree -- so it is pruned from the rects with its parent, and from
-	     the tab chain by the same `focus: none`. That is the subtree half of both. -->
-	<div id="p-pass">
-		<div class="panel-title">4 : PASS-THROUGH (clicks reach the GAME)</div>
-		<div id="pass-zone" vacuus-passthrough>
-			<div id="pass-label">tab-index: auto + vacuus-passthrough</div>
-			<button id="pass-inner">pruned with its parent</button>
-		</div>
-	</div>
+    <img alt="" id="summit" src="Northbound/summit.png"/>
+    <div id="dusk"/>
+    <img alt="Ridge scout in orange climbing gear" id="pilot" src="Northbound/pilot.png"/>
+    <div id="footing"/>
+    <div id="p-buttons">
+        <div class="label">01   /   CHOOSE SQUAD</div>
+        <button id="btn-a" class="m2-btn">ALPHA</button>
+        <button id="btn-b" class="m2-btn">BRAVO</button>
+        <button id="btn-c" class="m2-btn">CHARLIE</button>
+    </div>
+    <div id="p-input">
+        <div class="label">02   /   YOUR CALLSIGN</div>
+        <input id="m2-input" type="text" maxlength="24" aria-label="Callsign"/>
+        <div id="edit">EDIT</div>
+    </div>
+    <div id="m2-title" class="display">FIELD KIT</div>
+    <div id="load">20 ITEMS</div>
+    <div id="p-list">
+        <!-- Wheel events need a hit region over the list without adding a fifth tab stop. -->
+        <div id="list-clip" vacuus-interactive>
+            <div class="row first"><img alt="" src="Northbound/gear.png" rect="1024 0 512 512"/><span>Frost shard</span><div class="qty">x 01</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="0 0 512 512"/><span>Solar compass</span><div class="qty">x 01</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="512 0 512 512"/><span>Power core</span><div class="qty">x 03</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="0 512 512 512"/><span>Survey map</span><div class="qty">x 02</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="512 512 512 512"/><span>Field flask</span><div class="qty">x 01</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="1024 512 512 512"/><span>Radio beacon</span><div class="qty">x 02</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="1024 0 512 512"/><span>Glacier crystal</span><div class="qty">x 04</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="0 0 512 512"/><span>Bearing dial</span><div class="qty">x 01</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="512 0 512 512"/><span>Backup cell</span><div class="qty">x 06</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="0 512 512 512"/><span>Summit chart</span><div class="qty">x 01</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="512 512 512 512"/><span>Water reserve</span><div class="qty">x 03</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="1024 512 512 512"/><span>Avalanche sensor</span><div class="qty">x 02</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="1024 0 512 512"/><span>Ice sample</span><div class="qty">x 08</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="0 0 512 512"/><span>Trail finder</span><div class="qty">x 01</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="512 0 512 512"/><span>Spare battery</span><div class="qty">x 03</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="0 512 512 512"/><span>Rescue route</span><div class="qty">x 01</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="512 512 512 512"/><span>Thermal flask</span><div class="qty">x 02</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="1024 512 512 512"/><span>Relay module</span><div class="qty">x 01</div></div>
+            <div class="row"><img alt="" src="Northbound/gear.png" rect="1024 0 512 512"/><span>Azure fragment</span><div class="qty">x 07</div></div>
+            <div class="row alt"><img alt="" src="Northbound/gear.png" rect="0 0 512 512"/><span>Pocket compass</span><div class="qty">x 01</div></div>
+        </div>
+    </div>
+    <div id="p-pass">
+        <!-- The inspect surface and its real button deliberately pass pointer input to the game. -->
+        <div id="pass-zone" vacuus-passthrough>
+            <div id="aura"/>
+            <div id="orbit"/>
+            <div id="orbit-ring"/>
+            <div id="serial">NB   /   001</div>
+            <img alt="" id="shard" src="Northbound/gear.png" rect="1024 0 512 512"/>
+            <div id="quality" class="label">LEGENDARY</div>
+            <div id="pass-label" class="display">FROST SHARD</div>
+            <div id="detail">Recovered at the icefall above<br/>the northern supply route.</div>
+            <button id="pass-inner" aria-hidden="true">CAMERA CONTROL   /   GAME</button>
+        </div>
+    </div>
+    <div id="brand" class="display">NORTHBOUND</div>
+    <div id="sector" class="label">RIDGE PATROL   /   07</div>
+    <div id="location" class="display">FROSTLINE</div>
+    <div id="altitude">6,240 M    /    NORTH FACE</div>
+    <div id="hints"><span class="key">TAB</span>   Move focus     <span class="key">SHIFT + TAB</span>   Go back     <span class="key">WHEEL</span>   Browse kit</div>
 </body>
 </rml>

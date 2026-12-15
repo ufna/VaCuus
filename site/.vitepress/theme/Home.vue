@@ -79,15 +79,15 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
         <img :src="referenceHud.src" width="1920" height="1080" :alt="referenceHud.alt" loading="lazy">
         <span><Icon name="expand" :size="18"/></span>
       </button>
-      <p class="caption">Reference HUD · 1,732 live nodes · 1080p · Development</p>
+      <p class="caption">Northbound · {{ referenceHud.nodes }} live nodes · UE 5.9 · 1080p · Development</p>
     </div>
     <div>
       <div class="micro kicker">Performance</div>
       <h2>Off the <em>game thread</em></h2>
       <p class="lede">A dedicated thread handles styles, layout and draw commands. The game sends input and reads a snapshot of interactive regions.</p>
       <div class="stats">
-        <div><strong>0.012 <small>ms</small></strong><span>Game thread / frame</span></div>
-        <div><strong>1.077 <small>ms</small></strong><span>UI update + recording</span></div>
+        <div><strong>{{ referenceHud.game }} <small>ms</small></strong><span>Game thread / frame</span></div>
+        <div><strong>{{ referenceHud.ui }} <small>ms</small></strong><span>UI update + recording</span></div>
       </div>
       <a class="text-btn" href="/performance">Explore the measurements <Icon name="arrow"/></a>
     </div>

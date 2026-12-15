@@ -1,114 +1,149 @@
 <rml>
 <head>
-	<title>VaCuus M5 Material Decorators</title>
-	<style>
-		body
-		{
-			display: block;
-			font-family: LatoLatin;
-			font-size: 20px;
-			width: 100%;
-			height: 100%;
-			color: #E8E8E8;
-		}
-		div { display: block; position: absolute; }
-		.head { font-size: 24px; color: #FFD24A; }
-		.cell
-		{
-			width: 380px;
-			height: 240px;
-			background-color: #10141AC0;
-			padding: 10px;
-			line-height: 30px;
-		}
-		#translucent { decorator: shader( spike-translucent ); }
-		#additive    { decorator: shader( spike-additive ); }
-		#opaque      { decorator: shader( spike-opaque ); }
-		#mid         { decorator: shader( spike-mid ); }
-		#anim        { decorator: shader( spike-anim ); }
-		.box  { box-sizing: border-box; color: #FFFFFF; padding: 12dp 16dp; line-height: 24dp; font-size: 18dp; }
-		.tag  { font-size: 16dp; color: #B8C4D0; }
-		.shader { decorator: shader( demo-box ); }
-		.mbox   { decorator: material-box( demo-box, 48dp, 0.5 ); }
-		.mbord  { decorator: material-box( demo-box, 48dp, 0.5, border ); }
-	</style>
+    <title>Northbound / Material lab</title>
+    <link type="text/rcss" href="Features/stage.rcss"/>
+    <style>
+#bench, .canvas { width:1920px; height:1080px; overflow:hidden; }
+#backdrop { decorator:radial-gradient(circle at 85% 50%, #192758bb, #0c1933e0 40%, #030c20f5 89%); }
+#mark { left:58px; top:28px; width:68px; height:70px; }
+#heading { left:141px; top:8px; font-size:80px; }
+#department { top:55px; left:592px; color:#88ddff; font-size:19px; }
+#serial { top:46px; right:80px; color:#ffdf71; font-size:30px; letter-spacing:2px; }
+#serial div { top:8px; left:-98px; width:77px; height:24px; transform:skewX(-26deg); decorator:repeating-linear-gradient(90deg,#ffdf71 0px,#ffdf71 12px,#ffdf7100 12px,#ffdf7100 19px); }
+.cell { top:130px; width:400px; height:260px; background-color:#10141ac0; }
+#translucent { left:60px; decorator:shader(spike-translucent); }
+#additive { left:520px; decorator:shader(spike-additive); }
+#opaque { left:980px; decorator:shader(spike-opaque); }
+#mid { left:1440px; decorator:shader(spike-mid); }
+#anim { left:60px; top:460px; width:760px; decorator:shader(spike-anim); }
+#control { left:60px; top:760px; width:760px; background-color:#102340; border:2px #254766; }
+.tint { top:0; left:0; width:100%; height:100%; decorator:linear-gradient(24deg,#050b21f5,#06122bbe 28%,#06122b00 65%); }
+.ring { width:157px; height:157px; top:8px; right:21px; border:2px #ffffff42; border-radius:96px; }
+.art { width:181px; height:181px; top:-13px; right:9px; }
+.index { top:15px; left:26px; font-size:38px; color:#fff; font-effect:shadow(1px 2px #152340); }
+.index div { top:14px; left:50px; width:46px; height:14px; transform:skewX(-24deg); background-color:#ffffffe0; }
+.name { top:155px; left:24px; font-size:47px; font-effect:shadow(2px 3px #0f1734); }
+.tech { top:218px; left:28px; font-size:17px; letter-spacing:2px; }
+.rule { bottom:0; width:100%; height:5px; }
+.amber { color:#ffdf73; }
+.cyan { color:#72eeff; }
+.green { color:#8effb5; }
+.pink { color:#ffadec; }
+.section { top:408px; font-size:30px; letter-spacing:1px; }
+.section .label { font-size:17px; top:9px; color:#8ab2d9; letter-spacing:2px; }
+#anim .tint { decorator:linear-gradient(95deg,#07112ee8,#09154091 45%,#08091800 85%); }
+#power { top:-6px; right:27px; width:275px; height:275px; }
+#tier { left:39px; top:33px; color:#ffeb7b; font-size:19px; }
+#boost { left:31px; top:49px; font-size:90px; font-effect:shadow(3px 4px #27143a); }
+#bar { left:42px; top:173px; width:385px; height:21px; transform:skewX(-23deg); background-color:#0a173b9e; }
+#charge { width:325px; height:21px; decorator:repeating-linear-gradient(90deg,#fff477 0px,#fff477 26px,#fff47700 26px,#fff47700 32px); }
+#output { left:40px; top:207px; font-size:19px; letter-spacing:2px; }
+#control .label { font-size:18px; letter-spacing:2px; }
+#mode { top:30px; left:34px; color:#94badb; }
+#standby { top:57px; left:30px; font-size:70px; }
+#line { left:36px; top:165px; width:682px; height:2px; background-color:#315479; }
+#base { left:36px; top:193px; }
+#state { right:36px; top:193px; color:#6cf4e6; }
+#static { right:35px; top:45px; font-size:70px; color:#7eeefb; }
+.box { text-align:center; font-size:38dp; color:#10193c; }
+.shader { decorator:shader(demo-box); }
+.mbox { decorator:material-box(demo-box, 48dp, 0.5); }
+.mbord { decorator:material-box(demo-box, 48dp, 0.5, border); color:#ffe987; }
+.sample { top:490dp; width:260dp; height:120dp; padding-top:34dp; }
+.square { top:780dp; width:160dp; height:160dp; padding-top:51dp; font-size:44dp; }
+.note { font-size:16dp; letter-spacing:2dp; color:#c3d6fa; }
+#ruler { left:880dp; top:975dp; width:960dp; height:14dp; decorator:repeating-linear-gradient(90deg,#79bbd3a6 0dp,#79bbd3a6 2dp,#79bbd300 2dp,#79bbd300 24dp); }
+    </style>
 </head>
-
-<!-- THE MATERIAL-DECORATOR CANVAS (Task 5b, the production tier; the spike's injection
-     surface is retired). Each cell's material is a `decorator: shader(spike-*)` key the
-     vacuus.M5MatSpike toggle registers through a real UVaCuusStyleSet before this
-     document loads, so the keys resolve on their first compile. Decorators paint the
-     cell's box UNDER its text (RmlUi paints decoration before content) — the recorded
-     z-order, where the spike injected over everything. The document is deliberately
-     STATIC: after the settle, every publish it makes is the forced-republish remedy
-     keeping the Time-driven #anim cell moving, and with vacuus.MaterialForcedRepublish
-     0 that cell FREEZES between publishes — the spec §2(f) fact, still observable. -->
 <body>
-	<div style="left: 60px; top: 40px;" class="head">VaCuus M5 // MATERIAL DECORATORS</div>
+<div id="bench">
+    <img class="canvas" src="Features/station.png" alt=""/>
+    <div class="canvas" id="backdrop"/>
+    <svg id="mark" src="Northbound/crest.svg"/>
+    <div id="heading">MATERIAL LAB</div>
+    <div id="department" class="label">NORTHBOUND   /   FIELD EQUIPMENT</div>
+    <div id="serial"><div/>TEST BAY 05</div>
 
-	<div style="left: 60px; top: 96px;">TRANSLUCENT under text</div>
-	<div style="left: 60px; top: 130px;" class="cell" id="translucent">
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-	</div>
+    <!-- Keep the blend probes at their original 400 x 260 pixel bounds.
+         Text and equipment draw over each material on the same element. -->
+    <div class="cell" id="translucent">
+        <div class="tint"/><div class="ring"/>
+        <img class="art" src="Northbound/gear.png" rect="0 0 512 512" alt=""/>
+        <div class="index">01<div/></div>
+        <div class="name">SOLAR COMPASS</div>
+        <div class="label tech amber">TRANSLUCENT</div>
+        <div class="rule" style="background-color:#ffca30;"/>
+    </div>
+    <div class="cell" id="additive">
+        <div class="tint"/><div class="ring"/>
+        <img class="art" src="Northbound/gear.png" rect="1024 0 512 512" alt=""/>
+        <div class="index">02<div/></div>
+        <div class="name">FROST SHARD</div>
+        <div class="label tech cyan">ADDITIVE</div>
+        <div class="rule" style="background-color:#50efff;"/>
+    </div>
+    <div class="cell" id="opaque">
+        <div class="tint"/><div class="ring"/>
+        <img class="art" src="Northbound/gear.png" rect="1024 512 512 512" alt=""/>
+        <div class="index">03<div/></div>
+        <div class="name">RELAY UNIT</div>
+        <div class="label tech green">OPAQUE</div>
+        <div class="rule" style="background-color:#72ffa6;"/>
+    </div>
+    <div class="cell" id="mid">
+        <div class="tint"/><div class="ring"/>
+        <img class="art" src="Northbound/gear.png" rect="0 512 512 512" alt=""/>
+        <div class="index">04<div/></div>
+        <div class="name">TRAIL MAP</div>
+        <div class="label tech pink">MID BASE</div>
+        <div class="rule" style="background-color:#f090ef;"/>
+    </div>
 
-	<div style="left: 520px; top: 96px;">ADDITIVE under text</div>
-	<div style="left: 520px; top: 130px;" class="cell" id="additive">
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-	</div>
+    <!-- No UI animation. Only the time material changes between settled frames,
+         so vacuus.MaterialForcedRepublish 0 still exposes the freeze. -->
+    <div class="section" style="left:60px;">POWER MODULE<div class="label" style="left:544px;">TIME-ANIMATED</div></div>
+    <div class="cell" id="anim">
+        <div class="tint"/>
+        <img id="power" src="Northbound/gear.png" rect="512 0 512 512" alt=""/>
+        <div id="tier" class="label">CLASS S   /   ACTIVE</div>
+        <div id="boost">OVERDRIVE</div>
+        <div id="bar"><div id="charge"/></div>
+        <div class="label" id="output">840 MW   /   1,000 MW</div>
+    </div>
+    <div class="cell" id="control">
+        <div class="label" id="mode">CONTROL CELL</div>
+        <div id="standby">STANDBY</div>
+        <div id="static">0 MW</div>
+        <div id="line"/>
+        <div class="label" id="base">UNSHADED REFERENCE</div>
+        <div class="label" id="state">STATIC</div>
+    </div>
 
-	<div style="left: 980px; top: 96px;">OPAQUE (replaces the cell box)</div>
-	<div style="left: 980px; top: 130px;" class="cell" id="opaque">
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-	</div>
-
-	<div style="left: 1440px; top: 96px;">MID base (params are game-side, UE-native)</div>
-	<div style="left: 1440px; top: 130px;" class="cell" id="mid">
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-	</div>
-
-	<div style="left: 60px; top: 426px;">TIME-ANIMATED (the freeze subject; the remedy keeps it moving)</div>
-	<div style="left: 60px; top: 460px; width: 740px;" class="cell" id="anim">
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-		The quick brown fox jumps over the lazy dog 0123456789.
-	</div>
-
-	<!-- THE SAME demo-box material (Content/Demo, saved with 5.6) on rectangles and squares.
-	     shader() stretches its corners with the cell (a square turns into a circle-ish blob, a
-	     rectangle into an ellipse); material-box keeps them at 48dp x 0.5 = 24dp at every size,
-	     as Slate's DrawAs=Box does. The fill gradient reads slot 4, continuous across the slice.
-	     Everything here is in dp, like the corners, so the cells scale with them (a px layout
-	     would hold still while the corners follow the dp ratio). The 30dp square is smaller
-	     than two corners, so they squish (Slate does too). -->
-	<div style="left: 880dp; top: 426dp;">SAME MATERIAL: shader(demo-box) vs material-box(demo-box, 48dp, 0.5)</div>
-
-	<div style="left: 880dp; top: 462dp;" class="tag">RECTANGLES</div>
-	<div style="left: 880dp; top: 490dp; width: 260dp; height: 120dp;" class="box shader">shader()</div>
-	<div style="left: 1170dp; top: 490dp; width: 260dp; height: 120dp;" class="box mbox">material-box</div>
-	<div style="left: 1460dp; top: 490dp; width: 260dp; height: 120dp;" class="box mbord">..., border</div>
-	<div style="left: 1750dp; top: 490dp; width: 90dp; height: 240dp;" class="box mbox">tall</div>
-	<div style="left: 880dp; top: 640dp; width: 840dp; height: 90dp;" class="box mbox">material-box, wide: the same 24dp corners</div>
-
-	<div style="left: 880dp; top: 752dp;" class="tag">SQUARES</div>
-	<div style="left: 880dp; top: 780dp; width: 160dp; height: 160dp;" class="box shader">shader()</div>
-	<div style="left: 1070dp; top: 780dp; width: 160dp; height: 160dp;" class="box mbox">160</div>
-	<div style="left: 1260dp; top: 780dp; width: 96dp; height: 96dp;" class="box mbox">96</div>
-	<div style="left: 1386dp; top: 780dp; width: 48dp; height: 48dp;" class="mbox"></div>
-	<div style="left: 1464dp; top: 780dp; width: 160dp; height: 160dp;" class="box mbord">border</div>
-	<div style="left: 1654dp; top: 780dp; width: 30dp; height: 30dp;" class="mbox"></div>
-	<div style="left: 1654dp; top: 820dp; width: 220dp;" class="tag">30dp: smaller than two corners, they squish</div>
-
-	<div style="left: 60px; top: 760px; width: 740px;" class="cell" id="control">
-		CONTROL CELL - no material is ever drawn here; if this text changes between
-		two screenshots, the diff is not the material path.
-	</div>
+    <!-- Keep the same source, dp positions and sizes across all three treatments.
+         48dp at a 0.5 margin gives 24dp corners. At 30dp the two corners compress. -->
+    <div class="section" style="left:880dp; top:408dp;">NINE-SLICE FRAMES</div>
+    <div class="note label" style="right:80dp; top:420dp;">DEMO-BOX   /   48 DP   /   0.5 MARGIN</div>
+    <div class="note label" style="left:880dp; top:458dp;">RECTANGLES</div>
+    <div class="box sample shader" style="left:880dp;">SHADER</div>
+    <div class="box sample mbox" style="left:1170dp; font-size:35dp; padding-top:36dp;">MATERIAL-BOX</div>
+    <div class="box sample mbord" style="left:1460dp;">BORDER</div>
+    <div class="box mbox" style="left:1750dp; top:490dp; width:90dp; height:240dp; padding-top:99dp; font-size:29dp;">TALL</div>
+    <div class="box mbox" style="left:880dp; top:640dp; width:840dp; height:90dp; padding-top:19dp;">WIDE FRAME   /   24 DP CORNERS</div>
+    <div class="note label" style="left:880dp; top:751dp;">SQUARES</div>
+    <div class="box square shader" style="left:880dp; font-size:32dp; padding-top:59dp;">SHADER</div>
+    <div class="box square mbox" style="left:1070dp;">160</div>
+    <div class="box mbox" style="left:1260dp; top:780dp; width:96dp; height:96dp; padding-top:23dp;">96</div>
+    <div class="mbox" style="left:1386dp; top:780dp; width:48dp; height:48dp;"/>
+    <div class="box square mbord" style="left:1464dp; font-size:31dp; padding-top:59dp;">BORDER</div>
+    <div class="mbox" style="left:1654dp; top:780dp; width:30dp; height:30dp;"/>
+    <div class="note label" style="left:1698dp; top:784dp;">30 DP</div>
+    <div style="left:1654dp; top:826dp; font-size:35dp; color:#ffe987;">COMPRESSED</div>
+    <div class="note label" style="left:1656dp; top:875dp;">CORNERS</div>
+    <div class="note label" style="left:1397dp; top:839dp;">48</div>
+    <div id="ruler"/>
+    <div class="note label" style="left:880dp; top:1000dp;">0</div>
+    <div class="note label" style="left:1336dp; top:1000dp;">480</div>
+    <div class="note label" style="right:80dp; top:1000dp;">960 DP</div>
+</div>
 </body>
 </rml>

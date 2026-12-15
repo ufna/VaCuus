@@ -1,19 +1,60 @@
 <rml>
-<head><title>VaCuus vectors</title><style>
-body { display:block; margin:60px; font-family:LatoLatin; font-size:22px; color:#e7edf5; }
-h1 { display:block; font-size:40px; margin-bottom:14px; }
-p { display:block; margin-bottom:30px; }
-.panel { display:inline-block; vertical-align:top; width:260px; height:300px; padding:24px; margin-right:20px; background-color:#12171fe8; border:1px #34465b; border-radius:12px; }
-.label { display:block; font-size:18px; margin-bottom:20px; color:#ffb43c; }
-svg,lottie,.decorated { display:block; width:160px; height:160px; margin:auto; }
-.decorated { decorator:svg("vectors/check.svg"); }
-</style></head>
+<head>
+    <title>Northbound / Skybreaker / SVG and Lottie</title>
+    <link type="text/rcss" href="Features/stage.rcss"/>
+    <style>
+#scene, .canvas { width:1920px; height:1080px; overflow:hidden; }
+#shade { decorator:linear-gradient(180deg,#071039ca,#13226628 28%,#1818503d 46%,#0b1042cf 68%,#080d2c 91%); }
+#glow { decorator:radial-gradient(circle at 50% 34%,#9fffed,#15daffb0 18%,#28207240 39%,#09144400 64%); }
+#brand { left:72px; top:48px; width:70px; height:72px; }
+#wordmark { left:155px; top:41px; font-size:62px; font-effect:shadow(2px 3px #0f1d45); }
+#streak { left:147px; top:104px; width:294px; height:28px; }
+#series { right:78px; top:64px; text-align:right; color:#d5faff; }
+#series .label { font-size:19px; }
+#orbit { left:495px; top:-104px; width:930px; height:930px; }
+#medal { left:409px; top:74px; width:1102px; height:572px; }
+#peak { left:801px; top:190px; width:318px; height:255px; }
+#ribbon { top:602px; left:774px; width:372px; height:53px; transform:skewX(-19deg); background-color:#ffdf18; }
+#ribbon div { top:0; left:-25px; width:15px; height:53px; background-color:#ff9d16; }
+#reward { top:613px; color:#16123d; font-size:22px; letter-spacing:4px; }
+#title { top:620px; font-size:176px; color:#fffbee; letter-spacing:1px; font-effect:shadow(5px 9px #28135a); }
+#score { top:836px; font-size:29px; letter-spacing:4px; color:#88faff; }
+#track { left:129px; top:962px; height:3px; width:1662px; background-color:#394270; }
+.step { top:918px; width:342px; height:96px; padding:2px 0 0 98px; background-color:#080d2c; font-size:39px; }
+.step .label { top:56px; left:100px; color:#96acd0; font-size:17px; }
+.icon { left:11px; top:10px; width:69px; height:69px; }
+.stamp { decorator:svg("vectors/check.svg"); }
+#pulse { left:40px; top:38px; width:12px; height:12px; }
+    </style>
+</head>
 <body>
-<h1>SVG and Lottie</h1>
-<p>Vector assets use the same UI thread, resource bundles and renderer as the rest of the interface.</p>
-<div class="panel"><div class="label">SVG file</div><svg src="vectors/check.svg"/></div>
-<div class="panel"><div class="label">Inline SVG</div><svg width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="65" fill="#142735" stroke="#6fd3f7" stroke-width="5"/><path d="M45 100 L80 40 L115 100 Z" fill="#ffb43c"/></svg></div>
-<div class="panel"><div class="label">SVG decorator</div><div class="decorated"/></div>
-<div class="panel"><div class="label">Lottie animation</div><lottie src="vectors/pulse.json"/></div>
+<div id="scene">
+    <img class="canvas" src="Northbound/summit.png" alt=""/>
+    <div class="canvas" id="shade"/>
+    <div class="canvas" id="glow"/>
+    <svg id="brand" src="Northbound/crest.svg"/>
+    <div id="wordmark">NORTHBOUND</div>
+    <svg id="streak" src="Northbound/swoosh.svg"/>
+    <div id="series" class="label">ALPINE SERIES   /   04</div>
+    <lottie id="orbit" src="Features/sparks.json"/>
+    <svg id="medal" src="Emblems/glacier.svg"/>
+    <svg id="peak" width="300" height="240" viewBox="0 0 300 240">
+        <path fill="#050e52" d="M9 168L70 89L90 111L151 38L203 105L225 89L289 168L231 185L150 222L69 186Z"/>
+        <path fill="#ffffff" d="M10 161L65 86L88 108L150 26L208 107L230 85L290 161L232 126L246 152L185 114L205 145L149 77L111 121L113 103L57 162L66 130Z"/>
+        <path fill="#60ecfc" d="M150 26L208 107L230 85L290 161L230 113L197 101L216 130L162 71L178 100L149 77L133 89L147 62L127 73Z"/>
+        <path fill="#ffa30a" d="M150 113L162 148L212 157L165 166L150 207L137 168L88 157L137 149Z"/>
+        <path fill="#fff887" d="M150 113L162 148L212 157L150 157L137 168L88 157L137 149Z"/>
+        <path fill="#fff" d="M150 122L154 152L181 157L154 161L150 190L146 161L117 157L146 152Z"/>
+    </svg>
+    <div id="ribbon"><div/></div>
+    <div id="reward" class="center label">BADGE UNLOCKED</div>
+    <div id="title" class="center">SKYBREAKER</div>
+    <div id="score" class="center label">4,860 M   /   NEW ALTITUDE RECORD   /   +2,400 XP</div>
+    <div id="track"/>
+    <div class="step" style="left:109px;"><svg class="icon" src="vectors/check.svg"/>BASE CAMP<div class="label">SVG FILE</div></div>
+    <div class="step" style="left:568px;"><svg class="icon" width="80" height="80" viewBox="0 0 80 80"><circle cx="40" cy="40" r="35" fill="#142735" stroke="#ffb43c" stroke-width="3"/><path d="M17 53L40 17L63 53Z" fill="#ffdb27"/><path d="M40 17L28 37L41 32L49 38L53 37Z" fill="#ffffff"/></svg>ICE RIDGE<div class="label">INLINE SVG</div></div>
+    <div class="step" style="left:1027px;"><div class="icon stamp"/>HIGH PASS<div class="label">SVG DECORATOR</div></div>
+    <div class="step" style="left:1486px;"><svg class="icon" src="Northbound/medal.svg"/><lottie id="pulse" src="vectors/pulse.json"/>SUMMIT<div class="label">LOTTIE</div></div>
+</div>
 </body>
 </rml>

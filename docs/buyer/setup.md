@@ -155,6 +155,23 @@ actually see:
   targets, so the editor loads the plugin normally on Win64/Mac/Linux and only *game*
   targets for other platforms refuse.
 
+### Northbound demo commands
+
+Run one command at a time in a game viewport. Repeat it to close the demo.
+Use 1920 × 1080 for the full comparison layouts. For a clear view of the
+mountains in the alpine variants, use an empty level such as `/Engine/Maps/Entry`.
+Omit `alpine` to see the current level behind those panels.
+
+| Command | What to try |
+| --- | --- |
+| `vacuus.RefHud` | Watch two teams of 24, animated cooldowns and moving radar blips. Check the [timings](perf-guide.md#northbound-hud). |
+| `vacuus.M2Demo` | Tab between squads, type a callsign and scroll the kit. The inspection area passes clicks to the game. |
+| `vacuus.M5World alpine` | Click **Use round** on the angled world panel. The game updates the displayed count. |
+| `vacuus.M5Glass alpine` | Compare blurred lenses with the clear control as the camera moves. |
+| `vacuus.M5Deco` | Compare the six gear tiles. Toggle off and run `vacuus.M5Deco plain` for the flat version. |
+| `vacuus.M5MatSpike` | Compare material blending, animated power and nine-slice corners at different sizes. |
+| `vacuus.VectorDemo` | Inspect the achievement crest, inline SVG, SVG decorator and Lottie animation. |
+
 ## 2. First document
 
 UI files live as loose files during development. The VFS resolves relative paths
