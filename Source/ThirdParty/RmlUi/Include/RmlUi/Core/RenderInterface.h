@@ -57,6 +57,10 @@ public:
 	/// @param[in] source_dimensions The dimensions, in pixels, of the source data.
 	/// @return An application-specified handle identifying the texture, or zero if it could not be generated.
 	virtual TextureHandle GenerateTexture(Span<const byte> source, Vector2i source_dimensions) = 0;
+	/// VaCuus #29. RGB contains signed distances, not premultiplied colours. A renderer without
+	/// the matching decoder must use the regular glyph atlas instead.
+	virtual bool SupportsMsdf() const { return false; }
+	virtual TextureHandle GenerateMsdfTexture(Span<const byte>, Vector2i) { return {}; }
 	/// Called by RmlUi when a loaded or generated texture is no longer required.
 	/// @param[in] texture The texture handle to release.
 	virtual void ReleaseTexture(TextureHandle texture) = 0;

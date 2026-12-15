@@ -5,7 +5,11 @@
 // For DLLEXPORT/DLLIMPORT, which the UBT-generated VACUUSRML_API expands to --
 // the one UE header this module's public surface needs (every consumer links
 // Core; this module itself depends on it privately).
+#if defined(VACUUS_STANDALONE)
+#define VACUUSRML_API
+#else
 #include "HAL/Platform.h"
+#endif
 
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/ElementInstancer.h>

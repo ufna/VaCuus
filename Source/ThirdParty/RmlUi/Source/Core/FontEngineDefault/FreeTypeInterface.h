@@ -30,6 +30,9 @@ namespace FreeType {
 	// Build a new glyph representing the given code point and append to 'glyphs'.
 	bool AppendGlyph(FontFaceHandleFreetype face, int font_size, Character character, FontGlyphMap& glyphs);
 
+	// HarfBuzz emits glyph indices for ligatures and contextual forms that have no Unicode code point.
+	bool AppendGlyphIndex(FontFaceHandleFreetype face, int font_size, unsigned index, Character key, FontGlyphMap& glyphs);
+
 	// Returns the kerning between two characters.
 	// 'font_size' value of zero assumes the font size is already set on the face, and skips this step for performance reasons.
 	// VaCuus patch #15 (VENDORED_TAG.txt): in fractional pixels.

@@ -1,0 +1,92 @@
+<rml>
+<head>
+    <title>Aurora Radio / Glass</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+body { background-color:#00000000; }
+#player {
+    left:810px; top:124px; width:664px; height:652px; border-radius:60px;
+    backdrop-filter:blur(20px); border:2px #f4fbffb0;
+    decorator:linear-gradient(145deg,#6632bf52,#131839bb);
+}
+#station { left:62px; top:53px; }
+#onair { right:62px; top:38px; font-size:42px; color:#ffe987; }
+#record { left:51px; top:132px; width:238px; height:238px; }
+#type { left:334px; top:166px; color:#ffdf89; }
+#track { left:323px; top:181px; font-size:92px; }
+#artist { left:332px; top:294px; font-size:38px; }
+.bar { margin-left:62px; top:391px; width:7px; height:94px; border-radius:4px; background-color:#ffe98c; }
+#elapsed, #total { top:536px; }
+#elapsed { left:62px; }
+#total { right:62px; }
+#switch { left:284px; top:504px; width:94px; height:94px; border-radius:47px; background-color:#fffaef; }
+#switch:hover, #switch:focus { background-color:#ffe98c; }
+#left, #right { top:27px; width:11px; height:40px; border-radius:3px; background-color:#191538; }
+#left { left:30px; }
+#right { right:30px; }
+#play { display:none; top:26px; width:100%; text-align:center; font-size:32px; color:#191538; }
+    </style>
+    <script src="stage.js"></script>
+    <script src="glass.js"></script>
+</head>
+<body>
+<div id="stage">
+<div id="player">
+        <div id="station" class="label">AURORA RADIO</div>
+        <div id="onair">94.7 FM</div>
+        <svg id="record" src="record.svg"/>
+        <div id="type" class="label">SYNTHWAVE</div>
+        <div id="track">SKYLINE</div>
+        <div id="artist">LUNA VELVET</div>
+        <div class="bar" id="band0" style="left:0px;"/>
+        <div class="bar" id="band1" style="left:12px;"/>
+        <div class="bar" id="band2" style="left:24px;"/>
+        <div class="bar" id="band3" style="left:36px;"/>
+        <div class="bar" id="band4" style="left:48px;"/>
+        <div class="bar" id="band5" style="left:60px;"/>
+        <div class="bar" id="band6" style="left:72px;"/>
+        <div class="bar" id="band7" style="left:84px;"/>
+        <div class="bar" id="band8" style="left:96px;"/>
+        <div class="bar" id="band9" style="left:108px;"/>
+        <div class="bar" id="band10" style="left:120px;"/>
+        <div class="bar" id="band11" style="left:132px;"/>
+        <div class="bar" id="band12" style="left:144px;"/>
+        <div class="bar" id="band13" style="left:156px;"/>
+        <div class="bar" id="band14" style="left:168px;"/>
+        <div class="bar" id="band15" style="left:180px;"/>
+        <div class="bar" id="band16" style="left:192px;"/>
+        <div class="bar" id="band17" style="left:204px;"/>
+        <div class="bar" id="band18" style="left:216px;"/>
+        <div class="bar" id="band19" style="left:228px;"/>
+        <div class="bar" id="band20" style="left:240px;"/>
+        <div class="bar" id="band21" style="left:252px;"/>
+        <div class="bar" id="band22" style="left:264px;"/>
+        <div class="bar" id="band23" style="left:276px;"/>
+        <div class="bar" id="band24" style="left:288px;"/>
+        <div class="bar" id="band25" style="left:300px;"/>
+        <div class="bar" id="band26" style="left:312px;"/>
+        <div class="bar" id="band27" style="left:324px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band28" style="left:336px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band29" style="left:348px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band30" style="left:360px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band31" style="left:372px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band32" style="left:384px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band33" style="left:396px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band34" style="left:408px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band35" style="left:420px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band36" style="left:432px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band37" style="left:444px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band38" style="left:456px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band39" style="left:468px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band40" style="left:480px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band41" style="left:492px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band42" style="left:504px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band43" style="left:516px; background-color:#dbe4ff7c;"/>
+        <div class="bar" id="band44" style="left:528px; background-color:#dbe4ff7c;"/>
+        <div id="elapsed" class="label">02:14</div>
+        <div id="total" class="label">03:44</div>
+        <button id="switch"><div id="left"/><div id="right"/><div id="play">PLAY</div></button>
+    </div>
+</div>
+</body>
+</rml>

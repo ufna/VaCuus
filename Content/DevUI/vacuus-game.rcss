@@ -1,0 +1,29 @@
+/* @vacuus/preact/game. Link before the game's own theme. */
+.vc-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(124dp, 1fr)); grid-auto-rows:128dp; gap:12dp; }
+.vc-tile, .vc-action {
+    display:block; box-sizing:border-box; tab-index:auto;
+    color:#e4ecf1; background-color:#182a36; border:1dp #304554; border-radius:8dp;
+    text-align:center; font-size:16dp; cursor:pointer;
+}
+.vc-tile { position:relative; }
+.vc-tile:hover, .vc-action:hover { background-color:#264354; }
+.vc-tile.vc-selected { border:2dp #ffb668; background-color:#3a312c; }
+.vc-icon { display:block; position:absolute; width:72dp; height:72dp; left:calc(50% - 36dp); top:12dp; }
+.vc-quantity { position:absolute; top:8dp; right:12dp; color:#88a6b9; font-size:14dp; }
+.vc-name { display:block; position:absolute; bottom:14dp; width:100%; }
+.vc-action { width:100%; padding:13dp; background-color:#ffb668; color:#15202a; }
+.vc-action:hover { background-color:#ffd294; }
+.vc-action:disabled { background-color:#8399a2; }
+.vc-tile:focus, .vc-action:focus { border:2dp #90f4ff; }
+.vc-meter, .vc-caption, .vc-objectives, .vc-detail, .vc-title, .vc-task, .vc-description, .vc-toasts, .vc-toast { display:block; }
+.vc-caption { position:relative; font-size:13dp; color:#98b3c5; letter-spacing:2dp; }
+.vc-value { position:absolute; top:0; right:0; color:#eff6fc; letter-spacing:0; }
+.vc-track { display:block; margin-top:10dp; height:6dp; background-color:#293e50; border-radius:3dp; }
+.vc-fill { display:block; height:100%; background-color:#69d7c3; border-radius:3dp; }
+.vc-task { margin-top:9dp; color:#d5e0e9; }
+.vc-check { display:inline-block; text-align:center; width:16dp; height:16dp; line-height:16dp; border:1dp #48677a; margin-right:12dp; border-radius:3dp; vertical-align:middle; }
+.vc-done { color:#72d7c6; }
+.vc-done .vc-check { border-color:#72d7c6; }
+.vc-title { font-size:30dp; color:#eff6fc; }
+.vc-description { margin:8dp 0 20dp; font-size:16dp; line-height:23dp; color:#aec2d0; }
+.vc-toast { padding:10dp 14dp; border-left:3dp #72d7c6; background-color:#183337; color:#b6f0e2; }

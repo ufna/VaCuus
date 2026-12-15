@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 
 #include "VaCuusDocumentHost.h"
-#include "VaCuusUnsupportedTally.h" // FVaCuusUnsupportedTally, re-exported by GetUnsupportedTally()
 
 #include "GenericPlatform/ICursor.h" // EMouseCursor (the latched-cursor members below)
 
@@ -131,6 +130,7 @@ public:
 	void SweepTextureBudget();
 
 	virtual Rml::Context* GetContext() const override;
+	virtual void RequestFrame() override { QuietFrames = 0; }
 	virtual void RecordAndPublishFrame() override;
 	//~ End IVaCuusDocumentHost
 
@@ -144,15 +144,6 @@ public:
 	 * zero whether or not the arrival was taken. Any thread; see the recorder's accessor.
 	 */
 	uint64 GetNumDecodeArrivals() const;
-
-	/**
-	 * This view's refusals of the two unsupported layer-capture virtuals, and the log lines they
-	 * emitted. THE ONLY OBSERVABLE FOR THE LATCH (beads VaCuus-u0q, VaCuus-iuv): "a 200-element
-	 * document logs once" is otherwise invisible from every angle — the automation framework does
-	 * not capture Warnings, and the refused frame looks identical on screen either way. Any
-	 * thread; see the recorder's accessor.
-	 */
-	FVaCuusUnsupportedTally GetUnsupportedTally() const;
 
 private:
 	/** Shared tail of both load paths: adopts and shows the new document, or logs the failure. */
@@ -229,12 +220,16 @@ private:
 	 */
 	bool bIdle = false;
 
+	/** Two quiet records let the hit snapshot catch transforms applied during the first Render. */
+	uint8 QuietFrames = 0;
+
 	/**
 	 * Strictly increasing snapshot id, stamped into every publish (including the
 	 * empty ones). It is the only way the game thread can tell a fresh snapshot from
 	 * the previous buffer handed back again, so it must never repeat or reset.
 	 */
 	uint64 SnapshotGeneration = 0;
+	bool bWasAccessibilityRequested = false;
 
 	/**
 	 * This view's cursor, and the global latch serial it was taken from.

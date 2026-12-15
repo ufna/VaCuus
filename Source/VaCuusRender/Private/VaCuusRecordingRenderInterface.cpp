@@ -897,6 +897,14 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::GenerateTexture(Rml::Span<co
 	return Rml::TextureHandle(Handle);
 }
 
+Rml::TextureHandle FVaCuusRecordingRenderInterface::GenerateMsdfTexture(Rml::Span<const Rml::byte> SourceData, Rml::Vector2i Dimensions)
+{
+	CheckOwnerThread();
+	const Rml::TextureHandle Handle = GenerateTexture(SourceData, Dimensions);
+	GetPending().NewTextures.FindChecked(FVaCuusTextureHandle(Handle)).bMsdf = true;
+	return Handle;
+}
+
 void FVaCuusRecordingRenderInterface::ReleaseTexture(Rml::TextureHandle Handle)
 {
 	CheckOwnerThread();
@@ -997,6 +1005,7 @@ void FVaCuusRecordingRenderInterface::EnableScissorRegion(bool bEnable)
 
 	FVaCuusCommand& Command = GetPending().Commands.AddDefaulted_GetRef();
 	Command.Type = EVaCuusCommandType::DisableScissor;
+	CurrentScissor = FIntRect(FIntPoint::ZeroValue, GetPending().ViewSize);
 }
 
 void FVaCuusRecordingRenderInterface::SetScissorRegion(Rml::Rectanglei Region)
@@ -1010,6 +1019,7 @@ void FVaCuusRecordingRenderInterface::SetScissorRegion(Rml::Rectanglei Region)
 	FVaCuusCommand& Command = GetPending().Commands.AddDefaulted_GetRef();
 	Command.Type = EVaCuusCommandType::SetScissor;
 	Command.Scissor = FIntRect(Region.Left(), Region.Top(), Region.Right(), Region.Bottom());
+	CurrentScissor = Command.Scissor;
 }
 
 void FVaCuusRecordingRenderInterface::SetTransform(const Rml::Matrix4f* Transform)
@@ -1106,7 +1116,10 @@ void FVaCuusRecordingRenderInterface::ReleaseFilter(Rml::CompiledFilterHandle Fi
 	// filters at document teardown (ElementEffects.cpp:187-204), which runs from
 	// Document->Close() outside any Begin/End pair. Same-frame compile+release keeps both
 	// entries, exactly like geometry.
-	GetPending().ReleasedFilters.Add(FVaCuusFilterHandle(Filter));
+	if ((Filter & VaCuusMaskFilterBit) == 0)
+	{
+		GetPending().ReleasedFilters.Add(FVaCuusFilterHandle(Filter));
+	}
 }
 
 Rml::CompiledShaderHandle FVaCuusRecordingRenderInterface::CompileShader(const Rml::String& Name, const Rml::Dictionary& Parameters)
@@ -1363,7 +1376,7 @@ Rml::LayerHandle FVaCuusRecordingRenderInterface::PushLayer()
 	Command.Type = EVaCuusCommandType::PushLayer;
 	Command.SourceLayer = Handle;
 
-	OpenLayerCommandStarts.Push(Commands.Num());
+	OpenLayers.Add(FOpenLayer{Commands.Num() - 1});
 
 	return Rml::LayerHandle(Handle);
 }
@@ -1409,197 +1422,63 @@ void FVaCuusRecordingRenderInterface::PopLayer()
 		return;
 	}
 
-	FVaCuusCommand& Command = GetPending().Commands.AddDefaulted_GetRef();
-	Command.Type = EVaCuusCommandType::PopLayer;
-
-	// RmlUi pops only what it pushed (RenderManager.cpp:310-315 asserts its own stack is not
-	// empty), and a push dropped outside a frame is matched by a pop dropped on the same
-	// bInFrame gate above, so neither can unbalance this. The guard is for the one case that
-	// can: a pop whose push was cleared by BeginFrame's Reset, i.e. a pair straddling a frame.
-	if (OpenLayerCommandStarts.Num() > 0)
-	{
-		OpenLayerCommandStarts.Pop(EAllowShrinking::No);
-	}
-}
-
-void FVaCuusRecordingRenderInterface::DiscardDrawsInTopLayer()
-{
-	if (OpenLayerCommandStarts.Num() == 0)
+	if (!ensure(!OpenLayers.IsEmpty()))
 	{
 		return;
 	}
-
-	// Only the two draw types go. Scissor, transform and clip-mask commands stay: after a capture
-	// RmlUi restores its render state through setters that send only what differs from the state
-	// it believes it already sent (GeometryBoxShadow.cpp:244 -> RenderManager.cpp:178-185, the
-	// setters at :95-112 and :135-153), so dropping them would leave the replayer in a state RmlUi
-	// does not know about. A stencil write paints nothing. Resources travel in the buffer's side
-	// arrays, not in Commands, so no creation or release is lost either.
-	TArray<FVaCuusCommand>& Commands = GetPending().Commands;
-	bool bDiscardedExternalDraw = false;
-	bool bDiscardedMaterialDraw = false;
-	int32 Kept = OpenLayerCommandStarts.Last();
-	for (int32 Index = Kept; Index < Commands.Num(); ++Index)
+	const FOpenLayer Layer = OpenLayers.Pop(EAllowShrinking::No);
+	if (Layer.PushIndex != INDEX_NONE)
 	{
-		const FVaCuusCommand& Command = Commands[Index];
-		if (Command.Type == EVaCuusCommandType::DrawGeometry || Command.Type == EVaCuusCommandType::DrawShader)
-		{
-			bDiscardedExternalDraw |= (Command.Type == EVaCuusCommandType::DrawGeometry && Command.Texture != 0 &&
-									   ExternalTextures.Contains(Command.Texture));
-			bDiscardedMaterialDraw |= (Command.Type == EVaCuusCommandType::DrawShader && LiveMaterialShaders.Contains(Command.Shader));
-			continue;
-		}
-
-		if (Kept != Index)
-		{
-			Commands[Kept] = Command;
-		}
-
-		++Kept;
-	}
-
-	Commands.SetNum(Kept, EAllowShrinking::No);
-
-	// ExternalTexturesDrawnThisFrame promises DRAWN, and RenderGeometry filled it for draws that
-	// are now gone — a mask artwork on a live render target would otherwise keep the view
-	// republishing for pixels nobody sees. Rebuilt from what the frame still draws, by
-	// RenderGeometry's own rule. FileTextures' eviction clock is left as recorded: the mask pass
-	// asks for its texture every frame, and RmlUi reloads an evicted one on the next ask
-	// (TextureDatabase.cpp:117-129), so evicting it would only buy a reload.
-	//
-	// THE MATERIAL TERM IS CLOSED THE SAME WAY, below. It was not, once: bMaterialLive read
-	// LiveMaterialShaders, which is COMPILE-scoped, so a `mask-image: shader(<key>)` -- compiled
-	// at GenerateElementData (DecoratorShader.cpp:27-35) and then discarded here -- kept the view
-	// forced-republishing every engine frame for pixels that no longer existed. Bead VaCuus-kxa.
-	if (bDiscardedExternalDraw)
-	{
-		ExternalTexturesDrawnThisFrame.Reset();
-		for (const FVaCuusCommand& Command : Commands)
-		{
-			if (Command.Type == EVaCuusCommandType::DrawGeometry && Command.Texture != 0 && ExternalTextures.Contains(Command.Texture))
-			{
-				ExternalTexturesDrawnThisFrame.Add(Command.Texture);
-			}
-		}
-	}
-
-	// And the same for the material tier. This is the half that makes `mask-image: shader(<key>)`
-	// stop forcing a replay per engine frame for a draw that no longer exists.
-	if (bDiscardedMaterialDraw)
-	{
-		MaterialShadersDrawnThisFrame.Reset();
-		for (const FVaCuusCommand& Command : Commands)
-		{
-			if (Command.Type == EVaCuusCommandType::DrawShader && LiveMaterialShaders.Contains(Command.Shader))
-			{
-				MaterialShadersDrawnThisFrame.Add(Command.Shader);
-			}
-		}
+		FVaCuusCommand& Command = GetPending().Commands.AddDefaulted_GetRef();
+		Command.Type = EVaCuusCommandType::PopLayer;
+		Command.Texture = Layer.Mask;
 	}
 }
 
 Rml::TextureHandle FVaCuusRecordingRenderInterface::SaveLayerAsTexture()
 {
 	CheckOwnerThread();
-
-	// THE ONLY CALLER IN THE TREE is the box-shadow texture callback (GeometryBoxShadow.cpp:241),
-	// reached from ElementBackgroundBorder::GenerateGeometry -> BoxShadowCache::GetHandle. Element
-	// `filter:` does NOT come through here — it composites through CompositeLayers
-	// (ElementEffects.cpp:308-340), which is implemented.
-	//
-	// WHY v1 CANNOT HONOUR IT, and why implementing this one virtual alone would be worse than
-	// refusing. "Save the current layer as a texture" presupposes that the layer IS something. In
-	// this replayer it is not: PushLayer/CompositeLayers/PopLayer are recorded and then SKIPPED at
-	// replay (VaCuusReplayRenderer.cpp:1414-1433), so every draw between a push and a pop lands
-	// directly in the base render target and there is no off-screen surface to capture. Minting a
-	// handle here would hand RmlUi a texture the replayer can never fill. Standing one up needs
-	// two things this milestone does not have, and the shadow is wrong without both:
-	//   (a) a real layer RT stack in the replayer, with mid-replay render-pass switching; and
-	//   (b) CompositeLayers actually applying its filter list — the shadow's blur is a
-	//       CompileFilter("blur") plus a filtered composite (GeometryBoxShadow.cpp:197-231),
-	//       recorded today and never applied, so without it the shadow would be hard-edged.
-	// The third piece, the clip-mask stencil pass the callback cuts the element's own box out of
-	// the shadow with (SetClipMask(SetInverse, ...), GeometryBoxShadow.cpp:206, :221), exists
-	// since bead VaCuus-4ik (VaCuusReplayRenderer.cpp:1447-1552).
-	// So this is a refusal by architecture, not an oversight, and it is loud rather than silent.
-	//
-	// THE REFUSAL TAKES THE CALLBACK'S DRAWS BACK. By the time it is asked for the texture, the
-	// callback has already drawn the texture's content — the element's background and border, then
-	// the shadow — into the layer it pushed (GeometryBoxShadow.cpp:157-233), at texture coordinates
-	// with the transform reset (:137-138). With the layer skipped at replay, those draws were painted
-	// at the view's top-left corner in the frame the callback ran, an inset shadow cut to its exact
-	// shape by the stencil pass. A cache entry lives only while some element uses its exact
-	// shadow (BoxShadowCache.cpp:65-77), so a shadow set on :hover re-ran the callback, and flashed,
-	// on every hover. DiscardDrawsInTopLayer removes them; see OpenLayerCommandStarts.
-	//
-	// RETURNING 0 IS NOW SAFE, which it was not before bead VaCuus-u0q. It reaches
-	// CallbackTextureInterface::SaveLayerAsTexture, which reports the failure to the box-shadow
-	// callback, which returns false, which latches load_failed once (TextureDatabase.cpp:46-60)
-	// instead of re-running the whole callback every frame; and ElementBackgroundBorder::
-	// GenerateGeometry then falls through to the normal background/border path instead of erasing
-	// it and drawing a white quad. Both are VaCuus patch #3 to the vendored RmlUi — see
-	// Source/ThirdParty/RmlUi/VENDORED_TAG.txt. WITHOUT THAT PATCH this return value is
-	// destructive, so the two changes are one fix and must be carried together across a re-vendor.
-	NumSaveLayerAsTextureCalls.fetch_add(1, std::memory_order_release);
-	if (NumSaveLayerAsTextureWarnings.load(std::memory_order_acquire) == 0)
+	if (!ensure(bInFrame && !OpenLayers.IsEmpty() && OpenLayers.Last().PushIndex != INDEX_NONE))
 	{
-		// Latched per recorder, like RefusedFilterTypes/RefusedShaderKeys: the box-shadow cache is
-		// keyed by resolved geometry, so a document full of differently sized shadowed elements
-		// would otherwise log one line per distinct style.
-		NumSaveLayerAsTextureWarnings.store(1, std::memory_order_release);
-		UE_LOG(LogVaCuus, Warning,
-			TEXT("SaveLayerAsTexture: `box-shadow` is not supported in v1 — it needs the current layer captured to a texture, ")
-			TEXT("and this replayer has no layer render targets (PushLayer/CompositeLayers/PopLayer are recorded and skipped). ")
-			TEXT("The shadow is dropped; the element still renders its normal background and border. ")
-			TEXT("Instead: `decorator: ninepatch(...)` with a pre-blurred shadow image, or `font-effect: glow` for text."));
+		return 0;
 	}
 
-	DiscardDrawsInTopLayer();
+	// GeometryBoxShadow.cpp:136-158 resets state and renders in texture coordinates.
+	// Its final capture immediately precedes PopLayer (:241-244). Move the nested
+	// draws out of the screen stream so even ConsumeResources creates the cached
+	// texture, without replaying a skipped frame into a potentially resized view.
+	if (!ensure(CurrentScissor.Min == FIntPoint::ZeroValue && CurrentScissor.Width() > 0 && CurrentScissor.Height() > 0))
+	{
+		return 0;
+	}
 
-	return Rml::TextureHandle(0);
+	FVaCuusCommandBuffer& Buffer = GetPending();
+	FOpenLayer& Layer = OpenLayers.Last();
+	FVaCuusLayerTextureData& Capture = Buffer.NewLayerTextures.AddDefaulted_GetRef();
+	Capture.Texture = NextTextureHandle++;
+	Capture.Root = Buffer.Commands[Layer.PushIndex].SourceLayer;
+	Capture.Size = CurrentScissor.Size();
+	const int32 Start = Layer.PushIndex + 1;
+	Capture.Commands.Append(Buffer.Commands.GetData() + Start, Buffer.Commands.Num() - Start);
+	Buffer.Commands.SetNum(Layer.PushIndex, EAllowShrinking::No);
+	Layer.PushIndex = INDEX_NONE;
+	return Rml::TextureHandle(Capture.Texture);
 }
 
 Rml::CompiledFilterHandle FVaCuusRecordingRenderInterface::SaveLayerAsMaskImage()
 {
 	CheckOwnerThread();
-
-	// THE ONLY CALLER IN THE TREE is the `mask-image` leg of the element effects Exit stage
-	// (ElementEffects.cpp:321-336, through RenderManager::SaveLayerAsMaskImage,
-	// RenderManager.cpp:328-334). Same architectural wall as SaveLayerAsTexture above — the mask
-	// is a captured LAYER, and this replayer has none — plus a second one: the captured mask is
-	// consumed as a FILTER in the composite's filter list, and the only filter v1 compiles is
-	// `blur` (CompileFilter above), so even a captured mask would have nothing to apply it with.
-	//
-	// RETURNING 0 IS RmlUi'S OWN SAFE REFUSAL, opened rather than assumed: RenderManager wraps the
-	// handle into a live CompiledFilter only when it is nonzero (RenderManager.cpp:328-334), and
-	// AddHandleTo then skips the invalid handle (CompiledFilterShader.cpp:6-12), so the composite
-	// simply runs with no mask filter and the element renders UNMASKED. Nothing leaks and nothing
-	// double-releases.
-	//
-	// THE ARTWORK IS TAKEN BACK TOO. The mask decorators are RENDERED into the pushed layer before
-	// the capture (ElementEffects.cpp:323-331), and because the replayer skips the layer, those
-	// draws would land in the base render target like any other geometry — the mask ARTWORK
-	// painted over the element, which is what a screenshot showed before this refusal discarded
-	// them (DiscardDrawsInTopLayer; see OpenLayerCommandStarts). What remains is the element,
-	// unmasked.
-	NumSaveLayerAsMaskImageCalls.fetch_add(1, std::memory_order_release);
-	if (NumSaveLayerAsMaskImageWarnings.load(std::memory_order_acquire) == 0)
+	if (!ensure(bInFrame && !OpenLayers.IsEmpty() && OpenLayers.Last().PushIndex != INDEX_NONE))
 	{
-		// Latched per recorder. Unlike the box-shadow path this one is called once per element PER
-		// FRAME — RenderEffects runs every frame — so without the latch a single masked element
-		// would log at frame rate.
-		NumSaveLayerAsMaskImageWarnings.store(1, std::memory_order_release);
-		UE_LOG(LogVaCuus, Warning,
-			TEXT("SaveLayerAsMaskImage: `mask-image` is not supported in v1 — it needs the mask layer captured as a filter, ")
-			TEXT("and this replayer has no layer render targets (PushLayer/CompositeLayers/PopLayer are recorded and skipped). ")
-			TEXT("The element renders UNMASKED and the mask artwork is not drawn. ")
-			TEXT("Instead: bake the alpha into the image asset and use `decorator: image`/`ninepatch`, ")
-			TEXT("or clip with `overflow: hidden` plus `border-radius`."));
+		return 0;
 	}
 
-	DiscardDrawsInTopLayer();
-
-	return Rml::CompiledFilterHandle(0);
+	// ElementEffects.cpp:323-337 draws the mask last and immediately pops its layer.
+	// Keep it alive for the parent composite only. The handle is deterministic across
+	// frames and has no compile/release traffic to keep an idle document awake.
+	FOpenLayer& Layer = OpenLayers.Last();
+	Layer.Mask = VaCuusMaskFilterBit | GetPending().Commands[Layer.PushIndex].SourceLayer;
+	return Rml::CompiledFilterHandle(Layer.Mask);
 }
 
 void FVaCuusRecordingRenderInterface::EnableClipMask(bool bEnable)
@@ -1653,7 +1532,8 @@ void FVaCuusRecordingRenderInterface::BeginFrame(FIntPoint ViewSize)
 	// Layer handles restart every frame — see the declaration for why this is what keeps
 	// a static glass document idle-gated.
 	NextLayerHandle = 1;
-	OpenLayerCommandStarts.Reset();
+	OpenLayers.Reset();
+	CurrentScissor = FIntRect(FIntPoint::ZeroValue, ViewSize);
 
 	// The liveness set is per FRAME, so it is emptied here and refilled by whatever this
 	// frame actually draws. See ExternalTexturesDrawnThisFrame.
@@ -1789,6 +1669,14 @@ bool FVaCuusRecordingRenderInterface::WaitForTextureDecodes(FTimespan Timeout)
 }
 #endif
 
+bool FVaCuusRecordingRenderInterface::CanSleep() const
+{
+	// BeginFrame clears the drawn sets. Consult the previous record while they still identify
+	// material and texture draws whose pixels can change outside RmlUi.
+	return CVarVaCuusIdleGate.GetValueOnAnyThread() != 0 && !Pending && InFlightTextures.IsEmpty() &&
+		MaterialShadersDrawnThisFrame.IsEmpty() && ExternalTexturesDrawnThisFrame.IsEmpty();
+}
+
 TUniquePtr<FVaCuusCommandBuffer> FVaCuusRecordingRenderInterface::EndFrameAndPublish()
 {
 	CheckOwnerThread();
@@ -1871,8 +1759,7 @@ TUniquePtr<FVaCuusCommandBuffer> FVaCuusRecordingRenderInterface::EndFrameAndPub
 	// spike's process-global did. DRAWN, NOT MERELY COMPILED, and that is a correction: it
 	// read LiveMaterialShaders (compiled Material descs not yet released) until bead
 	// VaCuus-kxa, which costs a forced replay per engine frame for a decorator that is
-	// compiled and never reaches the screen -- a scrolled-away panel, or a mask whose
-	// capture was refused and whose draws were taken back. CLAMPED TO
+	// compiled and never reaches the screen -- a scrolled-away panel, for example. CLAMPED TO
 	// ENGINE RATE: at most one forced publish per GFrameCounter tick — the composite
 	// samples the RT once per engine frame, so a second replay inside one engine frame
 	// is pure cost (the spike's own record prices exactly this and says clamp, spec

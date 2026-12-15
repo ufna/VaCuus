@@ -123,6 +123,9 @@ struct FVaCuusViewStatus
 	 */
 	std::atomic<uint64> FramesRecorded{0};
 
+	/** UI ticks skipped by vacuus.StaticSleep, excluded from both recording and publication counts. */
+	std::atomic<uint64> FramesSlept{0};
+
 	/**
 	 * Frames this view has PUBLISHED, i.e. those the idle gate let through to the render
 	 * thread. Always <= FramesRecorded, and the difference IS this view's idle signal:
@@ -174,6 +177,9 @@ struct FVaCuusViewStatus
 	 */
 	std::atomic<int32> LastPublishedCommands{0};
 	std::atomic<int32> LastPublishedDrawCalls{0};
+
+	/** Game thread requests semantic snapshots only while Slate's accessibility handler is active. */
+	std::atomic<bool> bAccessibilityRequested{false};
 
 	//~ Interactive-region snapshot: UI thread produces, game thread consumes.
 	//~ See FVaCuusInteractiveSnapshot for what it means and how stale it is.

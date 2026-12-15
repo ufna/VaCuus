@@ -87,6 +87,13 @@ public:
 	 */
 	void SetDestination_RenderThread(FRHICommandListImmediate& RHICmdList, FTextureRHIRef InDestination);
 
+	/** Only queried while building the scene graph. RDG retains the texture for the pass. */
+	FRHITexture* GetDestination_RenderThread() const
+	{
+		check(IsInRenderingThread());
+		return Destination.GetReference();
+	}
+
 	/** Buffers that arrived (== publishes delivered). Any thread. */
 	uint64 GetNumArrivals() const { return NumArrivals.load(std::memory_order_relaxed); }
 

@@ -12,6 +12,7 @@
 namespace Rml {
 
 class FontFaceLayer;
+class FontShaper;
 
 class FontFaceHandleDefault final : public NonCopyMoveable {
 public:
@@ -22,7 +23,7 @@ public:
 
 	const FontMetrics& GetFontMetrics() const;
 
-	const FontGlyphMap& GetGlyphs() const;
+	const FontGlyphMap& GetGlyphs(bool msdf = false) const;
 
 	/// Returns the width a string will take up if rendered with this handle.
 	/// @param[in] string The string to measure.
@@ -48,7 +49,7 @@ public:
 	/// @param[in] texture_id The index of the texture within the layer to generate.
 	/// @param[in] handle_version The version of the handle data. Function returns false if out of date.
 	bool GenerateLayerTexture(Vector<byte>& texture_data, Vector2i& texture_dimensions, const FontEffect* font_effect, int texture_id,
-		int handle_version) const;
+		int handle_version, bool msdf = false) const;
 
 	/// Generates the geometry required to render a single line of text.
 	/// @param[in] render_manager The render manager responsible for rendering the string.
@@ -94,6 +95,20 @@ private:
 	// (Re-)generate a layer in this font face handle.
 	bool GenerateLayer(FontFaceLayer* layer);
 
+	// Private glyph keys above Unicode let two fallback faces contribute the same glyph index
+	// with different outlines. Never feed these keys back to UTF-8 processing or a charmap.
+	struct PositionedGlyph {
+		Character key;
+		Vector2f position;
+	};
+	struct ShapedLine {
+		Vector<PositionedGlyph> glyphs;
+		float advance = 0.f;
+	};
+	bool Shape(StringView text, const TextShapingContext& context, ShapedLine& line);
+	SharedPtr<FontShaper> shaper;
+	FontGlyphMap msdf_glyphs;
+	UniquePtr<FontFaceLayer> msdf_layer;
 	FontGlyphMap glyphs;
 
 	struct EffectLayerPair {

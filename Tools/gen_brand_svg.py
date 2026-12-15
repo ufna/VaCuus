@@ -5,8 +5,7 @@ Generates VaCuus's logo SVGs from the site's own Archivo font (VaCuus-gmv.1).
     pip install fonttools brotli uharfbuzz      # once, in any venv
     python3 Tools/gen_brand_svg.py              # rewrites docs/marketing/brand/*.svg
 
-WHY OUTLINED AND NOT <text>. The wordmark has always been live text -- the site hero
-(.vc-wordmark, site/.vitepress/theme/style.css), og.jpg and the Fab art all set "VaCuus" in
+WHY OUTLINED AND NOT <text>. The original site wordmark and Fab art set "VaCuus" in
 Archivo 800 at font-stretch 116% with the C in amber. An SVG that says font-family="Archivo"
 renders in whatever sans the viewer happens to have: an <img>-loaded SVG cannot fetch a web
 font, and GitHub's README is exactly that. So the glyphs are shaped once here, with the same

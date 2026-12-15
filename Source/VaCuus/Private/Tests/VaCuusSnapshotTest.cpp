@@ -744,8 +744,11 @@ bool FVaCuusElementBoundsTest::RunTest(const FString& Parameters)
 
 	const TSharedRef<FVaCuusViewStatus> Status = MakeShared<FVaCuusViewStatus>();
 	const uint32 ViewId = UIThread->AllocateViewId();
-	UIThread->EnqueueAddView(ViewId, MakeUnique<FProbeHost>(), FIntPoint(400, 300), Status);
-	UIThread->EnqueueLoadDocumentFromMemory(ViewId, GDocument, /*LoadSerial=*/1);
+	UIThread->EnqueueAddView(ViewId, MakeUnique<FFragmentProbeHost>(), FIntPoint(400, 300), Status);
+	const FString Scaled = FString(GDocument).Replace(TEXT("</style>"),
+		TEXT("#ghost { transform-origin:0% 0%; transform:scale(2); }")
+		TEXT("#clip { transform-origin:0% 0%; transform:scale(1.6); }</style>"));
+	UIThread->EnqueueLoadDocumentFromMemory(ViewId, Scaled, /*LoadSerial=*/1);
 	if (!TestTrue(TEXT("UI frames ran"), RunFrames(*UIThread, 2)))
 	{
 		return false;
@@ -780,7 +783,23 @@ bool FVaCuusElementBoundsTest::RunTest(const FString& Parameters)
 	// red in the full suite -- whether the UI thread woke between the enqueues decided it.
 	const TSharedRef<FVaCuusElementBoundsQuery> Button = Ask(TEXT("btn"));
 	const TSharedRef<FVaCuusElementBoundsQuery> Missing = Ask(TEXT("nope"));
-	WaitFor({Button, Missing});
+	const auto ScaledChild = Ask(TEXT("ghost-kid"));
+	WaitFor({Button, Missing, ScaledChild});
+	if (TestTrue(TEXT("scaled child found"), ScaledChild->State.load() == FVaCuusElementBoundsQuery::EState::Found))
+	{
+		const FIntRect Bounds = ScaledChild->Rect;
+		TestTrue(TEXT("click uses the projected border box under an ancestor transform"),
+			Bounds.Contains(FIntPoint(60, 140)) && FMath::Abs(Bounds.Width() - 40) <= 2
+			&& FMath::Abs(Bounds.Height() - 40) <= 2);
+	}
+
+	// The demo's 1600x900 canvas scales by 1.6 at 1440p. A click at the projected
+	// centre can still miss when an overflow clip stays in layout coordinates.
+	const FVaCuusInteractiveSnapshot& Snapshot = Status->AcquireSnapshot();
+	TestTrue(TEXT("A scaled overflow clip accepts clicks past its unscaled right and bottom edges"),
+		Snapshot.Contains(FIntPoint(350, 94)));
+	TestFalse(TEXT("The scaled clip still excludes the hidden part of the button"),
+		Snapshot.Contains(FIntPoint(350, 110)));
 
 	UIThread->EnqueueSetVisible(ViewId, /*bVisible=*/false);
 	const TSharedRef<FVaCuusElementBoundsQuery> Hidden = Ask(TEXT("btn"));

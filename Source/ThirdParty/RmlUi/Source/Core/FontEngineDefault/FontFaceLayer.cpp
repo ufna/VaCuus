@@ -6,7 +6,7 @@
 
 namespace Rml {
 
-FontFaceLayer::FontFaceLayer(const SharedPtr<const FontEffect>& _effect) : colour(255, 255, 255)
+FontFaceLayer::FontFaceLayer(const SharedPtr<const FontEffect>& _effect, bool msdf) : msdf(msdf), colour(255, 255, 255)
 {
 	effect = _effect;
 	if (effect)
@@ -27,7 +27,8 @@ bool FontFaceLayer::Generate(const FontFaceHandleDefault* handle, const FontFace
 		textures_ptr = &textures_owned;
 	}
 
-	const FontGlyphMap& glyphs = handle->GetGlyphs();
+	const FontGlyphMap& glyphs = handle->GetGlyphs(msdf);
+	msdf_scale = float(handle->GetFontMetrics().size) / MsdfPixelsPerEm;
 
 	// Generate the new layout.
 	if (clone)
@@ -132,13 +133,13 @@ bool FontFaceLayer::Generate(const FontFaceHandleDefault* handle, const FontFace
 		{
 			const int texture_id = i;
 
-			CallbackTextureFunction texture_callback = [handle, effect_ptr, texture_id, handle_version](
+			CallbackTextureFunction texture_callback = [handle, effect_ptr, texture_id, handle_version, field = msdf](
 														   const CallbackTextureInterface& texture_interface) -> bool {
 				Vector2i dimensions;
 				Vector<byte> data;
-				if (!handle->GenerateLayerTexture(data, dimensions, effect_ptr, texture_id, handle_version) || data.empty())
+				if (!handle->GenerateLayerTexture(data, dimensions, effect_ptr, texture_id, handle_version, field) || data.empty())
 					return false;
-				if (!texture_interface.GenerateTexture(data, dimensions))
+				if (!texture_interface.GenerateTexture(data, dimensions, field))
 					return false;
 				return true;
 			};

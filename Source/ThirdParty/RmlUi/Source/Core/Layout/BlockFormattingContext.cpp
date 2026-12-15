@@ -65,11 +65,13 @@ static OuterDisplayType GetOuterDisplayType(Style::Display display)
 	{
 	case Style::Display::Block:
 	case Style::Display::FlowRoot:
+	case Style::Display::Grid:
 	case Style::Display::Flex:
 	case Style::Display::Table: return OuterDisplayType::BlockLevel;
 
 	case Style::Display::Inline:
 	case Style::Display::InlineBlock:
+	case Style::Display::InlineGrid:
 	case Style::Display::InlineFlex:
 	case Style::Display::InlineTable: return OuterDisplayType::InlineLevel;
 

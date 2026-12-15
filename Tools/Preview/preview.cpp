@@ -1,0 +1,274 @@
+// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+#include "model.h"
+#include "script.h"
+#include <RmlUi/Core/ComputedValues.h>
+#include <RmlUi/Core/ElementText.h>
+#include <RmlUi/Core/ElementUtilities.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+#include <RmlUi_Renderer_GL3.h>
+#include <RmlUi_Include_GL3.h>
+#define SDL_MAIN_HANDLED
+#include <SDL.h>
+#include <SDL_image.h>
+#include <png.h>
+#include <chrono>
+#include <filesystem>
+#include <iostream>
+#include <set>
+
+namespace fs = std::filesystem;
+using Json = std::unique_ptr<json_object, decltype(&json_object_put)>;
+static void Field(json_object* object, const char* key, const std::string& value)
+{
+    json_object_object_add(object, key, json_object_new_string_len(value.data(), int(value.size())));
+}
+static void Number(json_object* object, const char* key, double value)
+{
+    json_object_object_add(object, key, json_object_new_double(value));
+}
+
+class System final : public Rml::SystemInterface
+{
+public:
+    double time = 0;
+    int errors = 0, warnings = 0;
+    Json diagnostics{json_object_new_array(), json_object_put};
+    double GetElapsedTime() override { return time; }
+    bool LogMessage(Rml::Log::Type type, const Rml::String& message) override
+    {
+        if (type > Rml::Log::LT_WARNING) return true;
+        bool warning = type == Rml::Log::LT_WARNING;
+        ++(warning ? warnings : errors);
+        if (json_object_array_length(diagnostics.get()) < 128)
+        {
+            auto* item = json_object_new_object();
+            Field(item, "severity", warning ? "warning" : "error");
+            Field(item, "message", message);
+            json_object_array_add(diagnostics.get(), item);
+        }
+        return true;
+    }
+};
+
+class Files final : public Rml::FileInterface
+{
+public:
+    std::set<std::string> paths;
+    Rml::FileHandle Open(const Rml::String& path) override
+    {
+        fs::path rel(path);
+        if (rel.is_absolute() || rel.has_root_name() || path.find('\0') != std::string::npos) return {};
+        for (const auto& root : roots)
+        {
+            std::error_code ec;
+            const auto candidate = fs::weakly_canonical(root / rel, ec);
+            if (ec) continue;
+            const auto inside = candidate.lexically_relative(root);
+            if (inside.empty() || *inside.begin() == "..") continue;
+            paths.insert(candidate.string());
+            if (!fs::is_regular_file(candidate, ec)) continue;
+            if (auto* file = std::fopen(candidate.string().c_str(), "rb"))
+                return reinterpret_cast<Rml::FileHandle>(file);
+        }
+        return {};
+    }
+    void Close(Rml::FileHandle file) override { std::fclose(reinterpret_cast<FILE*>(file)); }
+    size_t Read(void* dst, size_t count, Rml::FileHandle file) override
+    { return std::fread(dst, 1, count, reinterpret_cast<FILE*>(file)); }
+    bool Seek(Rml::FileHandle file, long pos, int origin) override
+    { return std::fseek(reinterpret_cast<FILE*>(file), pos, origin) == 0; }
+    size_t Tell(Rml::FileHandle file) override { return size_t(std::ftell(reinterpret_cast<FILE*>(file))); }
+private:
+    const fs::path roots[2]{fs::current_path(), fs::weakly_canonical(VACUUS_DEVUI)};
+};
+
+class Images final : public RenderInterface_GL3
+{
+    Rml::TextureHandle LoadTexture(Rml::Vector2i& size, const Rml::String& path) override
+    {
+        Rml::String bytes;
+        if (!Rml::GetFileInterface()->LoadFile(path, bytes) || bytes.size() > INT_MAX) return {};
+        using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_FreeSurface)>;
+        Surface source(IMG_Load_RW(SDL_RWFromConstMem(bytes.data(), int(bytes.size())), 1), SDL_FreeSurface);
+        if (!source) return {};
+        Surface rgba(SDL_ConvertSurfaceFormat(source.get(), SDL_PIXELFORMAT_RGBA32, 0), SDL_FreeSurface);
+        if (!rgba) return {};
+        size = {rgba->w, rgba->h};
+        auto* pixel = static_cast<Rml::byte*>(rgba->pixels);
+        size_t count = size_t(rgba->w) * rgba->h * 4;
+        for (size_t i = 0; i < count; i += 4)
+            for (int c = 0; c < 3; ++c) pixel[i+c] = Rml::byte((pixel[i+c] * pixel[i+3] + 127) / 255);
+        return GenerateTexture({pixel, count}, size);
+    }
+};
+
+static void Walk(Rml::Element& node, json_object* elements, int parent)
+{
+    auto* entry = json_object_new_object();
+    int index = int(json_object_array_length(elements));
+    json_object_array_add(elements, entry);
+    Number(entry, "parent", parent);
+    Field(entry, "tag", node.GetTagName());
+    if (!node.GetId().empty()) Field(entry, "id", node.GetId());
+    if (node.HasAttribute("class")) Field(entry, "class", node.GetClassNames());
+    if (auto* text = rmlui_dynamic_cast<Rml::ElementText*>(&node)) Field(entry, "text", text->GetText());
+    for (auto key : {"aria-label", "aria-labelledby", "aria-hidden", "role", "alt", "title", "type", "for", "placeholder", "aria-pressed", "aria-checked", "aria-valuenow", "aria-readonly"})
+        if (node.HasAttribute(key)) Field(entry, key, node.GetAttribute<Rml::String>(key, ""));
+    if (node.GetTagName() == "input" && (node.GetAttribute<Rml::String>("type", "") == "submit"
+        || node.GetAttribute<Rml::String>("type", "") == "button"))
+        Field(entry, "value", node.GetAttribute<Rml::String>("value", ""));
+    Rml::Rectanglef box{};
+    const bool projected = Rml::ElementUtilities::GetBoundingBox(box, &node, Rml::BoxArea::Border);
+    auto pos = box.Position();
+    auto size = box.Size();
+    Number(entry,"x",pos.x);
+    Number(entry,"y",pos.y);
+    Number(entry,"width",size.x);
+    Number(entry,"height",size.y);
+    json_object_object_add(entry, "visible", json_object_new_boolean(projected && node.IsVisible(true)));
+    json_object_object_add(entry, "focusable", json_object_new_boolean(node.GetComputedValues().tab_index() == Rml::Style::TabIndex::Auto));
+    if (node.HasAttribute("disabled")) json_object_object_add(entry, "disabled", json_object_new_boolean(true));
+    if (node.IsPseudoClassSet("focus")) json_object_object_add(entry, "focused", json_object_new_boolean(true));
+    for (int i = 0; i < node.GetNumChildren(); ++i) Walk(*node.GetChild(i), elements, index);
+}
+
+static void Save(const char* path, int width, int height)
+{
+    std::vector<unsigned char> data(size_t(width) * height * 4);
+    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, data.data());
+    if (glGetError() != GL_NO_ERROR) throw std::runtime_error("OpenGL readback failed");
+    for (size_t i = 0; i < data.size(); i += 4)
+    {
+        unsigned alpha = data[i+3];
+        if (alpha && alpha != 255)
+            for (int c = 0; c < 3; ++c)
+                data[i+c] = static_cast<unsigned char>(std::min(255u, (data[i+c] * 255 + alpha/2) / alpha));
+    }
+    png_image png{};
+    png.version = PNG_IMAGE_VERSION;
+    png.width = width;
+    png.height = height;
+    png.format = PNG_FORMAT_RGBA;
+    png.flags = PNG_IMAGE_FLAG_FAST;
+    if (!png_image_write_to_file(&png, path, 0, data.data(), -4 * width, nullptr))
+        throw std::runtime_error(png.message);
+}
+
+static void Render(json_object* report, System& system, Files& files, char** args, bool video)
+{
+    const int width = std::stoi(args[2]), height = std::stoi(args[3]), frame = std::stoi(args[4]);
+    const float dpi = std::stof(args[5]);
+    if (width < 1 || height < 1 || width > 8192 || height > 8192 || int64_t(width)*height > 16777216 ||
+        frame < 0 || frame > 3600 || !(dpi > 0 && dpi <= 8)) throw std::runtime_error("Invalid capture settings");
+    SDL_SetMainReady();
+#ifdef __linux__
+    SDL_setenv("SDL_VIDEODRIVER", "offscreen", 0);
+#endif
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw std::runtime_error(SDL_GetError());
+    struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 0);
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("preview", 0, 0, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN), SDL_DestroyWindow);
+    if (!window) throw std::runtime_error(SDL_GetError());
+    std::unique_ptr<void, decltype(&SDL_GL_DeleteContext)> gl(SDL_GL_CreateContext(window.get()), SDL_GL_DeleteContext);
+    if (!gl) throw std::runtime_error(SDL_GetError());
+    Rml::String message;
+    if (!RmlGL3::Initialize(&message)) throw std::runtime_error(message);
+    struct Unload { ~Unload() { RmlGL3::Shutdown(); } } unload;
+    Images renderer;
+    if (!renderer) throw std::runtime_error("Could not initialise GL3 renderer");
+    renderer.SetViewport(width, height);
+
+    Json models(*args[6] ? json_object_from_file(args[6]) : json_object_new_object(), json_object_put);
+    if (!models) throw std::runtime_error("Invalid JSON model file");
+    Rml::SetSystemInterface(&system);
+    Rml::SetFileInterface(&files);
+    Rml::SetRenderInterface(&renderer);
+    if (!Rml::Initialise()) throw std::runtime_error("RmlUi initialisation failed");
+    struct Shutdown { ~Shutdown() { Rml::Shutdown(); } } shutdown;
+    FVaCuusScriptDocumentInstancer::RegisterWithFactory();
+    if (!Rml::LoadFontFace("fonts/LatoLatin-Regular.ttf", true)) throw std::runtime_error("Missing LatoLatin (check Git LFS)");
+    if (*args[7] && !Rml::LoadFontFace(args[7], true)) throw std::runtime_error("Could not load additional font");
+    auto* context = Rml::CreateContext("preview", {width, height});
+    if (!context) throw std::runtime_error("Could not create context");
+    context->SetDensityIndependentPixelRatio(dpi);
+    PreviewModels::Bind(*context, models.get());
+    auto* document = context->LoadDocument(args[1]);
+    if (!document || !FVaCuusScriptDocumentInstancer::Get().IsOurs(document)) throw std::runtime_error("Could not load document");
+    document->Show();
+    PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height);
+    std::vector<unsigned char> pixels(video ? size_t(width) * height * 4 : 0);
+    for (int tick = 0; tick <= frame; ++tick)
+    {
+        system.time = tick / 60.0;
+        scripts.Tick(system.time * 1000);
+        context->Update();
+        if (tick == 0 && *args[10])
+        {
+            auto* target = document->GetElementById(args[10]);
+            if (!target || !target->IsVisible(true) || target->HasAttribute("disabled"))
+                throw std::runtime_error("Cannot activate requested element");
+            target->Click();
+            scripts.Flush();
+            context->Update();
+        }
+        if (tick != frame && (!video || tick % 2)) continue;
+        if (tick == frame && *args[9])
+        {
+            auto* focus = document->GetElementById(args[9]);
+            if (!focus || !focus->Focus(true)) throw std::runtime_error("Cannot focus requested element");
+            scripts.Flush();
+            context->Update();
+        }
+        const auto start = std::chrono::steady_clock::now();
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT);
+        renderer.BeginFrame();
+        context->Render();
+        renderer.EndFrame();
+        if (video && tick % 2 == 0)
+        {
+            glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            if (glGetError() != GL_NO_ERROR || !std::cout.write(reinterpret_cast<char*>(pixels.data()), pixels.size()))
+                throw std::runtime_error("Failed to stream preview frame");
+            scripts.ExcludeRenderTime(std::chrono::steady_clock::now() - start);
+        }
+    }
+    auto* elements = json_object_new_array();
+    json_object_object_add(report, "elements", elements);
+    Walk(*document, elements, -1);
+    Save(args[8], width, height);
+}
+
+int main(int argc, char** argv)
+{
+    if (argc != 11 && argc != 12) return 2;
+    const bool video = argc == 12;
+#ifdef _WIN32
+    if (video) _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    System system;
+    Files files;
+    Json output(json_object_new_object(), json_object_put);
+    try { Render(output.get(), system, files, argv, video); }
+    catch (const std::exception& e) { system.LogMessage(Rml::Log::LT_ERROR, e.what()); }
+    auto* dependencies = json_object_new_array();
+    for (const auto& path : files.paths) json_object_array_add(dependencies, json_object_new_string(path.c_str()));
+    json_object_object_add(output.get(), "dependencies", dependencies);
+    json_object_object_add(output.get(), "diagnostics", json_object_get(system.diagnostics.get()));
+    Number(output.get(), "errors", system.errors);
+    Number(output.get(), "warnings", system.warnings);
+    if (video)
+    {
+        if (json_object_to_file(argv[11], output.get()) != 0) return 1;
+    }
+    else std::cout << json_object_to_json_string_ext(output.get(), JSON_C_TO_STRING_PLAIN) << std::endl;
+    return system.errors ? 1 : 0;
+}

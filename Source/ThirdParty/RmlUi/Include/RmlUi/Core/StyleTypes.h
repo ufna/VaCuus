@@ -8,14 +8,20 @@ namespace Style {
 	struct LengthPercentageAuto {
 		enum Type : uint8_t { Auto, Length, Percentage } type = Length;
 		float value = 0;
+		float offset = 0;
+		bool clamp_to_zero = false;
 		LengthPercentageAuto() {}
-		LengthPercentageAuto(Type type, float value = 0) : type(type), value(value) {}
+		LengthPercentageAuto(Type type, float value = 0, float offset = 0, bool clamp = false) :
+			type(type), value(value), offset(offset), clamp_to_zero(clamp) {}
 	};
 	struct LengthPercentage {
 		enum Type : uint8_t { Length, Percentage } type = Length;
 		float value = 0;
+		float offset = 0;
+		bool clamp_to_zero = false;
 		LengthPercentage() {}
-		LengthPercentage(Type type, float value = 0) : type(type), value(value) {}
+		LengthPercentage(Type type, float value = 0, float offset = 0, bool clamp = false) :
+			type(type), value(value), offset(offset), clamp_to_zero(clamp) {}
 	};
 
 	struct NumberAuto {
@@ -42,7 +48,9 @@ namespace Style {
 		TableRowGroup,
 		TableColumn,
 		TableColumnGroup,
-		TableCell
+		TableCell,
+		Grid,
+		InlineGrid
 	};
 	enum class Position : uint8_t { Static, Relative, Absolute, Fixed };
 
@@ -104,6 +112,7 @@ namespace Style {
 
 	enum class FontStyle : uint8_t { Normal, Italic };
 	enum class FontWeight : uint16_t { Auto = 0, Normal = 400, Bold = 700 }; // Any definite value in the range [1,1000] is valid.
+	enum class FontRendering : uint8_t { Auto, Shaped, Msdf };
 	enum class FontKerning : uint8_t { Auto, Normal, None };
 
 	enum class TextAlign : uint8_t { Left, Right, Center, Justify };

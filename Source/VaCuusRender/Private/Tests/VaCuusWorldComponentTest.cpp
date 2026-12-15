@@ -189,6 +189,14 @@ bool FVaCuusWorldComponentLifecycleTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	TestTrue(TEXT("The view handle is valid"), View->IsViewValid());
+	TestFalse(TEXT("Material path is the default"), Component->bAfterTonemap);
+	const auto OriginalSink = Component->GetWorldSink();
+	Component->SetAfterTonemap(true);
+	TestTrue(TEXT("Late composition can be enabled on an existing view"), Component->bAfterTonemap);
+	TestTrue(TEXT("Changing the stage keeps the view and sink"), View == Component->GetView() &&
+		OriginalSink == Component->GetWorldSink());
+	Component->SetAfterTonemap(false);
+	TestFalse(TEXT("The material route can be restored"), Component->bAfterTonemap);
 	if (!TestTrue(TEXT("UI frames ran"), RunFrames(*UIThread, 2)))
 	{
 		return false;

@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 
 #include "VaCuusCommandBuffer.h"
-#include "VaCuusUnsupportedTally.h" // FVaCuusUnsupportedTally, returned by GetUnsupportedTally()
 
 #include "Containers/MpscQueue.h"
 #include "Tasks/Task.h"
@@ -146,6 +145,8 @@ public:
 	virtual void RenderGeometry(Rml::CompiledGeometryHandle Handle, Rml::Vector2f Translation, Rml::TextureHandle Texture) override;
 	virtual void ReleaseGeometry(Rml::CompiledGeometryHandle Handle) override;
 	virtual Rml::TextureHandle LoadTexture(Rml::Vector2i& OutDimensions, const Rml::String& Source) override;
+	virtual bool SupportsMsdf() const override { return true; }
+	virtual Rml::TextureHandle GenerateMsdfTexture(Rml::Span<const Rml::byte> SourceData, Rml::Vector2i Dimensions) override;
 	virtual Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> SourceData, Rml::Vector2i Dimensions) override;
 	virtual void ReleaseTexture(Rml::TextureHandle Handle) override;
 	virtual void EnableScissorRegion(bool bEnable) override;
@@ -164,10 +165,6 @@ public:
 	virtual void EnableClipMask(bool bEnable) override;
 	virtual void RenderToClipMask(Rml::ClipMaskOperation Operation, Rml::CompiledGeometryHandle Geometry, Rml::Vector2f Translation) override;
 
-	// The two LAYER-CAPTURE virtuals (beads VaCuus-u0q, VaCuus-iuv). Both are refusals, not
-	// recordings, and both are overridden rather than inherited ON PURPOSE — inheriting them is
-	// what made `box-shadow` and `mask-image` fail silently for six milestones. See the cpp for
-	// what each one costs the author and why v1 cannot honour them.
 	virtual Rml::TextureHandle SaveLayerAsTexture() override;
 	virtual Rml::CompiledFilterHandle SaveLayerAsMaskImage() override;
 
@@ -205,6 +202,9 @@ public:
 	 * arrivals simply ride along with the next published frame.
 	 */
 	void DrainCompletedDecodes();
+
+	/** UI thread, between frames. Engine-driven draws and resource work require a real record. */
+	bool CanSleep() const;
 
 	/**
 	 * Closes the frame and hands out the pending buffer with a strictly
@@ -276,20 +276,6 @@ public:
 	uint64 GetNumDecodeArrivals() const { return NumDecodeArrivals.load(std::memory_order_acquire); }
 
 	/**
-	 * Refusals and warnings for the two unsupported layer-capture virtuals; see
-	 * FVaCuusUnsupportedTally for why both numbers exist and what each one proves.
-	 */
-	FVaCuusUnsupportedTally GetUnsupportedTally() const
-	{
-		FVaCuusUnsupportedTally Tally;
-		Tally.SaveLayerAsTextureCalls = NumSaveLayerAsTextureCalls.load(std::memory_order_acquire);
-		Tally.SaveLayerAsTextureWarnings = NumSaveLayerAsTextureWarnings.load(std::memory_order_acquire);
-		Tally.SaveLayerAsMaskImageCalls = NumSaveLayerAsMaskImageCalls.load(std::memory_order_acquire);
-		Tally.SaveLayerAsMaskImageWarnings = NumSaveLayerAsMaskImageWarnings.load(std::memory_order_acquire);
-		return Tally;
-	}
-
-	/**
 	 * Resolves the ImageWrapper module ONCE from the game thread and caches it for
 	 * LoadTexture. Call from module startup. NOT for the decode workers, which is a
 	 * lifetime rule rather than a convention -- see FVaCuusTextureDecodeSink (b).
@@ -325,12 +311,6 @@ private:
 	/** Ensures the caller is the frame-owning thread while a frame is open. */
 	void CheckOwnerThread() const;
 
-	/**
-	 * Removes every draw recorded since the top layer was pushed, keeping state and clip-mask
-	 * commands. The two capture refusals call it; OpenLayerCommandStarts says why.
-	 */
-	void DiscardDrawsInTopLayer();
-
 	/** Cached ImageWrapper module, or nullptr if it could not be resolved; see CacheImageWrapperModule. */
 	static IImageWrapperModule* GetImageWrapperModule();
 
@@ -350,21 +330,13 @@ private:
 	 */
 	uint64 NextLayerHandle = 1;
 
-	/**
-	 * PER FRAME, like NextLayerHandle: for each layer pushed and not yet popped, the index in
-	 * the pending buffer's Commands where that layer's content starts.
-	 *
-	 * The replayer skips layers, so a draw "into" one lands in the base render target
-	 * (VaCuusReplayRenderer.cpp:1414-1433). For the filter stack that is the element's own
-	 * content, drawn unfiltered. A layer RmlUi pushes only to CAPTURE it is different: its
-	 * draws are the capture's input, never meant for the screen — the box-shadow texture
-	 * (GeometryBoxShadow.cpp:157-233, captured at :241) and the mask artwork
-	 * (ElementEffects.cpp:323-331). When SaveLayerAsTexture/SaveLayerAsMaskImage refuse, those
-	 * draws have to go too, or they are painted as they stand. The shadow's would land at the
-	 * view's top-left corner, because its callback resets the transform and draws at texture
-	 * coordinates (GeometryBoxShadow.cpp:137-138).
-	 */
-	TArray<int32, TInlineAllocator<4>> OpenLayerCommandStarts;
+	struct FOpenLayer
+	{
+		int32 PushIndex;
+		FVaCuusFilterHandle Mask = 0;
+	};
+	TArray<FOpenLayer, TInlineAllocator<4>> OpenLayers;
+	FIntRect CurrentScissor = FIntRect(0, 0, 0, 0);
 
 	uint64 Generation = 0;
 	bool bInFrame = false;
@@ -396,17 +368,6 @@ private:
 	 * exists because they do it silently and we do not.
 	 */
 	bool bLoggedStopOverflow = false;
-
-	/**
-	 * The refusal tally for SaveLayerAsTexture/SaveLayerAsMaskImage, and the LATCH itself: each
-	 * warning fires only while its Warnings counter is still 0. Per recorder, therefore per view
-	 * — the same discipline as RefusedFilterTypes above, and for the same reason. A document with
-	 * 200 shadowed elements logs one line. See FVaCuusUnsupportedTally for why both halves exist.
-	 */
-	std::atomic<uint32> NumSaveLayerAsTextureCalls{0};
-	std::atomic<uint32> NumSaveLayerAsTextureWarnings{0};
-	std::atomic<uint32> NumSaveLayerAsMaskImageCalls{0};
-	std::atomic<uint32> NumSaveLayerAsMaskImageWarnings{0};
 
 	/**
 	 * THE RECORDER'S LIVE MATERIAL TABLE (M5 Task 5b) — handles of compiled
@@ -530,13 +491,7 @@ private:
 	 * of every frame anyway (RenderGeometry), so restricting the cost to what is on screen
 	 * is one set insert per external draw.
 	 *
-	 * THIS USED TO SAY the material tier could afford a looser, compile-scoped rule
-	 * "because a decorator that is not drawn is usually not compiled either". That premise
-	 * stopped holding when the refused mask-image capture began DISCARDING its draws
-	 * (DiscardDrawsInTopLayer): a `mask-image: shader(<key>)` is compiled at
-	 * GenerateElementData (DecoratorShader.cpp:27-35) and then never drawn, which is the
-	 * exact case the premise excluded. So the two tiers now share one rule -- see
-	 * MaterialShadersDrawnThisFrame below (bead VaCuus-kxa).
+	 * A material or dynamic texture used as a mask is also a visible draw.
 	 */
 	TSet<FVaCuusTextureHandle> ExternalTexturesDrawnThisFrame;
 
@@ -546,8 +501,7 @@ private:
 	 * The material tier's half of the rule above, and the reason bMaterialLive reads this
 	 * rather than LiveMaterialShaders itself. Compiled-and-not-released is the wrong
 	 * question: a material decorator that is compiled but never drawn -- scrolled out of
-	 * view, in a hidden panel, or drawn into a layer whose capture was refused and whose
-	 * draws were taken back -- costs a forced replay every engine frame for pixels nothing
+	 * view, or in a hidden panel -- costs a forced replay every engine frame for pixels nothing
 	 * composites. LiveMaterialShaders still exists, and is still what says WHICH shaders
 	 * are materials; this says which of them reached the screen.
 	 */

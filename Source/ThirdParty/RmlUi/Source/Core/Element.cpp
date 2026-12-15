@@ -287,6 +287,16 @@ const StyleSheet* Element::GetStyleSheet() const
 	return nullptr;
 }
 
+uint64_t Element::GetAccessibleId() const
+{
+	// An id in markup can reappear after reload, as can an allocator address.
+	// Only the UI thread touches elements. Keep the sequence across document loads.
+	static uint64_t next_id = 1;
+	if (!meta->accessible_id)
+		meta->accessible_id = next_id++;
+	return meta->accessible_id;
+}
+
 String Element::GetAddress(bool include_pseudo_classes, bool include_parents) const
 {
 	// Add the tag name onto the address.
@@ -1961,7 +1971,8 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 
 	const bool font_changed = (changed_properties.Contains(PropertyId::FontFamily) || changed_properties.Contains(PropertyId::FontStyle) ||
 		changed_properties.Contains(PropertyId::FontWeight) || changed_properties.Contains(PropertyId::FontSize) ||
-		changed_properties.Contains(PropertyId::FontKerning) || changed_properties.Contains(PropertyId::LetterSpacing));
+		changed_properties.Contains(PropertyId::FontKerning) || changed_properties.Contains(PropertyId::FontRendering) ||
+		changed_properties.Contains(PropertyId::LetterSpacing));
 
 	// Dirty the effects data when their visual looks may have changed.
 	if (border_radius_changed ||                            //
@@ -2428,7 +2439,8 @@ void Element::BuildLocalStackingContext()
 
 void Element::AddChildrenToStackingContext(Vector<StackingContextChild>& stacking_children)
 {
-	bool is_flex_container = (GetDisplay() == Style::Display::Flex);
+	const bool is_flex_container = (GetDisplay() == Style::Display::Flex || GetDisplay() == Style::Display::Grid ||
+		GetDisplay() == Style::Display::InlineGrid);
 	const int num_children = (int)children.size();
 	for (int i = 0; i < num_children; ++i)
 	{
@@ -2491,6 +2503,7 @@ void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_childr
 		case Display::Block:
 		case Display::FlowRoot:
 		case Display::Table:
+		case Display::Grid:
 		case Display::Flex:
 			order = RenderOrder::Block;
 			render_as_atomic_unit = (display == Display::Table || is_flex_item);
@@ -2498,6 +2511,7 @@ void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_childr
 
 		case Display::Inline:
 		case Display::InlineBlock:
+		case Display::InlineGrid:
 		case Display::InlineFlex:
 		case Display::InlineTable:
 			order = RenderOrder::Inline;

@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <title>Station / World panel</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+body { background-color:#00000000; }
+#shade { decorator:linear-gradient(0deg,#020a1bc5,#03152100 26%); }
+#live { left:74px; bottom:149px; color:#6ffaff; }
+#site { left:68px; bottom:52px; font-size:76px; }
+    </style>
+    <script src="stage.js"></script>
+</head>
+<body>
+<div id="stage">
+<div id="shade" class="fill"/>
+    <div id="live" class="label">TERMINAL    /    07</div>
+    <div id="site">KEPLER STATION</div>
+</div>
+</body>
+</rml>

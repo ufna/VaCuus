@@ -642,9 +642,8 @@ bool FVaCuusClipMaskTwoMasksTest::RunTest(const FString& Parameters_)
 }
 
 /**
- * SetInverse: the area OUTSIDE the geometry passes (RenderInterface.h:12). Box-shadow's operation
- * — box-shadow needs two more things this bead does not build, but the clip-mask half of it is
- * this, and an unimplemented SetInverse would silently invert every shadow's clip.
+ * SetInverse: the area OUTSIDE the geometry passes (RenderInterface.h:12). An unimplemented
+ * SetInverse would silently invert every outer shadow's clip.
  */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusClipMaskInverseTest, "VaCuus.Render.ClipMask.SetInverse",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

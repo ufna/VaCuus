@@ -1,25 +1,41 @@
-// Render the site's social card from the shared thumbnail layout. The Fab
-// listing has its own release cadence; the site's test count comes from Home.vue.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+// Render the local Northbound template without a running site or a network connection.
+import { fileURLToPath } from 'node:url'
 
-const home = readFileSync(new URL('../site/.vitepress/theme/Home.vue', import.meta.url), 'utf8');
-const count = home.match(/(\d+)-test automation suite/)[1];
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const browser = await chromium.launch({
-	headless: true,
-	...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}),
-});
+  headless: true,
+  ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {})
+})
+const template = new URL('../docs/marketing/src/social-preview.html', import.meta.url)
+const root = new URL('../', import.meta.url)
+const output = process.argv[2]
+const cards = output === '--all' ? [
+  ['site/public/og.jpg', 1200, 630],
+  ['site/public/northbound/share.jpg', 1200, 630, '?showcase'],
+  ['docs/marketing/social-preview.png', 1280, 640]
+] : [[output || 'site-card.png', 1200, 630]]
+
 try {
-	const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-	const origin = process.env.CARD_ORIGIN || 'http://127.0.0.1:8765';
-	await page.goto(`${origin}/docs/fab/src/thumbnail.html`, { waitUntil: 'networkidle' });
-	await page.evaluate(() => document.fonts.ready);
-	const badge = page.locator('.badge b').filter({ hasText: /^\d+$/ });
-	if (await badge.count() !== 1) throw new Error('Expected exactly one test-count badge');
-	await badge.evaluate((element, value) => { element.textContent = value; }, count);
-	await page.screenshot({ path: process.argv[2] || fileURLToPath(new URL('../site-card.png', import.meta.url)) });
-	console.log(`Rendered site card with ${count} tests`);
+  const page = await browser.newPage({ deviceScaleFactor: 1, offline: true })
+  for (const [file, width, height, variant = ''] of cards) {
+    await page.setViewportSize({ width, height })
+    await page.goto(template.href + variant)
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].map(image => image.decode()))
+      if ([...document.fonts].some(font => font.status !== 'loaded')) throw new Error('Card font missing')
+      const slot = document.querySelector('.kit div')
+      if (slot) {
+        const image = new Image()
+        image.src = getComputedStyle(slot, '::after').backgroundImage.slice(5, -2)
+        await image.decode()
+      }
+    })
+    const path = output === '--all' ? fileURLToPath(new URL(file, root)) : file
+    const options = /\.jpe?g$/i.test(file) ? { quality: 90 } : {}
+    await page.screenshot({ path, ...options })
+    console.log(`Rendered ${file} (${width} × ${height})`)
+  }
 } finally {
-	await browser.close();
+  await browser.close()
 }

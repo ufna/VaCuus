@@ -244,6 +244,14 @@ public:
 	//~ Input. Signatures are SWidget's (SLeafWidget declares no input virtuals of its
 	//~ own); all of them are non-deprecated in 5.8.
 	virtual bool SupportsKeyboardFocus() const override { return bTakesKeyboardFocus; }
+
+#if WITH_ACCESSIBILITY
+	virtual FChildren* GetChildren() override { return &AccessibleChildren; }
+	virtual void OnArrangeChildren(const FGeometry& AllottedGeometry, FArrangedChildren& ArrangedChildren) const override;
+#if WITH_DEV_AUTOMATION_TESTS
+	void SyncAccessibilityForTesting(bool bRequested) { SyncAccessibility(bRequested); }
+#endif
+#endif
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
@@ -672,6 +680,17 @@ private:
 
 	/** Nulled by DetachView() so a late Tick is a no-op. */
 	TWeakObjectPtr<UVaCuusView> View;
+
+#if WITH_ACCESSIBILITY
+	void SyncAccessibility(bool bRequested);
+	void PaintAccessibleChildren(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull,
+		FSlateWindowElementList& DrawElements, int32 LayerId, const FWidgetStyle& Style, bool bEnabled) const;
+
+	TSlotlessChildren<SWidget> AccessibleChildren{this};
+	uint64 AccessibleGeneration = 0;
+	FIntPoint AccessibleViewSize = FIntPoint::ZeroValue;
+	bool bRequestedAccessibility = false;
+#endif
 
 	TSharedPtr<FVaCuusSlateElement> Element;
 

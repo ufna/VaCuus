@@ -5,7 +5,8 @@
   "type": "module",
   "main": "src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./game": "./src/game.tsx"
   },
   "dependencies": {
     "preact": "11.0.1"

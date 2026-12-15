@@ -1,6 +1,7 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 
 #include "VaCuusInteractiveSnapshot.h"
+#include "VaCuusAccessibility.h"
 
 #include "VaCuusTextInput.h"
 #include "VaCuusUIThread.h"
@@ -446,6 +447,26 @@ static FIntRect ToPixelRect(Rml::Vector2f Position, Rml::Vector2f Size)
 		FMath::CeilToInt(Position.x + Size.x), FMath::CeilToInt(Position.y + Size.y));
 }
 
+// A descendant and its ancestor clip must intersect in the same window coordinates.
+// GetAbsoluteOffset returns layout coordinates (Element.cpp:373-377). Only pay for
+// projecting the box corners (ElementUtilities.cpp:271-327) under a transform.
+static bool GetWindowPixelRect(Rml::Element& Element, Rml::BoxArea Area, FIntRect& OutRect)
+{
+	if (!Element.GetTransformState())
+	{
+		OutRect = ToPixelRect(Element.GetAbsoluteOffset(Area), Element.GetBox().GetSize(Area));
+		return true;
+	}
+
+	Rml::Rectanglef Bounds;
+	if (!Rml::ElementUtilities::GetBoundingBox(Bounds, &Element, Area))
+	{
+		return false;
+	}
+	OutRect = ToPixelRect(Bounds.Position(), Bounds.Size());
+	return true;
+}
+
 /**
  * Inline layout stores subsequent lines as additional boxes (InlineBox.cpp:117-126),
  * while GetBox() returns only the first (Element.cpp:466-484). Measure their union,
@@ -502,13 +523,14 @@ struct FSnapshotWalk
 	 * element. Unlike pointer-events -- which RmlUi does re-evaluate per element after
 	 * descending -- this one really is inherited-by-pruning.
 	 */
-	void Visit(Rml::Element* Element, const FIntRect& Clip, bool bFocusBlocked);
+	void Visit(Rml::Element* Element, const FIntRect& Clip, bool bFocusBlocked, bool bAccessibility);
 
 	FVaCuusInteractiveSnapshot& Out;
+	VaCuusAccessibility::FCollector Accessibility;
 	int32 NumElementsVisited = 0;
 };
 
-void FSnapshotWalk::Visit(Rml::Element* Element, const FIntRect& Clip, bool bFocusBlocked)
+void FSnapshotWalk::Visit(Rml::Element* Element, const FIntRect& Clip, bool bFocusBlocked, bool bAccessibility)
 {
 	++NumElementsVisited;
 
@@ -537,30 +559,10 @@ void FSnapshotWalk::Visit(Rml::Element* Element, const FIntRect& Clip, bool bFoc
 		return;
 	}
 
-	// GetAbsoluteOffset() is UNTRANSFORMED (Element.cpp:359-362): under a `transform`
-	// it reports where the element would have been, and RmlUi's own hit test
-	// compensates by inverse-projecting the query point instead. So a transformed
-	// element has to go the expensive way -- GetBoundingBox projects the four corners
-	// (ElementUtilities.cpp:240-327) -- and the transform state is the gate, because
-	// the cheap path is a cached field read and this is not.
 	FIntRect Rect;
-	if (Element->GetTransformState() != nullptr)
+	if (!GetWindowPixelRect(*Element, Rml::BoxArea::Border, Rect))
 	{
-		Rml::Rectanglef Bounds;
-		if (!Rml::ElementUtilities::GetBoundingBox(Bounds, Element, Rml::BoxArea::Border))
-		{
-			return;
-		}
-
-		Rect = ToPixelRect(Bounds.Position(), Bounds.Size());
-	}
-	else
-	{
-		// Both reads are O(1) after Context::Update(): absolute_offset is cached and
-		// clean (Element.cpp:365-389) and GetBox() is a plain `return main_box;`
-		// (Element.cpp:464). That is what makes a per-frame full-tree walk affordable.
-		Rect = ToPixelRect(
-			Element->GetAbsoluteOffset(Rml::BoxArea::Border), Element->GetBox().GetSize(Rml::BoxArea::Border));
+		return;
 	}
 
 	// BEFORE the clip, on purpose: a measured box is asked for its size, and a box half
@@ -578,6 +580,12 @@ void FSnapshotWalk::Visit(Rml::Element* Element, const FIntRect& Clip, bool bFoc
 		{
 			Out.MeasuredRects.Add(FVaCuusMeasuredRect{MeasureKey, MeasuredRect});
 		}
+	}
+
+	if (bAccessibility)
+	{
+		FIntRect Bounds;
+		bAccessibility = GetMeasuredRect(*Element, Rect, Bounds) && Accessibility.Collect(*Element, Bounds, Clip, Out);
 	}
 
 	Rect.Clip(Clip);
@@ -632,20 +640,19 @@ void FSnapshotWalk::Visit(Rml::Element* Element, const FIntRect& Clip, bool bFoc
 	}
 
 	// Does this element clip its descendants? Same test RmlUi uses to build a
-	// scissor region (ElementUtilities.cpp:141).
+	// scissor region (ElementUtilities.cpp:139-140).
 	const bool bClipsChildren = Computed.overflow_x() != Rml::Style::Overflow::Visible ||
 		Computed.overflow_y() != Rml::Style::Overflow::Visible;
 
 	FIntRect ChildClip = Clip;
 	if (bClipsChildren)
 	{
-		// RmlUi clips to the element's CLIP AREA, which defaults to the padding box
-		// (Element.cpp:83) and is what GetClippingRegion feeds the scissor
-		// (ElementUtilities.cpp:180-183) -- not the border box we reported above. Asking
-		// the element for its clip area rather than assuming Padding also honours the
-		// custom elements that call SetClipArea().
-		const Rml::BoxArea ClipArea = Element->GetClipArea();
-		ChildClip = ToPixelRect(Element->GetAbsoluteOffset(ClipArea), Element->GetBox().GetSize(ClipArea));
+		// Respect the clip area chosen by the element, including on transformed
+		// containers where RmlUi projects the mask (ElementUtilities.cpp:148-176).
+		if (!GetWindowPixelRect(*Element, Element->GetClipArea(), ChildClip))
+		{
+			return;
+		}
 		ChildClip.Clip(Clip);
 
 		// Every descendant rect is an intersection with this, so an empty clip means
@@ -666,19 +673,20 @@ void FSnapshotWalk::Visit(Rml::Element* Element, const FIntRect& Clip, bool bFoc
 	// form-control internals are stored LAST in the children array and GetChild()
 	// indexes the full array (Element.cpp:1139-1149), so the default `false` walks
 	// right past genuinely interactive children.
+	const int32 NumDomChildren = bAccessibility ? Element->GetNumChildren() : 0;
 	const int32 NumChildren = Element->GetNumChildren(/*include_non_dom_elements=*/true);
 	for (int32 Index = 0; Index < NumChildren; ++Index)
 	{
 		if (Rml::Element* Child = Element->GetChild(Index))
 		{
-			Visit(Child, ChildClip, bFocusBlocked);
+			Visit(Child, ChildClip, bFocusBlocked, bAccessibility && Index < NumDomChildren);
 		}
 	}
 }
 }	 // namespace VaCuusInteractiveSnapshot
 
 FVaCuusSnapshotBuildStats BuildVaCuusInteractiveSnapshot(
-	Rml::Context& Context, FIntPoint ViewSize, uint64 Generation, FVaCuusInteractiveSnapshot& OutSnapshot)
+	Rml::Context& Context, FIntPoint ViewSize, uint64 Generation, FVaCuusInteractiveSnapshot& OutSnapshot, bool bCollectAccessibility)
 {
 	using namespace VaCuusInteractiveSnapshot;
 
@@ -734,7 +742,10 @@ FVaCuusSnapshotBuildStats BuildVaCuusInteractiveSnapshot(
 			// (StyleSheetSpecification.cpp:376), so a document is focusable until an
 			// author says otherwise -- and RmlUi relies on that, since Show() focuses the
 			// document element itself.
-			Walk.Visit(Document, ViewRect, /*bFocusBlocked=*/false);
+			if (bCollectAccessibility && Document->IsVisible()) Walk.Accessibility.BeginDocument(*Document);
+			Walk.Visit(Document, ViewRect, /*bFocusBlocked=*/false, bCollectAccessibility);
+			if (bCollectAccessibility && Document->IsVisible() && Document->IsModal())
+				bCollectAccessibility = false;
 		}
 	}
 

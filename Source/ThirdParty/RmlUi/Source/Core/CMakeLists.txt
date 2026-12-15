@@ -142,6 +142,8 @@ add_library(rmlui_core
 	PropertyParserBoxShadow.h
 	PropertyParserColorStopList.cpp
 	PropertyParserColorStopList.h
+	PropertyParserCalc.cpp
+	PropertyParserCalc.h
 	PropertyParserColour.cpp
 	PropertyParserColour.h
 	PropertyParserDecorator.cpp

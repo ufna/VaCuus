@@ -9,6 +9,7 @@
 // FVaCuusWorldSink stays in Private/ and stays FORWARD-DECLARED here; see
 // GetWorldSink() for what that costs and why it is the right trade.
 class FVaCuusWorldSink;
+class FVaCuusWorldTonemap;
 class UBodySetup;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
@@ -123,6 +124,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus")
 	bool bGenerateMips = true;
 
+	/**
+	 * Composite after the scene's tonemap pass with opaque depth testing. Uses the
+	 * panel texture directly on supported desktop views. The material path remains
+	 * active for scene captures, stereo and views without post-processing.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus")
+	bool bAfterTonemap = false;
+
+	/** Change the rendering stage without replacing the document or input surface. */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus")
+	void SetAfterTonemap(bool bInAfterTonemap);
+
 	/** Re-sizes the view, render target, quad and collision. Degenerate sizes are refused with an Error. */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus")
 	void SetDrawSize(FIntPoint NewDrawSize);
@@ -195,6 +208,8 @@ public:
 	//~ End UMeshComponent
 
 private:
+	TSharedPtr<FVaCuusWorldTonemap> TonemapExtension;
+
 	/** Creates the sink + host + view (DrawSize up front) or refuses. Game worlds only. */
 	void CreateView();
 

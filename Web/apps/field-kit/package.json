@@ -1,0 +1,10 @@
+{
+    "name": "field-kit",
+    "private": true,
+    "vacuus": {
+        "entry": "src/kit.tsx",
+        "outDir": "FieldKit",
+        "bundleName": "kit.js"
+    },
+    "dependencies": { "@vacuus/preact": "*" }
+}

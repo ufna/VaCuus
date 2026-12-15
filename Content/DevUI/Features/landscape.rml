@@ -1,0 +1,9 @@
+<rml>
+<head>
+    <title>Orbital observatory</title>
+    <style>
+body, img { display:block; margin:0; width:100%; height:100%; }
+    </style>
+</head>
+<body><img src="station.png"/></body>
+</rml>

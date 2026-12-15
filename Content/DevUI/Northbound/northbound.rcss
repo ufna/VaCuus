@@ -1,0 +1,97 @@
+@font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+body { display:block; margin:0; width:100%; height:100%; font-family:North; font-weight:900; font-size:32px; color:#fffaf0; background-color:#06132b; }
+div, button, img, svg { display:block; position:absolute; box-sizing:border-box; white-space:nowrap; }
+div, svg, img { pointer-events:none; }
+button { pointer-events:auto; tab-index:auto; cursor:pointer; padding:0; border-width:0; }
+#stage { width:1600px; height:900px; transform-origin:0% 0%; overflow:hidden; }
+#world, #pilot, #snow, #shade, #stage, #belt, #panel, #ride, #mode { z-index:0; }
+#world, #snow, #ride, #peaks { width:1600px; height:900px; }
+#cable { left:0; top:376px; width:1000px; height:220px; }
+#cab { width:100px; height:123px; transform-origin:50% 6%; }
+#pilot { left:-116px; top:78px; width:864px; height:864px; }
+#pilot img { width:100%; height:100%; }
+#flare { width:140px; height:112px; top:-14px; left:430px; }
+.flake { width:4px; height:4px; border-radius:2px; background-color:#ffffffcb; }
+.streak { width:19px; height:3px; background-color:#d5faff91; }
+#shade { width:1600px; height:900px; decorator:linear-gradient(180deg,#06173742,#07172f00 20%,#07172f00 62%,#020b2199); }
+#brand { width:550px; height:117px; top:14px; left:20px; z-index:1; }
+#crest { width:94px; height:98px; top:1px; }
+#brand div { left:99px; top:-20px; font-size:86px; transform:skewX(-7deg); letter-spacing:-1px; font-effect:shadow(2px 4px #071939); }
+#swoosh { left:88px; top:63px; width:399px; height:40px; }
+#panel { left:840px; width:760px; height:900px; }
+#chart { width:760px; height:900px; }
+#pack { left:417px; top:27px; transform:skewX(-28deg); }
+.bar { width:11px; height:26px; }
+#weight { left:567px; top:10px; font-size:44px; }
+#trail { left:239px; top:83px; width:486px; height:220px; }
+#trail svg { width:100%; height:100%; }
+#ping { left:-7px; top:-7px; width:14px; height:14px; background-color:white; border-radius:7px; }
+#pulse { left:-5px; top:-5px; width:24px; height:24px; border-radius:12px; border:2px #ffe503; }
+.legend { top:322px; padding-left:86px; font-size:30px; letter-spacing:1px; }
+#detour { left:246px; }
+#shortcut { left:476px; }
+.line { top:17px; left:0; width:65px; height:4px; background-color:#d5e0f6; }
+.line div { top:-6px; width:16px; height:16px; border-radius:8px; border:3px #d5e0f6; background-color:#071832; }
+.line div:last-child { right:0; }
+#shortcut .line { decorator:repeating-linear-gradient(90deg,#ffdf09 0px,#ffdf09 6px,#071934 6px,#071934 11px); }
+#shortcut .line div { border-color:#ffdf09; }
+#detail { width:760px; height:260px; top:403px; }
+#name { left:197px; top:-10px; font-size:77px; letter-spacing:-1px; transform:skewX(-5deg); }
+#slashes { top:45px; left:667px; transform:skewX(-31deg); }
+#slashes div { width:13px; height:22px; background-color:#ff5106; }
+#slashes div:nth-child(2) { left:20px; }
+#slashes div:nth-child(3) { left:40px; }
+#meters { width:90px; height:138px; top:101px; left:271px; }
+.stat { font-size:55px; left:393px; }
+#range { top:97px; }
+#speed { top:173px; }
+.action { width:490px; height:132px; color:#050c1b; }
+.action svg { width:100%; height:100%; }
+.action-label { left:185px; top:5px; font-size:92px; transform:skewX(-6deg); transition:transform 0.13s cubic-out; }
+.action:hover .action-label, .action:focus-visible .action-label { color:#b12f09; transform:translateX(6px); }
+.action:active .action-label { transform:scale(.94); }
+#equip { top:681px; left:256px; }
+#belt { top:655px; width:1090px; height:245px; }
+.tile { width:214px; height:216px; }
+.socket, .selected { width:214px; height:216px; }
+.selected { display:none; }
+.tile img { width:202px; height:202px; top:9px; left:5px; transition:top 0.16s cubic-out; }
+.tile:hover img, .tile:focus-visible img { top:-3px; }
+.tile:hover .selected, .tile:focus-visible .selected { display:block; opacity:.5; }
+.picked { z-index:2; }
+.tile.picked .selected { display:block; opacity:1; }
+#keys { left:1115px; top:839px; font-size:26px; letter-spacing:1px; color:#a5c3e3; z-index:2; }
+#mode { top:829px; left:1325px; width:236px; height:53px; text-align:right; font-size:30px; color:white; font-effect:shadow(2px 3px #071630); z-index:3; }
+#mode:hover, #mode:focus-visible { color:#ffe009; }
+#altimeter { top:26px; right:40px; width:328px; height:139px; background-color:#041739e0; transform-origin:100% 0%; border-left:8px #ffdc13; }
+#elevation { top:-11px; left:28px; font-size:84px; }
+#route-name { top:87px; left:33px; letter-spacing:4px; color:#ffdd08; }
+#lock, #feedback { width:810px; height:138px; left:395px; top:362px; text-align:center; font-size:106px; background-color:#031333ef; color:#ffe110; border-bottom:9px #ff5400; }
+#feedback { width:530px; height:89px; left:535px; top:483px; font-size:62px; }
+#dashboard { width:1340px; height:168px; left:130px; top:656px; }
+#console { width:100%; height:100%; }
+#gate { left:100px; top:15px; font-size:47px; }
+#hint { right:559px; top:31px; font-size:28px; color:#b4d2ec; }
+#track { top:94px; left:105px; width:660px; height:27px; background-color:#485f80; transform:skewX(-18deg); }
+#zone { height:27px; background-color:#ffe100; }
+#needle { top:-11px; width:12px; height:49px; background-color:white; border:2px #0f172c; left:-6px; }
+#boost { right:47px; top:15px; }
+#result { left:0; top:200px; width:866px; height:500px; }
+#banner { width:100%; height:100%; }
+.medal { width:67px; height:67px; top:13px; }
+#eyebrow { left:57px; top:20px; color:#ffdd04; letter-spacing:5px; }
+#finish { left:45px; top:69px; font-size:117px; }
+#score { left:57px; top:238px; font-size:44px; color:#9ef9ee; }
+#return { left:48px; top:319px; }
+
+#sparks { z-index:2; }
+.spark { height:7px; width:21px; }
+.ink-0 { background-color:#ff5816; }
+.ink-1 { background-color:#ffe100; }
+.ink-2 { background-color:white; }
+
+#wipe { width:2100px; height:900px; left:-250px; z-index:4; }
+#wipe div { top:-10px; height:920px; transform:skewX(-19deg); }
+#wipe div:first-child { width:2100px; background-color:#ffdb00; border-left:60px #ff5000; }
+#wipe div:nth-child(2) { width:1900px; left:115px; background-color:#081e40; }
+#wipe svg { left:950px; top:346px; width:200px; height:208px; }

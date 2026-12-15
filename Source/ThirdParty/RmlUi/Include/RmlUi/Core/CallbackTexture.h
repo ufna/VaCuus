@@ -49,7 +49,7 @@ public:
 	/// @param[in] source Texture data in 8-bit RGBA (premultiplied) format.
 	/// @param[in] dimensions The width and height of the texture.
 	/// @return True on success.
-	bool GenerateTexture(Span<const byte> source, Vector2i dimensions) const;
+	bool GenerateTexture(Span<const byte> source, Vector2i dimensions, bool msdf = false) const;
 
 	/// Store the current layer as a texture, so that it can be rendered with geometry later.
 	/// @return True on success. False if the render interface does not implement layer capture, if a texture was already

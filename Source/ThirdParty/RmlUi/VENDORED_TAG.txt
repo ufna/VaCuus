@@ -1412,3 +1412,46 @@ Tests: VaCuus.Core.Input.ActiveChainLostRelease (VaCuusInputActiveChainTest.cpp)
 over #a, a second press over #a, #a removed and held alive, then a click on #b: #b clicks once and
 the click leaves the removed #a alone (its :active is not cleared through the chain); and a lost
 release over #b loses :active at the next press, not at that press's release.
+
+Patch #28 -- CSS Grid and calculated lengths (2026-12-15).
+
+GridFormattingContext lays out element children in explicit and implicit tracks. Definite placements
+reserve cells before auto-placement. Columns resolve before rows so text wraps at its actual width.
+PropertyParserCalc validates typed arithmetic and ComputeProperty resolves the environment units.
+ComputedValues keeps the percentage separate from the additive offset until layout supplies a base.
+Offsets share one optional allocation per element so ordinary styles need no extra allocation.
+
+Port together with the property registrations, display classification, dirty-unit handling, layout
+pools and relay sources. Scope and examples are in docs/buyer/layout.md.
+Tests: VaCuus.Core.Layout.GridCalc (VaCuusGridLayoutTest.cpp).
+
+Patch #29 -- HarfBuzz shaping, ICU bidi and MSDF font textures (2026-12-15).
+
+Port the inherited font-rendering property, TextShapingContext, TextShaping.h and ElementText
+together. Mixed-script lines choose shaping before token measurement. FontShaper.cpp builds
+visual runs, resolves fallback faces and stores glyph indices under keys above Unicode's range.
+FontFaceHandleDefault uses that path for measurement and every effect layer. FontFaceLayer keeps
+the distance atlas separate. RenderInterface and CallbackTexture flag the different RGB encoding.
+VaCuusRml supplies the optional engine dependencies and VaCuusDistanceGlyph.cpp, while VaCuusRender
+propagates the encoding to VaCuusUI.usf. See docs/buyer/typography.md for build fallbacks and scope.
+
+Tests: VaCuus.Font.Typography (VaCuusTypographyTest.cpp).
+
+Patch #30 -- identity for native accessibility actions (2026-12-15).
+
+Element::GetAccessibleId lazily assigns a lifetime id in ElementMeta on the UI thread.
+The counter survives reload, so a delayed action cannot target a replacement control at
+the same position with the same author-supplied id. No element address crosses threads.
+Port together with the snapshot collector and activation dispatch in VaCuusAccessibility.cpp.
+Tests: VaCuus.Input.Accessibility (VaCuusAccessibilityTest.cpp).
+
+Patch #31 -- isolate box-shadow resources per render manager (2026-12-15).
+
+BoxShadowCache is shared across contexts. Its entries hold geometry and callback textures
+created by a specific RenderManager. Using only resolved box geometry as the cache key
+lets a second view borrow objects that render through the first view's recorder. Include
+the manager in the key, equality comparison and hash. Port BoxShadowCache.cpp,
+GeometryBoxShadow.h and BoxShadowHash.h together.
+
+VaCuus.Render.LayerCapture.ShadowsAndMasks loads the same document in two live views.
+Each recorder must capture its own three shadows and can reuse them on later frames.

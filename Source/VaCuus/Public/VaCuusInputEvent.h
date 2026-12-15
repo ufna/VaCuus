@@ -145,6 +145,9 @@ enum class EVaCuusInputEventKind : uint8
 
 	/** Position + Modifiers. Updates an active physical mouse without undoing MouseLeave. */
 	MouseMoveIfActive,
+
+	/** Activate the accessible control at Position if its lifetime id still matches. */
+	AccessibleActivate,
 };
 
 /**
@@ -240,6 +243,7 @@ struct FVaCuusInputEvent
 	 * there is no id space to collide in.
 	 */
 	uint64 TouchId = 0;
+	uint64 AccessibleId = 0;
 
 	//~ IME mutation payload. Unused (and untouched) by every other kind.
 
@@ -273,6 +277,15 @@ struct FVaCuusInputEvent
 	 * SetCursorPosition(end) at dispatch.
 	 */
 	bool bCaretAtRangeBeginning = false;
+
+	static FVaCuusInputEvent AccessibleActivate(FIntPoint InPosition, uint64 InId)
+	{
+		FVaCuusInputEvent Event;
+		Event.Kind = EVaCuusInputEventKind::AccessibleActivate;
+		Event.Position = InPosition;
+		Event.AccessibleId = InId;
+		return Event;
+	}
 
 	static FVaCuusInputEvent MouseMove(FIntPoint InPosition, const FVaCuusModifierState& InModifiers)
 	{

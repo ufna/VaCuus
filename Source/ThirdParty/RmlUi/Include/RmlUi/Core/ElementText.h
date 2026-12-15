@@ -92,6 +92,7 @@ private:
 
 	int font_handle_version;
 
+	bool needs_shaping : 1;
 	bool geometry_dirty : 1;
 
 	bool dirty_layout_on_change : 1;

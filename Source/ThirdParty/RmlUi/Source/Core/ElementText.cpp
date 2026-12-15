@@ -14,6 +14,7 @@
 #include "ElementDefinition.h"
 #include "ElementStyle.h"
 #include "TransformState.h"
+#include "TextShaping.h"
 #include <limits>
 
 namespace Rml {
@@ -100,7 +101,7 @@ void LogMissingFontFace(Element* element)
 RMLUI_RTTI_Define(ElementText)
 
 ElementText::ElementText(const String& tag) :
-	Element(tag), colour(255, 255, 255), opacity(1), font_handle_version(0), geometry_dirty(true), dirty_layout_on_change(true),
+	Element(tag), colour(255, 255, 255), opacity(1), font_handle_version(0), needs_shaping(false), geometry_dirty(true), dirty_layout_on_change(true),
 	generated_decoration(Style::TextDecoration::None), decoration_property(Style::TextDecoration::None), font_effects_dirty(true),
 	font_effects_handle(0)
 {}
@@ -112,6 +113,9 @@ void ElementText::SetText(const String& _text)
 	if (text != _text)
 	{
 		text = _text;
+		// Choose once across the node. Otherwise an ASCII token in a mixed-script
+		// line can be measured by FreeType and drawn as a HarfBuzz ligature.
+		needs_shaping = NeedsShaping(text);
 
 		if (dirty_layout_on_change)
 			DirtyLayout();
@@ -242,7 +246,9 @@ bool ElementText::GenerateLine(String& line, int& line_length, float& line_width
 	const bool break_at_endline =
 		(white_space_property == WhiteSpace::Pre || white_space_property == WhiteSpace::Prewrap || white_space_property == WhiteSpace::Preline);
 
-	const TextShapingContext text_shaping_context{computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing()};
+	const TextShapingContext text_shaping_context{computed.language(), computed.direction(), computed.font_kerning(),
+		computed.letter_spacing(), needs_shaping && computed.font_rendering() == Style::FontRendering::Auto ?
+			Style::FontRendering::Shaped : computed.font_rendering()};
 	TextTransform text_transform_property = computed.text_transform();
 	WordBreak word_break = computed.word_break();
 
@@ -403,6 +409,7 @@ void ElementText::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::FontWeight) ||      //
 		changed_properties.Contains(PropertyId::FontStyle) ||       //
 		changed_properties.Contains(PropertyId::FontSize) ||        //
+		changed_properties.Contains(PropertyId::FontRendering) ||   //
 		changed_properties.Contains(PropertyId::FontKerning) ||     //
 		changed_properties.Contains(PropertyId::LetterSpacing) ||   //
 		changed_properties.Contains(PropertyId::RmlUi_Language) ||  //
@@ -497,7 +504,9 @@ void ElementText::GenerateGeometry(RenderManager& render_manager, const FontFace
 	const TextOverflowResolved text_overflow = ResolveTextOverflow(GetParentNode(), font_face_handle);
 
 	const auto& computed = GetComputedValues();
-	const TextShapingContext text_shaping_context{computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing()};
+	const TextShapingContext text_shaping_context{computed.language(), computed.direction(), computed.font_kerning(),
+		computed.letter_spacing(), needs_shaping && computed.font_rendering() == Style::FontRendering::Auto ?
+			Style::FontRendering::Shaped : computed.font_rendering()};
 
 	TexturedMeshList mesh_list;
 	mesh_list.reserve(geometry.size());

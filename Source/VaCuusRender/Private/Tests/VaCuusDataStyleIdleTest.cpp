@@ -4,6 +4,7 @@
 
 #include "VaCuus.h"
 #include "VaCuusEngine.h"
+#include "VaCuusInputEvent.h"
 #include "VaCuusRmlDocumentHost.h"
 #include "VaCuusSlateElement.h"
 #include "VaCuusSubsystem.h"
@@ -13,6 +14,7 @@
 #include "VaCuusDataStyleIdleTestTypes.h"
 
 #include "Engine/GameInstance.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/ScopeExit.h"
 #include "UObject/Package.h" // complete UPackage for NewObject(GetTransientPackage()) — UObjectGlobals.h only forward-declares it
@@ -317,6 +319,125 @@ bool FVaCuusDataStyleIdleTest::RunTest(const FString& Parameters)
 	Fixture.Subsystem->DestroyView(Fixture.View);
 	RunFrames(*UIThread, 1);
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusStaticSleepTest, "VaCuus.Render.IdleGate.StaticSleep",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusStaticSleepTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusDataStyleIdleTest;
+
+	if (!FPlatformProcess::SupportsMultithreading())
+	{
+		AddInfo(TEXT("Skipped on a platform without a worker thread"));
+		return true;
+	}
+
+	IConsoleVariable* Sleep = IConsoleManager::Get().FindConsoleVariable(TEXT("vacuus.StaticSleep"));
+	if (!TestNotNull(TEXT("Static sleep switch"), Sleep) ||
+		!TestFalse(TEXT("RmlUi is down before the test"), FVaCuusEngine::Get().IsInitialized()))
+	{
+		return false;
+	}
+	const int32 Original = Sleep->GetInt();
+	ON_SCOPE_EXIT { Sleep->Set(Original, ECVF_SetByCode); };
+	Sleep->Set(1, ECVF_SetByCode);
+
+	FVaCuusModule& Module = FVaCuusModule::Get();
+	FVaCuusUIThread* UIThread = Module.GetOrStartUIThread();
+	if (!TestNotNull(TEXT("UI thread"), UIThread))
+	{
+		return false;
+	}
+	ON_SCOPE_EXIT { Module.StopUIThread(); };
+
+	FFixture Fixture;
+	UVaCuusView* View = Fixture.View;
+	if (!TestNotNull(TEXT("View"), View))
+	{
+		return false;
+	}
+	ON_SCOPE_EXIT
+	{
+		Fixture.Subsystem->DestroyView(View);
+		RunFrames(*UIThread, 1);
+	};
+
+	const UScriptStruct* Type = FVaCuusDataStyleTestModel::StaticStruct();
+	if (!TestTrue(TEXT("Model bound"), View->BindModel(GModelName, Type)))
+	{
+		return false;
+	}
+	FVaCuusDataStyleTestModel Live;
+	Live.Bar.Width = TEXT("120px");
+	Live.Bar.BorderWidth = TEXT("4px");
+	View->UpdateModel(GModelName, Type, &Live);
+	if (!TestTrue(TEXT("Initial values applied"), Fixture.Frame(*UIThread, 2)))
+	{
+		return false;
+	}
+
+	View->LoadDocumentFromMemory(GDocument);
+	if (!TestTrue(TEXT("Load and settle"), Fixture.Frame(*UIThread, 12)) ||
+		!TestTrue(TEXT("A real document published"), View->GetFramesPublished() > 0) ||
+		!TestTrue(TEXT("The view entered sleep"), View->GetFramesSlept() > 0))
+	{
+		return false;
+	}
+
+	const uint64 IdleRecorded = View->GetFramesRecorded();
+	const uint64 IdlePublished = View->GetFramesPublished();
+	const uint64 IdleSlept = View->GetFramesSlept();
+	TestTrue(TEXT("Idle ticks ran"), RunFrames(*UIThread, 20));
+	TestEqual(TEXT("Every idle tick slept"), View->GetFramesSlept(), IdleSlept + 20);
+	TestEqual(TEXT("No new record"), View->GetFramesRecorded(), IdleRecorded);
+	TestEqual(TEXT("No new publish"), View->GetFramesPublished(), IdlePublished);
+
+	// No command accompanies this update. The model channel must wake its own view.
+	Live.Bar.Width = TEXT("160px");
+	View->UpdateModel(GModelName, Type, &Live);
+	TestTrue(TEXT("Model frame ran"), Fixture.Frame(*UIThread, 2));
+	TestTrue(TEXT("New model value wakes the document and changes pixels"), View->GetFramesPublished() > IdlePublished);
+	TestTrue(TEXT("Settle after the update"), RunFrames(*UIThread, 6));
+	TestTrue(TEXT("Sleep resumes after the update"), View->GetFramesSlept() > IdleSlept + 20);
+
+	const uint64 BeforeInput = View->GetFramesRecorded();
+	View->SendInput(FVaCuusInputEvent::MouseMove(FIntPoint(12, 12), {}));
+	TestTrue(TEXT("Input frame ran"), RunFrames(*UIThread, 1));
+	TestTrue(TEXT("Mouse input wakes even without pixel changes"), View->GetFramesRecorded() > BeforeInput);
+	TestTrue(TEXT("Settle after input"), RunFrames(*UIThread, 5));
+
+	const uint64 BeforeResize = View->GetFramesPublished();
+	View->Resize(FIntPoint(600, 300));
+	TestTrue(TEXT("Resize frame ran"), RunFrames(*UIThread, 5));
+	TestTrue(TEXT("Resize wakes and publishes"), View->GetFramesPublished() > BeforeResize);
+
+	const uint64 BeforeSwitch = View->GetFramesRecorded();
+	Sleep->Set(0, ECVF_SetByCode);
+	TestTrue(TEXT("Full cadence ticks ran"), RunFrames(*UIThread, 5));
+	TestEqual(TEXT("Disabling sleep restores recording immediately"), View->GetFramesRecorded(), BeforeSwitch + 5);
+	Sleep->Set(1, ECVF_SetByCode);
+
+	// A delayed animation has identical pixels for the duration of this test. Only RmlUi's
+	// next-update request distinguishes it from a static element.
+	View->LoadDocumentFromMemory(TEXT(R"(<rml><head><style>
+@keyframes fade { from { opacity: 1; } to { opacity: 0; } }
+body { display: block; width: 100%; height: 100%; }
+div { display: block; width: 24px; height: 24px; background-color: #884422; animation: 1s 60s linear-in-out fade; }
+</style></head><body><div/></body></rml>)"));
+	const uint64 BeforeAnimation = View->GetFramesSlept();
+	TestTrue(TEXT("Animation ticks ran"), RunFrames(*UIThread, 10));
+	TestEqual(TEXT("A pending animation keeps the document awake"), View->GetFramesSlept(), BeforeAnimation);
+
+	View->LoadDocumentFromMemory(GDocument);
+	TestTrue(TEXT("Replacement settled"), RunFrames(*UIThread, 10));
+	TestTrue(TEXT("Static replacement sleeps"), View->GetFramesSlept() > BeforeAnimation);
+	const uint64 BeforeClose = View->GetFramesPublished();
+	View->Close();
+	TestTrue(TEXT("Close frame ran"), RunFrames(*UIThread, 2));
+	TestTrue(TEXT("A sleeping document publishes its clearing frame"), View->GetFramesPublished() > BeforeClose);
 	return true;
 }
 

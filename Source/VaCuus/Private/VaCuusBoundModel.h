@@ -288,14 +288,14 @@ public:
 	bool IsBoundToContext() const { return bBoundToContext; }
 
 	/**
-	 * Applies the newest published update, if there is one, and echoes its generation back.
+	 * Returns true if an update was applied and its generation echoed back to the publisher.
 	 * UI thread only; a no-op before BindToContext() and when nothing was published.
 	 *
 	 * Called from FVaCuusUIThread::ApplyModelUpdates(), at the frame's DataApply phase --
 	 * after both drains and BEFORE Context::Update(), so the re-evaluation a dirtied variable
 	 * causes is paid inside Update where spec 9 budgets it.
 	 */
-	void ApplyPendingUpdate();
+	bool ApplyPendingUpdate();
 
 	/**
 	 * Dirties the reserved translation variable so every `{{ t.* }}` in this model re-evaluates

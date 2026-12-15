@@ -1,0 +1,13 @@
+@font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+body {
+    display:block; margin:0; width:100%; height:100%; font-family:North; font-weight:900;
+    font-size:42px; color:#f8fbff; background-color:#070b1a;
+}
+div, button, img, svg, lottie {
+    display:block; position:absolute; box-sizing:border-box; white-space:nowrap; pointer-events:none;
+}
+button { pointer-events:auto; tab-index:auto; cursor:pointer; padding:0; border-width:0; }
+#stage { width:1600px; height:900px; transform-origin:0% 0%; overflow:hidden; }
+.fill { width:1600px; height:900px; }
+.label { font-family:LatoLatin; font-weight:400; font-size:24px; letter-spacing:3px; }
+.center { width:100%; text-align:center; }

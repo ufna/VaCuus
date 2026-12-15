@@ -1,0 +1,44 @@
+<rml>
+<head>
+    <title>Relic vault / Focus and selection</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+#room { decorator:linear-gradient(120deg,#0e0828 15%,#341061 55%,#7b28b4 83%,#fc6f75); }
+#halo { left:612px; top:-80px; width:1020px; height:1020px; decorator:radial-gradient(circle,#fe83ffac,#ae3dff44 48%,#60208d00 70%); }
+#grid { decorator:repeating-linear-gradient(130deg,#d9bcff16 0px,#d9bcff16 2px,#ffffff00 2px,#ffffff00 80px); }
+#kicker { top:70px; left:98px; color:#dda9ff; }
+#title { left:90px; top:90px; font-size:122px; }
+button { left:98px; width:548px; height:114px; background-color:#201438df; border:2px #9768cd77; border-radius:14px; }
+button:hover { background-color:#421a74; }
+button:focus { background-color:#ffc747; border-color:#fff7c0; color:#200d42; }
+button:active { background-color:#fff4cc; }
+button img { left:10px; top:4px; }
+.name { left:130px; top:7px; font-size:44px; }
+.rarity { left:133px; top:68px; font-size:20px; }
+#hint { top:750px; left:99px; font-size:19px; color:#d5b8ef; }
+#orbit { left:855px; top:92px; width:532px; height:532px; border:3px #f6bcff85; border-radius:266px; transform:rotate(25deg); }
+#display { left:866px; top:103px; width:510px; height:510px; }
+#rank { width:620px; left:808px; top:650px; font-size:37px; letter-spacing:6px; color:#ffdd65; }
+#picked { width:740px; left:748px; top:684px; font-size:94px; }
+    </style>
+    <script src="stage.js"></script>
+    <script src="input.js"></script>
+</head>
+<body>
+<div id="stage">
+<div class="fill" id="room"/>
+    <div id="halo"/>
+    <div id="grid" class="fill"/>
+    <div id="kicker" class="label">ARCHIVE    /    03 ITEMS</div>
+    <div id="title">RELIC VAULT</div>
+    <button id="item0" style="top:278px;"><img id="small0" src="../Northbound/gear.png" rect="1024 0 512 512" style="width:104px; height:104px;"/><div class="name">FROST SHARD</div><div class="rarity label">LEGENDARY</div></button>
+    <button id="item1" style="top:416px;"><img id="small1" src="../Northbound/gear.png" rect="0 0 512 512" style="width:104px; height:104px;"/><div class="name">SOLAR COMPASS</div><div class="rarity label">RARE</div></button>
+    <button id="item2" style="top:554px;"><img id="small2" src="../Northbound/gear.png" rect="512 0 512 512" style="width:104px; height:104px;"/><div class="name">POWER CORE</div><div class="rarity label">EPIC</div></button>
+    <div id="hint" class="label">TAB    /    FOCUS       ENTER    /    SELECT</div>
+    <div id="orbit"/>
+    <div id="display"><img id="relic" src="../Northbound/gear.png" rect="1024 0 512 512" style="width:510px; height:510px;"/></div>
+    <div id="rank" class="center">LEGENDARY</div>
+    <div id="picked" class="center">FROST SHARD</div>
+</div>
+</body>
+</rml>

@@ -139,6 +139,9 @@ public:
 	 */
 	virtual void DrainAsyncArrivals() {}
 
+	/** The next frame must observe a command, input event or model update. UI thread only. */
+	virtual void RequestFrame() {}
+
 	/**
 	 * Drops cached file textures for this view: one by VFS source, or ALL when Source is
 	 * empty. Answers whether anything was actually released. UI thread (VaCuus-dqs.2).

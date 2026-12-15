@@ -40,6 +40,7 @@ first — a patch silently lost re-introduces a defect that is invisible on scre
 
 | Asset | Licence | Full text in the package |
 | --- | --- | --- |
+| **[Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed)** (Northbound, Black Italic) | SIL Open Font License 1.1 © 2017 The Barlow Project Authors | `Content/DevUI/Northbound/OFL.txt` |
 | **Lato** (`LatoLatin-Regular.ttf`) — the fallback font the plugin loads when a document names no face | SIL Open Font License 1.1 © 2011–2015 tyPoland Lukasz Dziedzic, Reserved Font Name "Lato" | `Content/DevUI/fonts/OFL.txt` |
 
 The rest of the demo content under `Content/` is VaCuus's own.
@@ -59,3 +60,9 @@ yours to account for, not ours.
 Unreal Engine's own third-party tree via `AddEngineThirdPartyPrivateStaticDependencies`
 (`Source/VaCuusRml/VaCuusRml.Build.cs`). No copy of them is in this package, and their
 notices are Epic's, already present in your engine installation.
+
+The same engine dependencies provide **HarfBuzz** and **ICU** for text shaping and
+bidirectional layout. Where the engine SDK provides **msdfgen**, VaCuusRml compiles
+its single-file generator from the engine's `Source/ThirdParty/msdfgen` directory.
+The plugin source tree contains no separate copy of those libraries. See the
+third-party notices included with the corresponding engine version.

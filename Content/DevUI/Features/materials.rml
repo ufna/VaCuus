@@ -1,0 +1,59 @@
+<rml>
+<head>
+    <title>Reactor bay / Nine-slice materials</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+#halo { decorator:radial-gradient(circle at 75% 42%,#125993,#09243f 32%,#040c1c 70%); }
+.grid {
+    decorator:repeating-linear-gradient(90deg,#67deff12 0px,#67deff12 1px,#14225100 1px,#14225100 64px),
+        repeating-linear-gradient(0deg,#67deff12 0px,#67deff12 1px,#14225100 1px,#14225100 64px);
+}
+.frame { decorator:material-box(demo-box,32dp,0.5,border); }
+.solid { decorator:material-box(demo-box,32dp,0.5); }
+#marker { left:105px; top:109px; color:#71eaff; }
+#title { left:91px; top:128px; font-size:128px; }
+#panel { left:100px; top:332px; width:736px; height:298px; background-color:#061d3a; border-radius:28px; }
+#state { left:52px; top:42px; color:#71eaff; }
+#power { left:46px; top:55px; font-size:108px; }
+#unit { left:222px; top:107px; font-size:51px; color:#71eaff; }
+#progress { left:48px; top:188px; width:640px; height:42px; background-color:#163a5a; border-radius:18px; }
+#charge { width:84%; height:100%; }
+#low, #high { top:236px; font-size:19px; }
+#low { left:52px; }
+#high { right:52px; }
+#mode, #mult { top:682px; text-align:center; height:114px; padding-top:20px; font-size:56px; }
+#mode { left:100px; width:488px; color:#061735; }
+#mult { left:627px; width:209px; color:#ffda69; }
+#rack { left:928px; top:104px; width:564px; height:692px; }
+#ring, #outer { border:3px #76eaff77; border-radius:230px; width:400px; height:400px; left:82px; top:60px; }
+#outer { width:438px; height:438px; left:63px; top:41px; border:1px #98eaff6d; }
+#cell { left:45px; top:21px; }
+#class { top:515px; color:#ffdb69; }
+#module { top:540px; font-size:80px; }
+    </style>
+    <script src="stage.js"></script>
+    <script src="materials.js"></script>
+</head>
+<body>
+<div id="stage">
+<div id="halo" class="fill"/>
+    <div class="grid fill"/>
+    <div id="marker" class="label">ENGINEERING     /     MODULE 04</div>
+    <div id="title">REACTOR BAY</div>
+    <div id="panel" class="frame">
+        <div class="label" id="state">POWER OUTPUT</div>
+        <div id="power">840</div><div id="unit">MW</div>
+        <div id="progress"><div id="charge" class="solid"/></div>
+        <div id="low" class="label">0</div><div id="high" class="label">1000</div>
+    </div>
+    <div id="mode" class="solid">OVERCLOCK</div>
+    <div id="mult" class="frame">+25%</div>
+    <div id="rack" class="frame">
+        <div id="ring"/><div id="outer"/>
+        <img id="cell" src="../Northbound/gear.png" rect="512 0 512 512" style="width:474px; height:474px;"/>
+        <div id="class" class="center label">CLASS  S</div>
+        <div id="module" class="center">SOLAR CORE</div>
+    </div>
+</div>
+</body>
+</rml>

@@ -19,6 +19,7 @@
 #include "VaCuusUIShaders.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusView.h"
+#include "VaCuusWorldComponent.h"
 
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -67,6 +68,8 @@ namespace VaCuusM1HUD
  * The demo documents this toggle can bring up. FVaCuusFileInterface resolves relative
  * paths against the ordered DevUI roots (plugin's Content/DevUI first -- D19).
  */
+static constexpr const TCHAR* GFeatureHud = TEXT("Features/hud.rml");
+static constexpr const TCHAR* GFeatureMaterials = TEXT("Features/materials.rml");
 static const TCHAR* GM1HudVfsPath = TEXT("m1_hud.rml");
 static const TCHAR* GM2DemoVfsPath = TEXT("m2_demo.rml");
 static const TCHAR* GM3DemoVfsPath = TEXT("m3_demo.rml");
@@ -364,6 +367,7 @@ struct FState
 	 * 16° right stays in frame for both screenshot beats — and TearDown retires that quad.
 	 */
 	bool bM5Demo = false;
+	TArray<TWeakObjectPtr<AActor>> FeaturePanels;
 
 	//~ ------------------------------------------------------- M5 material demo (plan Task 5b)
 
@@ -431,6 +435,14 @@ static void TearDown()
 	if (State->bM5Demo)
 	{
 		VaCuusWorldDemo::TearDownM5HudQuad();
+	}
+
+	for (const TWeakObjectPtr<AActor>& Panel : State->FeaturePanels)
+	{
+		if (Panel.IsValid())
+		{
+			Panel->Destroy();
+		}
 	}
 
 	// The engine-texture demo's keys and its spawned actors leave with the view that drew
@@ -1137,7 +1149,8 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 	// go nowhere, and this file's other two documents have none. The M4 demo binds the SAME
 	// model and drives it through the same pump; bM4Demo is what reduces the pump to the
 	// gameplay-fed fields (spec 9) and arms the OnModelWrite ear.
-	if (FCString::Strcmp(GDocumentVfsPath, GM3DemoVfsPath) == 0 ||
+	if (FCString::Strcmp(GDocumentVfsPath, GFeatureHud) == 0 ||
+		FCString::Strcmp(GDocumentVfsPath, GM3DemoVfsPath) == 0 ||
 		FCString::Strcmp(GDocumentVfsPath, GM4DemoVfsPath) == 0)
 	{
 		GState->bM4Demo = FCString::Strcmp(GDocumentVfsPath, GM4DemoVfsPath) == 0;
@@ -1173,7 +1186,8 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 	// `decorator: shader(spike-*)` keys resolve on their very first compile. The
 	// document is otherwise static: after the settle, every publish it makes is the
 	// forced-republish remedy keeping the anim cell's Time-driven material moving.
-	if (FCString::Strcmp(GDocumentVfsPath, GM5MatSpikeVfsPath) == 0)
+	if (FCString::Strcmp(GDocumentVfsPath, GM5MatSpikeVfsPath) == 0 ||
+		FCString::Strcmp(GDocumentVfsPath, GFeatureMaterials) == 0)
 	{
 		static const TPair<const TCHAR*, const TCHAR*> DemoMaterials[] = {
 			{TEXT("spike-translucent"), TEXT("/VaCuus/Spike/M_VaCuusSpike_Translucent.M_VaCuusSpike_Translucent")},
@@ -2654,12 +2668,8 @@ static UTexture2D* MakeTexDemoIcon()
 			const float Dx = float(X - Size / 2) + 0.5f;
 			const float Dy = float(Y - Size / 2) + 0.5f;
 			const float R = FMath::Sqrt(Dx * Dx + Dy * Dy);
-			// SHAPE COMES FROM ALPHA, NOT FROM GEOMETRY, and that is the tile's whole
-			// point. RmlUi cannot round an image -- ElementImage builds a plain quad
-			// (ElementImage.cpp:180) -- and `mask-image`, which is RmlUi's own answer,
-			// needs layer capture this replayer does not have (VaCuus-iuv, VaCuus-u0q).
-			// None of that matters here: a rounded portrait is a COVERAGE question, and
-			// coverage is the alpha channel. Write it into the texture, register with an
+			// Use the texture's alpha to avoid an extra mask-image pass here.
+			// Write coverage into the texture, register with an
 			// alpha mode that means it, and the premultiplied composite does the rest --
 			// with no plugin change at all. A render target works the same way; a
 			// SceneCapture that writes coverage into its alpha gets a round portrait.
@@ -2873,6 +2883,102 @@ static void StartTexDemo(UVaCuusView* View, UWorld* World)
 			TEXT("vacuus.TexDemo: the counter model could not be bound; the tiles still work, the readout will be empty"));
 	}
 }
+
+// The glass compositor reads the scene, so its backdrop must be drawn before Slate.
+// Keep these quads separate from the independently toggled WorldDemo.
+static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal)
+{
+	if (!GState || !Owner.IsValid() || GState->View.Get() != Owner.Get())
+	{
+		return;
+	}
+	UWorld* World = GState->InputWorld.Get();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+
+	FVector Eye;
+	FRotator Facing;
+	PC->GetPlayerViewPoint(Eye, Facing);
+	auto Place = [&](const TCHAR* Path, FIntPoint Size, FVector Offset, double Yaw, double Scale)
+	{
+		AActor* Actor = World->SpawnActor<AActor>();
+		if (!Actor)
+		{
+			UE_LOG(LogVaCuus, Error, TEXT("vacuus.Feature: could not place %s"), Path);
+			return;
+		}
+		GState->FeaturePanels.Add(Actor);
+		UVaCuusWorldComponent* Panel = NewObject<UVaCuusWorldComponent>(Actor);
+		Panel->DrawSize = Size;
+		Panel->DocumentPath = Path;
+		Panel->bAutoLoadDocument = true;
+		Panel->bAfterTonemap = true;
+		Actor->SetRootComponent(Panel);
+		Actor->SetActorLocationAndRotation(Eye + Facing.RotateVector(Offset),
+			Facing.Quaternion() * FRotator(0, 180 + Yaw, 0).Quaternion());
+		Panel->SetWorldScale3D(FVector(Scale));
+		Panel->RegisterComponent();
+	};
+	Place(bTerminal ? TEXT("Features/landscape.rml") : TEXT("Features/alpine.rml"),
+		FIntPoint(1600, 900), FVector(500, 0, 0), 0, 0.86);
+	if (bTerminal)
+	{
+		Place(TEXT("Features/terminal.rml"), FIntPoint(1080, 760), FVector(220, 32, 0), 24, 0.235);
+	}
+}
+
+static FAutoConsoleCommand GFeatureCommand(
+	TEXT("vacuus.Feature"),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors."),
+	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	{
+		static const TPair<const TCHAR*, const TCHAR*> Scenes[] = {
+			{TEXT("hud"), GFeatureHud},
+			{TEXT("input"), TEXT("Features/input.rml")},
+			{TEXT("world"), TEXT("Features/world.rml")},
+			{TEXT("glass"), TEXT("Features/glass.rml")},
+			{TEXT("materials"), GFeatureMaterials},
+			{TEXT("vectors"), TEXT("Features/vectors.rml")}
+		};
+		for (const auto& Scene : Scenes)
+		{
+			if (Args.Num() != 1 || !Args[0].Equals(Scene.Key, ESearchCase::IgnoreCase))
+			{
+				continue;
+			}
+			Toggle(Scene.Value);
+			if (GState && GState->Widget.IsValid() && FSlateApplication::IsInitialized())
+			{
+				FSlateApplication& Slate = FSlateApplication::Get();
+				Slate.SetUserFocus(Slate.GetUserIndexForKeyboard(), GState->Widget, EFocusCause::SetDirectly);
+			}
+			const bool bWorld = Args[0].Equals(TEXT("world"), ESearchCase::IgnoreCase);
+			if (GState && (bWorld || Args[0].Equals(TEXT("glass"), ESearchCase::IgnoreCase)))
+			{
+				// Wait for the game camera. A switch during startup invalidates the request.
+				ScheduleAfter(0.5f, [Owner = GState->View, bWorld] { PlaceFeaturePanels(Owner, bWorld); });
+			}
+			return;
+		}
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors"));
+	}));
+
+static FAutoConsoleCommand GNorthboundCommand(
+	TEXT("vacuus.Northbound"),
+	TEXT("Toggle the Northbound expedition. Add 'auto' to loop the playable showcase."),
+	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	{
+		Toggle(Args.Num() > 0 && Args[0].Equals(TEXT("auto"), ESearchCase::IgnoreCase)
+			? TEXT("Northbound/showcase.rml") : TEXT("Northbound/northbound.rml"));
+		if (GState && GState->Widget.IsValid() && FSlateApplication::IsInitialized())
+		{
+			FSlateApplication& Slate = FSlateApplication::Get();
+			Slate.SetUserFocus(Slate.GetUserIndexForKeyboard(), GState->Widget, EFocusCause::SetDirectly);
+		}
+	}));
 
 static FAutoConsoleCommand GVectorDemoCommand(
 	TEXT("vacuus.VectorDemo"),

@@ -44,6 +44,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactConformanceTest, "VaCuus.Js.Prea
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactAdapterContractTest, "VaCuus.Js.Preact.AdapterContract",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsNorthboundTest, "VaCuus.Js.Preact.Northbound",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsGameComponentsTest, "VaCuus.Js.Preact.GameComponents",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactBundleMountTest, "VaCuus.Js.Preact.BundleMount",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactDesyncTest, "VaCuus.Js.Preact.DesyncObservability",
@@ -412,6 +416,97 @@ bool FVaCuusJsPreactBundleMountTest::RunTest(const FString& Parameters)
 		FString(TEXT("true|VaCuus M5 // TSX HUD|true|true")));
 
 	TestEqual(TEXT("no JS error anywhere in the run"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
+	return true;
+}
+
+bool FVaCuusJsNorthboundTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusJsWebDxTest;
+	FDomTestRig Rig;
+	const auto Boot = Rig.Boot(*this);
+	if (Boot != FDomTestRig::EBoot::Ok) return Boot == FDomTestRig::EBoot::Skip;
+
+	FJsDocProbeHost* Probe = nullptr;
+	const uint32 ViewId = AddSeamView(Rig, Probe, TEXT("vacuus_js_northbound"));
+	Rig.Thread->EnqueueLoadDocumentFile(ViewId, TEXT("Northbound/northbound.rml"), 1, FIntPoint(1280, 720));
+	if (!TestTrue(TEXT("frames pumped"), PumpRealFrames(*Rig.Thread, 3))) return false;
+
+	auto Check = [&](const char* Id, const TCHAR* Expected)
+	{
+		FString State;
+		Rig.RunOnUI([&]()
+		{
+			auto* Document = Probe->GetDocument();
+			if (!Document) return;
+			if (Id)
+			{
+				auto* Target = Document->GetElementById(Id);
+				if (!Target || !Target->IsVisible(true)) return;
+				Target->Click();
+			}
+			State = EvalString(*FWrappedDomHost::Inner, ViewId,
+				"[document.getElementById('name').innerRML,"
+				" document.getElementById('weight').innerRML,"
+				" document.getElementById('gear-cell').getAttribute('aria-pressed'),"
+				" document.getElementById('mode').innerRML].join('|')");
+		});
+		return TestEqual(TEXT("equipment and expedition controls"), State, FString(Expected))
+			&& PumpRealFrames(*Rig.Thread, 2);
+	};
+	if (!Check(nullptr, TEXT("STORM COMPASS|8 / 16 KG|false|PLAY DEMO"))
+		|| !Check("gear-cell", TEXT("POWER CELL|12 / 16 KG|true|PLAY DEMO"))
+		|| !Check("equip", TEXT("POWER CELL|12 / 16 KG|true|BACK TO GEAR"))
+		|| !Check("mode", TEXT("POWER CELL|12 / 16 KG|true|PLAY DEMO"))
+		|| !Check("mode", TEXT("STORM COMPASS|8 / 16 KG|false|STOP DEMO"))) return false;
+	TestEqual(TEXT("no JS errors"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
+	return true;
+}
+
+bool FVaCuusJsGameComponentsTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusJsWebDxTest;
+	FDomTestRig Rig;
+	const auto Boot = Rig.Boot(*this);
+	if (Boot != FDomTestRig::EBoot::Ok)
+	{
+		return Boot == FDomTestRig::EBoot::Skip;
+	}
+
+	// No game is bound. Exercise the same initial selection as the standalone fixture.
+	AddExpectedMessagePlain(TEXT("model 'kit', path 'Selected'"), ELogVerbosity::Warning,
+		EAutomationExpectedMessageFlags::Contains, 1);
+	FJsDocProbeHost* Probe = nullptr;
+	const uint32 ViewId = AddSeamView(Rig, Probe, TEXT("vacuus_js_kit"));
+	Rig.Thread->EnqueueLoadDocumentFile(ViewId, TEXT("FieldKit/kit.rml"), 1, FIntPoint(1280, 720));
+	if (!TestTrue(TEXT("frames pumped"), PumpRealFrames(*Rig.Thread, 3))) return false;
+	auto Click = [&](const char* Id)
+	{
+		bool bFound = false;
+		Rig.RunOnUI([&]()
+		{
+			if (auto* Document = Probe->GetDocument())
+			{
+				if (auto* Target = Document->GetElementById(Id))
+				{
+					bFound = true;
+					Target->Click();
+				}
+			}
+		});
+		return TestTrue(TEXT("button exists"), bFound) && PumpRealFrames(*Rig.Thread, 2);
+	};
+	if (!Click("gear-cell") || !Click("pack")) return false;
+	FString Result;
+	Rig.RunOnUI([&]()
+	{
+		Result = EvalString(*FWrappedDomHost::Inner, ViewId,
+			"[document.getElementById('detail').getAttribute('aria-label'),"
+			" document.getElementById('pack').innerRML,"
+			" document.getElementById('capacity').getAttribute('aria-valuenow'),"
+			" document.getElementById('notices').children.length].join('|')");
+	});
+	TestEqual(TEXT("selection, action, load and notification agree"), Result, FString(TEXT("Power cell|Remove from pack|9|1")));
+	TestEqual(TEXT("no JS errors"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
 	return true;
 }
 

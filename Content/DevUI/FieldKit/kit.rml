@@ -1,0 +1,9 @@
+<rml>
+<head>
+    <title>Northbound</title>
+    <link type="text/rcss" href="../vacuus-game.rcss"/>
+    <link type="text/rcss" href="kit.rcss"/>
+    <script src="kit.js"></script>
+</head>
+<body><div id="mount"/></body>
+</rml>

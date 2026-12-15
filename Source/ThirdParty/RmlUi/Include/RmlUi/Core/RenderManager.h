@@ -45,6 +45,7 @@ struct RenderState {
 class RMLUICORE_API RenderManager : NonCopyMoveable {
 public:
 	RenderManager(RenderInterface* render_interface);
+	bool SupportsMsdf() const { return render_interface->SupportsMsdf(); }
 	~RenderManager();
 
 	void PrepareRender(Vector2i dimensions);

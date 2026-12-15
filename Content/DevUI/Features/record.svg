@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260">
+<circle cx="130" cy="130" r="127" fill="#121434" stroke="#8286dd" stroke-width="3"/>
+<circle cx="130" cy="130" r="62" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="68" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="74" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="80" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="86" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="92" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="98" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="104" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="110" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="116" stroke="#414679" stroke-width="2" fill="none"/>
+<circle cx="130" cy="130" r="122" stroke="#414679" stroke-width="2" fill="none"/>
+<path d="M130 130 L19 73 Q31 46 63 25 Z M130 130 L241 187 Q229 214 197 235 Z" fill="#9d93ed" opacity=".58"/>
+<circle cx="130" cy="130" r="56" fill="#ff6686"/>
+<path d="M78 151L124 87L169 150H151L126 118L100 151Z" fill="#ffd36c"/>
+<circle cx="130" cy="130" r="12" fill="#141333"/>
+</svg>

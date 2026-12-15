@@ -56,6 +56,8 @@ enum class Unit {
 	SHORTHAND_PLACEHOLDER = 1 << 29, // dependent on a shorthand that must be substituted and resolved at compute time; holds the
 	                                 // top-level ShorthandId that wrote it as <int> (VaCuus patch #23)
 
+	CALC = 1 << 30, // A length expression retaining its source until style computation.
+
 	LENGTH = PX | DP | VW | VH | EM | REM | PPI_UNIT,
 	LENGTH_PERCENT = LENGTH | PERCENT,
 	NUMBER_PERCENT = NUMBER | PERCENT,

@@ -14,7 +14,7 @@ namespace Rml {
 
 static FT_Library ft_library = nullptr;
 
-static bool BuildGlyph(FT_Face ft_face, Character character, FontGlyphMap& glyphs, float bitmap_scaling_factor);
+static bool BuildGlyph(FT_Face ft_face, Character character, FontGlyphMap& glyphs, float bitmap_scaling_factor, FT_UInt index = 0);
 static void BuildGlyphMap(FT_Face ft_face, int size, FontGlyphMap& glyphs, float bitmap_scaling_factor, bool load_default_glyphs);
 static void GenerateMetrics(FT_Face ft_face, FontMetrics& metrics, float bitmap_scaling_factor);
 static bool SetFontSize(FT_Face ft_face, int font_size, float& out_bitmap_scaling_factor);
@@ -290,9 +290,17 @@ static void BuildGlyphMap(FT_Face ft_face, int size, FontGlyphMap& glyphs, const
 	}
 }
 
-static bool BuildGlyph(FT_Face ft_face, const Character character, FontGlyphMap& glyphs, const float bitmap_scaling_factor)
+bool FreeType::AppendGlyphIndex(FontFaceHandleFreetype face, int font_size, unsigned index, Character key, FontGlyphMap& glyphs)
 {
-	FT_UInt index = FT_Get_Char_Index(ft_face, (FT_ULong)character);
+	FT_Face ft_face = reinterpret_cast<FT_Face>(face);
+	float scale = 1.f;
+	return index && SetFontSize(ft_face, font_size, scale) && BuildGlyph(ft_face, key, glyphs, scale, index);
+}
+
+static bool BuildGlyph(FT_Face ft_face, const Character character, FontGlyphMap& glyphs, const float bitmap_scaling_factor, FT_UInt index)
+{
+	if (!index)
+		index = FT_Get_Char_Index(ft_face, (FT_ULong)character);
 	if (index == 0)
 		return false;
 
@@ -307,6 +315,7 @@ static bool BuildGlyph(FT_Face ft_face, const Character character, FontGlyphMap&
 		Rml::Log::Message(Rml::Log::LT_WARNING, "Unable to load glyph at index '%u' in font face '%s %s'; FreeType error 0x%x.",
 			(unsigned int)index, ft_face->family_name, ft_face->style_name, error);
 #endif
+		return false;
 	}
 
 	error = FT_Render_Glyph(ft_face->glyph, FT_RENDER_MODE_NORMAL);
@@ -320,6 +329,7 @@ static bool BuildGlyph(FT_Face ft_face, const Character character, FontGlyphMap&
 		Rml::Log::Message(Rml::Log::LT_WARNING, "Unable to render glyph at index '%u' in font face '%s %s'; FreeType error 0x%x.",
 			(unsigned int)index, ft_face->family_name, ft_face->style_name, error);
 #endif
+		return false;
 	}
 
 	auto result = glyphs.emplace(character, FontGlyph{});

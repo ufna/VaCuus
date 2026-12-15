@@ -3,6 +3,7 @@
 #include "VaCuusRmlCasts.h"
 
 #include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <RmlUi/Core/Elements/ElementFormControlInput.h>
 #include <RmlUi/Core/Elements/ElementFormControlTextArea.h>
@@ -10,6 +11,11 @@
 // The rmlui_dynamic_cast calls below are the ONLY legal ones outside the vendored
 // tree, and only because this file compiles INTO VaCuusRml.so -- the header's
 // whole argument. Do not add a cast helper anywhere else.
+
+Rml::ElementText* VaCuusCastText(Rml::Element& Element)
+{
+	return rmlui_dynamic_cast<Rml::ElementText*>(&Element);
+}
 
 Rml::ElementFormControl* VaCuusCastFormControl(Rml::Element& Element)
 {

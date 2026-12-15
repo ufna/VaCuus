@@ -1,4 +1,5 @@
 #include "ComputeProperty.h"
+#include "PropertyParserCalc.h"
 #include "../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../Include/RmlUi/Core/Property.h"
 #include "../../Include/RmlUi/Core/StringUtilities.h"
@@ -175,6 +176,12 @@ Style::LengthPercentage ComputeLengthPercentage(const Property* property, float 
 	Vector2f vp_dimensions)
 {
 	using namespace Style;
+	if (property->unit == Unit::CALC)
+	{
+		LengthPercentage result;
+		ParseCalculatedLength(property->value.GetReference<String>(), {font_size, document_font_size, dp_ratio, vp_dimensions}, result);
+		return result;
+	}
 	if (property->unit == Unit::PERCENT)
 		return LengthPercentage(LengthPercentage::Percentage, property->Get<float>());
 
@@ -186,13 +193,11 @@ Style::LengthPercentageAuto ComputeLengthPercentageAuto(const Property* property
 	Vector2f vp_dimensions)
 {
 	using namespace Style;
-	if (property->unit == Unit::PERCENT)
-		return LengthPercentageAuto(LengthPercentageAuto::Percentage, property->Get<float>());
-	else if (property->unit == Unit::KEYWORD)
+	if (property->unit == Unit::KEYWORD)
 		return LengthPercentageAuto(LengthPercentageAuto::Auto);
-
-	return LengthPercentageAuto(LengthPercentageAuto::Length,
-		ComputeLength(property->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
+	const LengthPercentage result = ComputeLengthPercentage(property, font_size, document_font_size, dp_ratio, vp_dimensions);
+	return LengthPercentageAuto(result.type == LengthPercentage::Length ? LengthPercentageAuto::Length : LengthPercentageAuto::Percentage,
+		result.value, result.offset);
 }
 
 Style::LengthPercentage ComputeOrigin(const Property* property, float font_size, float document_font_size, float dp_ratio, Vector2f vp_dimensions)
@@ -223,6 +228,8 @@ Style::LengthPercentage ComputeOrigin(const Property* property, float font_size,
 Style::LengthPercentage ComputeMaxSize(const Property* property, float font_size, float document_font_size, float dp_ratio, Vector2f vp_dimensions)
 {
 	using namespace Style;
+	if (property->unit == Unit::CALC)
+		return ComputeLengthPercentage(property, font_size, document_font_size, dp_ratio, vp_dimensions);
 	if (Any(property->unit & Unit::KEYWORD))
 		return LengthPercentage(LengthPercentage::Length, FLT_MAX);
 	else if (Any(property->unit & Unit::PERCENT))

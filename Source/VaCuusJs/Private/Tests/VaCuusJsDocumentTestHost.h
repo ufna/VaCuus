@@ -37,6 +37,12 @@ public:
 	{
 	}
 
+	virtual void LoadDocumentFromFile(const FString& Path, uint64 Serial) override
+	{
+		check(FVaCuusUIThread::IsInUIThread());
+		AdoptDocument(Context ? Context->LoadDocument(Rml::String(TCHAR_TO_UTF8(*Path))) : nullptr, Serial);
+	}
+
 	/** The spec 2(f) seam call, exactly where the production host makes it: after old-close
 	 *  (unload JS ran in the old context) and after Show(). The base guarantees both. */
 	virtual void OnDocumentAdopted() override

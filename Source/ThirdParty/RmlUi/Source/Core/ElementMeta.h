@@ -24,6 +24,7 @@ struct ElementMeta {
 	ElementEffects effects;
 	ElementScroll scroll;
 	Style::ComputedValues computed_values;
+	uint64_t accessible_id = 0;
 };
 
 struct ElementMetaPool {

@@ -1,6 +1,7 @@
 #include "FontFaceHandleDefault.h"
 #include "../../../Include/RmlUi/Core/Math.h" // VaCuus patch #15 (VENDORED_TAG.txt)
 #include "../../../Include/RmlUi/Core/Profiling.h"
+#include "../../../Include/RmlUi/Core/RenderManager.h"
 #include "../../../Include/RmlUi/Core/StringUtilities.h"
 #include "../../../Include/RmlUi/Core/StyleTypes.h"
 #include "../TextureLayout.h"
@@ -60,9 +61,9 @@ const FontMetrics& FontFaceHandleDefault::GetFontMetrics() const
 	return metrics;
 }
 
-const FontGlyphMap& FontFaceHandleDefault::GetGlyphs() const
+const FontGlyphMap& FontFaceHandleDefault::GetGlyphs(bool msdf) const
 {
-	return glyphs;
+	return msdf ? msdf_glyphs : glyphs;
 }
 
 int FontFaceHandleDefault::GetStringWidth(StringView string, const TextShapingContext& text_shaping_context, Character prior_character)
@@ -75,6 +76,13 @@ int FontFaceHandleDefault::GetStringWidthFrom(StringView string, const TextShapi
 	float& width)
 {
 	RMLUI_ZoneScoped;
+
+	ShapedLine line;
+	if (Shape(string, text_shaping_context, line))
+	{
+		width += line.advance;
+		return StringWidthToPixels(width);
+	}
 
 	bool has_set_size = false;
 	bool is_kerning_enabled = IsKerningEnabled(text_shaping_context);
@@ -165,13 +173,16 @@ int FontFaceHandleDefault::GenerateLayerConfiguration(const FontEffectList& font
 }
 
 bool FontFaceHandleDefault::GenerateLayerTexture(Vector<byte>& texture_data, Vector2i& texture_dimensions, const FontEffect* font_effect,
-	int texture_id, int handle_version) const
+	int texture_id, int handle_version, bool msdf) const
 {
 	if (handle_version != version)
 	{
 		RMLUI_ERRORMSG("While generating font layer texture: Handle version mismatch in texture vs font-face.");
 		return false;
 	}
+
+	if (msdf)
+		return msdf_layer && msdf_layer->GenerateTexture(texture_data, texture_dimensions, texture_id, msdf_glyphs);
 
 	auto it = std::find_if(layers.begin(), layers.end(), [font_effect](const EffectLayerPair& pair) { return pair.font_effect == font_effect; });
 
@@ -195,7 +206,11 @@ int FontFaceHandleDefault::GenerateString(RenderManager& render_manager, Texture
 	bool has_set_size = false;
 	bool is_kerning_enabled = IsKerningEnabled(text_shaping_context);
 
+	ShapedLine line;
+	const bool shaped = Shape(string, text_shaping_context, line);
 	UpdateLayersOnDirty();
+	const bool use_msdf = msdf_layer && layer_configuration_index == 0 &&
+		text_shaping_context.font_rendering == Style::FontRendering::Msdf && render_manager.SupportsMsdf();
 
 	// Fetch the requested configuration and generate the geometry for each one.
 	const LayerConfiguration& layer_configuration = layer_configurations[layer_configuration_index];
@@ -204,7 +219,10 @@ int FontFaceHandleDefault::GenerateString(RenderManager& render_manager, Texture
 	const int num_geometries = std::accumulate(layer_configuration.begin(), layer_configuration.end(), 0,
 		[](int sum, const FontFaceLayer* layer) { return sum + layer->GetNumTextures(); });
 
-	mesh_list.resize(num_geometries);
+	const int msdf_count = use_msdf ? msdf_layer->GetNumTextures() : 0;
+	mesh_list.resize(num_geometries + msdf_count);
+	for (int n = 0; n < msdf_count; ++n)
+		mesh_list[num_geometries + n].texture = msdf_layer->GetTexture(render_manager, n);
 
 	for (size_t layer_index = 0; layer_index < layer_configuration.size(); ++layer_index)
 	{
@@ -231,6 +249,27 @@ int FontFaceHandleDefault::GenerateString(RenderManager& render_manager, Texture
 
 		mesh_list[geometry_index].mesh.indices.reserve(string.size() * 6);
 		mesh_list[geometry_index].mesh.vertices.reserve(string.size() * 4);
+
+		if (shaped)
+		{
+			for (const PositionedGlyph& item : line.glyphs)
+			{
+				if (msdf_count && msdf_glyphs.find(item.key) != msdf_glyphs.end())
+				{
+					msdf_layer->GenerateGeometry(&mesh_list[num_geometries], item.key, position + item.position, layer_colour);
+					continue;
+				}
+
+				auto glyph = glyphs.find(item.key);
+				if (glyph == glyphs.end())
+					continue;
+				const bool tinted = layer == base_layer && glyph->second.color_format == ColorFormat::RGBA8;
+				const auto tint = tinted ? ColourbPremultiplied(layer_colour.alpha, layer_colour.alpha) : layer_colour;
+				layer->GenerateGeometry(&mesh_list[geometry_index], item.key, position + item.position, tint);
+			}
+			geometry_index += num_textures;
+			continue;
+		}
 
 		for (auto it_string = StringIteratorU8(string); it_string; ++it_string)
 		{
@@ -260,7 +299,7 @@ int FontFaceHandleDefault::GenerateString(RenderManager& render_manager, Texture
 		geometry_index += num_textures;
 	}
 
-	return StringWidthToPixels(line_width);
+	return StringWidthToPixels(shaped ? line.advance : line_width);
 }
 
 bool FontFaceHandleDefault::UpdateLayersOnDirty()
@@ -279,6 +318,13 @@ bool FontFaceHandleDefault::UpdateLayersOnDirty()
 		for (auto& pair : layers)
 		{
 			GenerateLayer(pair.layer.get());
+		}
+
+		if (!msdf_glyphs.empty())
+		{
+			if (!msdf_layer)
+				msdf_layer = MakeUnique<FontFaceLayer>(nullptr, true);
+			msdf_layer->Generate(this);
 		}
 
 		result = true;

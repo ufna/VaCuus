@@ -10,7 +10,7 @@ namespace Rml {
 */
 class LayoutBox {
 public:
-	enum class Type { Root, BlockContainer, InlineContainer, FlexContainer, TableWrapper, Replaced };
+	enum class Type { Root, BlockContainer, InlineContainer, FlexContainer, GridContainer, TableWrapper, Replaced };
 
 	virtual ~LayoutBox() = default;
 

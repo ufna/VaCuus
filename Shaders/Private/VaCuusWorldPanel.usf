@@ -1,0 +1,40 @@
+// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+
+#include "/Engine/Private/Common.ush"
+#include "/Engine/Private/GammaCorrectionCommon.ush"
+
+float4 ClipOrigin;
+float4 ClipAcross;
+float4 ClipDown;
+
+void MainVS(uint VertexId : SV_VertexID, out float4 Position : SV_POSITION, out float2 UV : TEXCOORD0)
+{
+	UV = float2(VertexId & 1, VertexId >> 1);
+	Position = ClipOrigin + UV.x * ClipAcross + UV.y * ClipDown;
+}
+
+Texture2D PanelTexture;
+Texture2D PanelSceneDepth;
+SamplerState PanelSampler;
+float4 OutputMinAndInvSize;
+uint DecodeToLinear;
+
+float4 MainPS(float4 Position : SV_POSITION, float2 UV : TEXCOORD0) : SV_Target0
+{
+	// Tonemapping can run at a different resolution and offset from the
+	// original depth. Only the depth lookup follows the scene's TAA jitter.
+	float2 ViewUV = (Position.xy - OutputMinAndInvSize.xy) * OutputMinAndInvSize.zw;
+	ViewUV += View.TemporalAAJitter.xy * float2(0.5, -0.5);
+	uint2 DepthSize = View.ViewRectMinAndSize.zw;
+	uint2 Pixel = View.ViewRectMinAndSize.xy + min(uint2(saturate(ViewUV) * DepthSize), DepthSize - 1);
+	float SceneDeviceZ = PanelSceneDepth.Load(int3(Pixel, 0)).r;
+	// Unreal uses reversed device Z. Equality passes for a flush panel.
+	clip(Position.z - SceneDeviceZ);
+
+	float4 UI = PanelTexture.Sample(PanelSampler, UV);
+	if (DecodeToLinear != 0)
+	{
+		UI.rgb = sRGBToLinear(UI.rgb / max(UI.a, 1.e-6f)) * UI.a;
+	}
+	return UI;
+}

@@ -7,6 +7,9 @@
 namespace Rml {
 using RenderBoxList = Vector<RenderBox>;
 struct BoxShadowGeometryInfo {
+	// VaCuus patch #31. The cache is process-wide. The callback texture
+	// and both geometry objects belong to exactly one render manager.
+	const RenderManager* owner = nullptr;
 	ColourbPremultiplied background_color;
 	Array<ColourbPremultiplied, 4> border_colors;
 	CornerSizes border_radius;
@@ -19,7 +22,7 @@ struct BoxShadowGeometryInfo {
 };
 inline bool operator==(const BoxShadowGeometryInfo& a, const BoxShadowGeometryInfo& b)
 {
-	return a.background_color == b.background_color && a.border_colors == b.border_colors && a.border_radius == b.border_radius &&
+	return a.owner == b.owner && a.background_color == b.background_color && a.border_colors == b.border_colors && a.border_radius == b.border_radius &&
 		a.texture_dimensions == b.texture_dimensions && a.element_offset_in_texture == b.element_offset_in_texture &&
 		a.padding_render_boxes == b.padding_render_boxes && a.border_render_boxes == b.border_render_boxes && a.shadow_list == b.shadow_list &&
 		a.opacity == b.opacity;

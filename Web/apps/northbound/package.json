@@ -1,0 +1,11 @@
+{
+    "name": "northbound",
+    "type": "module",
+    "private": true,
+    "vacuus": {
+        "entry": "src/app.tsx",
+        "outDir": "Northbound",
+        "bundleName": "northbound.js"
+    },
+    "dependencies": { "@vacuus/preact": "*" }
+}

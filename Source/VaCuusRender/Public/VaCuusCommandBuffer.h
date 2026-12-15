@@ -24,6 +24,10 @@ using FVaCuusTextureHandle = uint64;
  */
 using FVaCuusFilterHandle = uint64;
 
+// Mask filters live only between the decorator pass and its enclosing composite
+// (ElementEffects.cpp:314-339). A frame-local id keeps static masks hashable.
+inline constexpr FVaCuusFilterHandle VaCuusMaskFilterBit = uint64(1) << 63;
+
 /**
  * Shader handles are the filter pattern again: strictly increasing, never recycled,
  * round-tripped through Rml::CompiledShaderHandle (uintptr_t) unchanged. Cross-frame
@@ -94,7 +98,7 @@ struct FVaCuusCommand
 	/** DrawGeometry, RenderToClipMask: geometry created in this or an earlier buffer. */
 	FVaCuusGeometryHandle Geometry = 0;
 
-	/** DrawGeometry: texture to sample; 0 = untextured. */
+	/** DrawGeometry: texture to sample. PopLayer: transient mask filter id if captured. */
 	FVaCuusTextureHandle Texture = 0;
 
 	/** DrawGeometry, RenderToClipMask: pixel-space translation applied to the geometry. */
@@ -133,6 +137,15 @@ struct FVaCuusCommand
 
 	/** EnableClipMask: 1 = draws are masked from here on, 0 = mask off. */
 	uint8 bClipMaskEnable = 0;
+};
+
+/** A cacheable box shadow. A skipped frame still owes its captures to later frames. */
+struct FVaCuusLayerTextureData
+{
+	FVaCuusTextureHandle Texture = 0;
+	FVaCuusLayerHandle Root = 0;
+	FIntPoint Size = FIntPoint::ZeroValue;
+	TArray<FVaCuusCommand> Commands;
 };
 
 /**
@@ -230,6 +243,7 @@ struct FVaCuusTextureData
 {
 	FIntPoint Size = FIntPoint::ZeroValue;
 	TArray<uint8> RGBA;
+	bool bMsdf = false; // Raw signed distances share the upload path, never the colour decoder.
 };
 
 /**
@@ -415,10 +429,10 @@ struct FVaCuusShaderDesc
 
 /**
  * One recorded UI frame: the command list plus the resource delta since the
- * previous buffer. Produced on the game thread by FVaCuusRecordingRenderInterface,
+ * previous buffer. Produced on the UI thread by FVaCuusRecordingRenderInterface,
  * consumed by the render-thread replayer.
  *
- * A handle may appear in both NewGeometry/NewTextures and the Released* arrays
+ * A handle may appear in both New* and Released* arrays
  * of the same buffer (created and released within one frame): the replayer
  * must create the resource, play the commands, then retire it.
  */
@@ -450,6 +464,9 @@ struct FVaCuusCommandBuffer
 	 * same one: see FVaCuusRecordingRenderInterface::DrainCompletedDecodes.
 	 */
 	TMap<FVaCuusTextureHandle, FVaCuusTextureData> NewTextures;
+
+	/** Captured in order, released through ReleasedTextures like uploaded texels. */
+	TArray<FVaCuusLayerTextureData> NewLayerTextures;
 
 	/**
 	 * Filters first seen this frame, keyed by handle. A blur with its sigma, or a glass
@@ -504,31 +521,9 @@ struct FVaCuusCommandBuffer
 	 * Does this buffer carry resource traffic the replayer must see even when the drawing
 	 * did not change? The idle gate's wake condition, and the reason it lives HERE.
 	 *
-	 * ADD A RESOURCE ARRAY ABOVE AND YOU MUST ADD IT TO THIS PREDICATE. The eight arrays
-	 * are the only channel by which created and released resources reach the replayer, and
-	 * they are cleared with the buffer; a buffer the gate withholds is dropped. So an array
-	 * this predicate does not name is a resource that silently never arrives -- or a release
-	 * nobody consumes -- on any frame where the commands happened not to change.
-	 *
-	 * NOT A HYPOTHETICAL GAP — this predicate has now been caught up TWICE, each time by
-	 * its own earlier warning: the M5 filter pair, and then the M5 shader pair whose
-	 * absence the previous revision of this comment predicted by name ("a document with an
-	 * animated gradient whose NewShaders map went unnamed here would publish frame one and
-	 * then freeze"). The recorder now overrides ALL 21 of Rml::RenderInterface's virtuals, so
-	 * nothing is left at a silent default. The last two — SaveLayerAsTexture and
-	 * SaveLayerAsMaskImage (ThirdParty/RmlUi/Include/RmlUi/Core/RenderInterface.h:112-116) —
-	 * are REFUSALS, not recordings: each returns 0 with one latched warning and adds no
-	 * resource array, so neither touches this predicate. They land here the day layer capture
-	 * is implemented, each with its own handle map. CompositeFilters is deliberately NOT here:
-	 * it is frame content (see its declaration), covered by the hash.
-	 *
-	 * A PREVIOUS REVISION OF THIS COMMENT described those two as "element `filter:` output and
-	 * mask-image", which was wrong about the first half and is corrected here (bead
-	 * VaCuus-u0q): SaveLayerAsTexture's only caller in the whole tree is the box-shadow texture
-	 * callback (ThirdParty/RmlUi/Source/Core/GeometryBoxShadow.cpp:235). Element `filter:` goes
-	 * through CompositeLayers (ElementEffects.cpp:308-340), which IS implemented. Naming the
-	 * wrong property is how box-shadow's white-rectangle failure stayed invisible for two
-	 * milestones — nothing under Source/VaCuus* mentioned it at all.
+	 * NewLayerTextures holds the complete, self-contained drawing for each new
+	 * texture, including composites that index this buffer's CompositeFilters.
+	 * Masks use only frame-local handles, covered by the frame hash.
 	 *
 	 * The compile-time half of that promise is the member-count assert in the definition
 	 * below: a new member on this struct fails the build until someone decides whether it
@@ -539,14 +534,14 @@ struct FVaCuusCommandBuffer
 
 namespace VaCuusLayout
 {
-constexpr bool bBufferHasExactlyThirteenMembers =
-	bTakesInitialisers<FVaCuusCommandBuffer, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny> &&
-	!bTakesInitialisers<FVaCuusCommandBuffer, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny>;
+constexpr bool bBufferHasExactlyFourteenMembers =
+	bTakesInitialisers<FVaCuusCommandBuffer, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny> &&
+	!bTakesInitialisers<FVaCuusCommandBuffer, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny, FAny>;
 } // namespace VaCuusLayout
 
 inline bool FVaCuusCommandBuffer::HasResourceTraffic() const
 {
-	// THE COMPLETENESS TRIPWIRE for the eight arrays this predicate names. Unlike the frame
+	// THE COMPLETENESS TRIPWIRE for the resource arrays this predicate names. Unlike the frame
 	// hash's, this one has nothing else to fall back on: a resource array is not read as
 	// bytes, so no sizeof or offsetof clause would notice it, and no existing test exercises
 	// a resource type that does not exist yet. The member count is the whole guard.
@@ -561,13 +556,14 @@ inline bool FVaCuusCommandBuffer::HasResourceTraffic() const
 	// pair landed (10 -> 12), the count bumped in the same change that extended the return
 	// each time, and again when NewExternalTextures landed (12 -> 13) — exactly the ceremony
 	// this assert exists to force.
-	static_assert(VaCuusLayout::bBufferHasExactlyThirteenMembers,
+	static_assert(VaCuusLayout::bBufferHasExactlyFourteenMembers,
 		"FVaCuusCommandBuffer gained or lost a member. If it is a resource array (a new handle map or "
 		"release list), add it to HasResourceTraffic() or the idle gate will withhold frames that carry "
 		"it. If it is frame content the replayer draws from, add it to VaCuusHashFrameContent() too. "
 		"Then update this count");
 
-	return NewGeometry.Num() > 0 || NewTextures.Num() > 0 || NewFilters.Num() > 0 || NewShaders.Num() > 0 ||
+	return NewGeometry.Num() > 0 || NewTextures.Num() > 0 || NewLayerTextures.Num() > 0 ||
+		NewFilters.Num() > 0 || NewShaders.Num() > 0 ||
 		NewExternalTextures.Num() > 0 || ReleasedGeometry.Num() > 0 || ReleasedTextures.Num() > 0 ||
 		ReleasedFilters.Num() > 0 || ReleasedShaders.Num() > 0;
 }
@@ -638,7 +634,7 @@ static_assert(sizeof(FVaCuusCommandHashImage) ==
  * WHAT IS OUT, and why none of it can cause a false "unchanged":
  *  - Generation: identifies the buffer, not its content. Hashing it would make every
  *    frame differ from every other and the gate would never fire.
- *  - NewGeometry / NewTextures / NewFilters / NewShaders / ReleasedGeometry /
+ *  - NewGeometry / NewTextures / NewLayerTextures / NewFilters / NewShaders / ReleasedGeometry /
  *    ReleasedTextures / ReleasedFilters / ReleasedShaders: resource traffic the replayer
  *    must see even when the drawing did not change. The gate tests them for emptiness DIRECTLY
  *    (FVaCuusCommandBuffer::HasResourceTraffic) instead of hashing their payloads --

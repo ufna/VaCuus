@@ -256,7 +256,7 @@ static void PumpInteractiveModel()
 	View->UpdateModel(FName(GModelName), FVaCuusDemoModel::StaticStruct(), &Model);
 }
 
-static void SpawnPanel(FIntPoint Size, float Scale, FString DocumentPath, bool bInteractive)
+static void SpawnPanel(FIntPoint Size, float Scale, FString DocumentPath, bool bInteractive, bool bAfterTonemap = false)
 {
 	if (!GEngine || !GEngine->GameViewport)
 	{
@@ -288,6 +288,7 @@ static void SpawnPanel(FIntPoint Size, float Scale, FString DocumentPath, bool b
 
 	UVaCuusWorldComponent* Component = NewObject<UVaCuusWorldComponent>(Actor);
 	Component->DrawSize = Size;
+	Component->bAfterTonemap = bAfterTonemap;
 	// The interactive demo loads MANUALLY, after BindModel: RmlUi resolves
 	// `data-model` exactly once, in Element::SetParent when the body is parented
 	// (Element.cpp:2202-2219), so the model must exist before the load is enqueued.
@@ -386,11 +387,12 @@ static void Toggle(const TArray<FString>& Args)
 		Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 512);
 	const float Scale = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 0.15f;
 	FString Document = Args.Num() > 4 ? Args[4] : FString(GDocumentVfsPath);
+	const bool bAfterTonemap = Args.Num() > 5 && Args[5].ToBool();
 
 	// Optional delay for -ExecCmds runs, where everything executes on one early tick
 	// before the camera (or even the player controller) exists.
 	ScheduleAfter(Args.Num() > 3 ? FCString::Atof(*Args[3]) : 0.0f,
-		[Size, Scale, Document = MoveTemp(Document)] { SpawnPanel(Size, Scale, Document, /*bInteractive=*/false); });
+		[Size, Scale, Document = MoveTemp(Document), bAfterTonemap] { SpawnPanel(Size, Scale, Document, false, bAfterTonemap); });
 }
 
 /** vacuus.M5World [delaySeconds] [sizeX] [sizeY] [scale]: the Task 7 interactive panel. */
@@ -1070,7 +1072,7 @@ static void Stats(const TArray<FString>& Args)
 static FAutoConsoleCommand GToggleCommand(
 	TEXT("vacuus.WorldDemo"),
 	TEXT("Toggle a UVaCuusWorldComponent quad in front of the camera. ")
-	TEXT("[sizeX] [sizeY] [scale] [delaySeconds] [docVfsPath]; defaults 1024 512 0.15 0 m1_hud.rml. Run vacuus.M1HUD ")
+	TEXT("[sizeX] [sizeY] [scale] [delaySeconds] [docVfsPath] [afterTonemap]; defaults 1024 512 0.15 0 m1_hud.rml 0. Run vacuus.M1HUD ")
 	TEXT("beside it for the WS-GAMMA screen-composite reference; an animated document (m4_demo.rml) for WS-COPY-COST."),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&Toggle));
 

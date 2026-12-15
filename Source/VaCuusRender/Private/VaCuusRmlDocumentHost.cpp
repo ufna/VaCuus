@@ -17,6 +17,7 @@
 #include "RenderingThread.h"
 
 #include <RmlUi/Core.h>
+#include <limits>
 
 namespace VaCuusRmlDocumentHost
 {
@@ -358,8 +359,8 @@ void FVaCuusRmlDocumentHost::SetVisible(bool bVisible)
 	// The alternative that warning was really aimed at is still ruled out. Skipping the frame
 	// ENTIRELY -- never recording, never publishing -- would leave the last VISIBLE content in
 	// the RT, because nothing would ever emit the empty frame that clears it. A hidden view
-	// therefore still pays a full Update() and a full record every frame; only the publish
-	// stops. It also stops claiming hit coverage without any extra work here, because the
+	// therefore owes the clearing publish before vacuus.StaticSleep can skip any frames.
+	// It also stops claiming hit coverage without any extra work here, because the
 	// snapshot walk skips invisible elements (VaCuusInteractiveSnapshot.cpp:520-523).
 	if (bVisible)
 	{
@@ -423,13 +424,6 @@ uint64 FVaCuusRmlDocumentHost::GetNumDecodeArrivals() const
 	// No thread assert on purpose -- the counter is atomic precisely so a test (or a
 	// diagnostic) can read it from off the UI thread; see the recorder's accessor.
 	return Recorder ? Recorder->GetNumDecodeArrivals() : 0;
-}
-
-FVaCuusUnsupportedTally FVaCuusRmlDocumentHost::GetUnsupportedTally() const
-{
-	// Same standing as GetNumDecodeArrivals above: atomic counters, no thread assert, so the
-	// refusal and its latch can be asserted from a test on the game thread.
-	return Recorder ? Recorder->GetUnsupportedTally() : FVaCuusUnsupportedTally{};
 }
 
 /**
@@ -603,10 +597,41 @@ void FVaCuusRmlDocumentHost::SweepTextureBudget()
 		ViewId, BudgetMB, TrackedMB, Unit, Evictable.Num());
 }
 
+static TAutoConsoleVariable<int32> CVarVaCuusStaticSleep(
+	TEXT("vacuus.StaticSleep"),
+	0,
+	TEXT("1 skips Update, snapshots and recording after two unchanged frames of a static document. ")
+	TEXT("0 (default) records each tick. Disable when waiting for a specific recorded frame count."));
+
 void FVaCuusRmlDocumentHost::RecordAndPublishFrame()
 {
 	check(FVaCuusUIThread::IsInUIThread());
 	check(HasView());
+
+	// Context.cpp:178-186 resets the delay on Update. Any finite request, including
+	// the animation tick in Element.cpp:153-156, keeps the full frame cadence.
+	// An active texture budget also needs the recorder's frame clock to advance.
+	const bool bAccessibility = Status.IsValid() && Status->bAccessibilityRequested.load(std::memory_order_relaxed);
+	if (bWasAccessibilityRequested != bAccessibility)
+	{
+		bWasAccessibilityRequested = bAccessibility;
+		RequestFrame();
+	}
+	const bool bAllowSleep = CVarVaCuusStaticSleep.GetValueOnAnyThread() != 0;
+	if (bAllowSleep && QuietFrames >= 2 && Document && !bOwesClearingFrame &&
+		Context->GetNextUpdateDelay() == std::numeric_limits<double>::infinity() &&
+		CVarVaCuusTextureBudgetMB.GetValueOnAnyThread() <= 0 && Recorder->CanSleep())
+	{
+		const IVaCuusScriptHost* ScriptHost = FVaCuusUIThread::GetActiveScriptHost();
+		if (!ScriptHost || !ScriptHost->RequiresDocumentUpdate(ViewId))
+		{
+			if (Status.IsValid())
+			{
+				Status->FramesSlept.fetch_add(1, std::memory_order_release);
+			}
+			return;
+		}
+	}
 
 	if (!bLoggedFirstFrame)
 	{
@@ -739,6 +764,14 @@ void FVaCuusRmlDocumentHost::RecordAndPublishFrame()
 	// apart, and the counters are there because "went idle and never came back" versus "went
 	// idle at frame 12 of 13,000" are different bugs.
 	const bool bNowIdle = !bPublished;
+	if (!bAllowSleep || bPublished || Context->GetNextUpdateDelay() != std::numeric_limits<double>::infinity())
+	{
+		QuietFrames = 0;
+	}
+	else if (QuietFrames < 2)
+	{
+		++QuietFrames;
+	}
 	if (bNowIdle != bIdle)
 	{
 		bIdle = bNowIdle;
@@ -781,7 +814,7 @@ void FVaCuusRmlDocumentHost::PublishInteractiveSnapshot()
 
 	const double StartSeconds = FPlatformTime::Seconds();
 	const FVaCuusSnapshotBuildStats Stats =
-		BuildVaCuusInteractiveSnapshot(*Context, ViewSize, ++SnapshotGeneration, Snapshot);
+		BuildVaCuusInteractiveSnapshot(*Context, ViewSize, ++SnapshotGeneration, Snapshot, bWasAccessibilityRequested);
 	const double ElapsedMs = (FPlatformTime::Seconds() - StartSeconds) * 1000.0;
 
 	// The cursor RmlUi asked for during the Update() that just ran. Sampled HERE, one

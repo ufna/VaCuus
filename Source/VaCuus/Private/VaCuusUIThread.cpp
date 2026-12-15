@@ -2,6 +2,7 @@
 
 #include "VaCuusUIThread.h"
 
+#include "VaCuusAccessibility.h"
 #include "VaCuusBoundModel.h"
 #include "VaCuusDataVariable.h"
 #include "VaCuusDefines.h"
@@ -26,6 +27,7 @@
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/ElementUtilities.h>
 
 // Rml::GetSystemInterface + the complete SystemInterface, the pump's clock source
 // (see the JsPump phase in RunFrame); Core.h only forward-declares the class.
@@ -152,6 +154,10 @@ void DispatchInputEvent(Rml::Context& Context, const FVaCuusInputEvent& Event)
 
 	switch (Event.Kind)
 	{
+		case EVaCuusInputEventKind::AccessibleActivate:
+			VaCuusAccessibility::Activate(Context, Event.Position, Event.AccessibleId);
+			break;
+
 		case EVaCuusInputEventKind::MouseMove:
 			Context.ProcessMouseMove(Event.Position.X, Event.Position.Y, Modifiers);
 			break;
@@ -795,17 +801,15 @@ void FVaCuusUIThread::AnswerBoundsQueries(bool bShuttingDown)
 
 		if (Found != nullptr)
 		{
-			// The snapshot's own reads, for the snapshot's reason: after this frame's
-			// Context::Update() both are cached and clean (VaCuusInteractiveSnapshot.cpp's
-			// rect computation says why), so the rect is the one the player is about to see.
-			const Rml::Vector2f Position = Found->GetAbsoluteOffset(Rml::BoxArea::Border);
-			const Rml::Vector2f Size = Found->GetBox().GetSize(Rml::BoxArea::Border);
-			Query.Rect = FIntRect(FMath::FloorToInt(Position.x), FMath::FloorToInt(Position.y),
-				FMath::CeilToInt(Position.x + Size.x), FMath::CeilToInt(Position.y + Size.y));
-
-			// WITH ancestors: a hidden document hides its subtree through inheritance only after
-			// a style pass, and this asks the cached flag of every level instead of assuming one.
-			Query.bVisible = Found->IsVisible(/*include_ancestors=*/true);
+			// A parent transform moves the visible target away from its layout offset.
+			// ElementUtilities.cpp:281-321 projects all four corners or rejects the box.
+			Rml::Rectanglef Bounds;
+			const bool bProjected = Rml::ElementUtilities::GetBoundingBox(Bounds, Found, Rml::BoxArea::Border);
+			Query.Rect = bProjected
+				? FIntRect(FMath::FloorToInt(Bounds.Left()), FMath::FloorToInt(Bounds.Top()),
+					FMath::CeilToInt(Bounds.Right()), FMath::CeilToInt(Bounds.Bottom()))
+				: FIntRect(0, 0, 0, 0);
+			Query.bVisible = bProjected && Found->IsVisible(/*include_ancestors=*/true);
 		}
 
 		Query.State.store(Found != nullptr ? FVaCuusElementBoundsQuery::EState::Found : FVaCuusElementBoundsQuery::EState::Missing,
@@ -1330,9 +1334,10 @@ void FVaCuusUIThread::RunFrame()
 	// remainder of RunFrame() is the per-view record loop, which is already covered by
 	// Update and Record inside RecordAndPublishFrame(). Nothing wraps that loop, because a
 	// scope around it would double-count those two into every window it printed.
+	bool bHadCommands;
 	{
 		VACUUS_PERF_SCOPE(DrainCommands);
-		DrainCommands();
+		bHadCommands = DrainCommands();
 	}
 	{
 		VACUUS_PERF_SCOPE(DrainInput);
@@ -1401,6 +1406,12 @@ void FVaCuusUIThread::RunFrame()
 		// Free for every host with nothing outstanding: an empty MPSC dequeue.
 		Pair.Value->DrainAsyncArrivals();
 
+		// A command can invalidate shared fonts, styles, translations or textures.
+		// Wake every host, including one still waiting for its first nonzero size.
+		if (bHadCommands)
+		{
+			Pair.Value->RequestFrame();
+		}
 		if (Pair.Value->HasView())
 		{
 			Pair.Value->RecordAndPublishFrame();
@@ -1442,7 +1453,13 @@ void FVaCuusUIThread::ApplyModelUpdates()
 	{
 		for (const TSharedRef<FVaCuusBoundModel>& Model : Pair.Value)
 		{
-			Model->ApplyPendingUpdate();
+			if (Model->ApplyPendingUpdate())
+			{
+				if (IVaCuusDocumentHost* Host = FindHost(Pair.Key))
+				{
+					Host->RequestFrame();
+				}
+			}
 
 			// AFTER the apply, so an update that arrived in this very frame counts as a
 			// re-push. Costs a branch on a bool per model per frame in the armed-nowhere case,
@@ -1460,12 +1477,14 @@ void FVaCuusUIThread::ApplyModelUpdates()
 	FVaCuusWriteRouter::FlushPendingReverts();
 }
 
-void FVaCuusUIThread::DrainCommands()
+bool FVaCuusUIThread::DrainCommands()
 {
 	check(IsInUIThread());
 
+	bool bHadCommands = false;
 	while (TOptional<FVaCuusUICommand> Command = Queues->Commands.Dequeue())
 	{
+		bHadCommands = true;
 		if (Command->Kind == EVaCuusCommandKind::None)
 		{
 			// Producer bug: Kind is the one field with no sensible default, so an
@@ -1501,7 +1520,7 @@ void FVaCuusUIThread::DrainCommands()
 			// Published last: the owner is waiting on this to know the graceful path
 			// actually happened, and everything above must be visible when it does.
 			bShutdownDrained.store(true, std::memory_order_release);
-			return;
+			return true;
 		}
 
 		if (Command->Kind == EVaCuusCommandKind::AddView)
@@ -1777,6 +1796,7 @@ void FVaCuusUIThread::DrainCommands()
 				break;
 		}
 	}
+	return bHadCommands;
 }
 
 void FVaCuusUIThread::DrainInput()
@@ -1813,6 +1833,7 @@ void FVaCuusUIThread::DrainInput()
 			continue;
 		}
 
+		Host->RequestFrame();
 		DispatchInputEvent(*Context, *Event);
 	}
 }

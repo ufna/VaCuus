@@ -884,7 +884,8 @@ void ElementStyle::DirtyPropertiesWithUnits(Units units)
 		auto name_property_pair = *it;
 		PropertyId id = name_property_pair.first;
 		const Property& property = name_property_pair.second;
-		if (Any(property.unit & units))
+		if (Any(property.unit & units) || property.unit == Unit::CALC || property.unit == Unit::VAR_EXPRESSION ||
+			property.unit == Unit::SHORTHAND_PLACEHOLDER || (id >= PropertyId::GridTemplateColumns && id <= PropertyId::GridAutoRows))
 			DirtyProperty(id);
 	}
 }
@@ -1056,7 +1057,8 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 				dirty_properties.Insert(id);
 		}
 
-		if (dirty_em_properties && property->unit == Unit::EM)
+		if (dirty_em_properties && (property->unit == Unit::EM || property->unit == Unit::CALC ||
+			(id >= PropertyId::GridTemplateColumns && id <= PropertyId::GridAutoRows)))
 			dirty_properties.Insert(id);
 
 		ComputeValue(values, dp_ratio, vp_dimensions, font_size, document_font_size, dirty_font_face_handle, id, property);
@@ -1300,6 +1302,9 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 		// (font-size computed above)
 		dirty_font_face_handle = true;
 		break;
+	case PropertyId::FontRendering:
+		values.font_rendering((FontRendering)p->Get<int>());
+		break;
 	case PropertyId::FontKerning:
 		values.font_kerning((FontKerning)p->Get<int>());
 		dirty_font_face_handle = true;
@@ -1420,6 +1425,15 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 	case PropertyId::FlexShrink:
 	case PropertyId::FlexWrap:
 	case PropertyId::JustifyContent:
+	case PropertyId::GridTemplateColumns:
+	case PropertyId::GridTemplateRows:
+	case PropertyId::GridAutoColumns:
+	case PropertyId::GridAutoRows:
+	case PropertyId::GridColumn:
+	case PropertyId::GridRow:
+	case PropertyId::GridAutoFlow:
+	case PropertyId::JustifyItems:
+	case PropertyId::JustifySelf:
 		break;
 	// Navigation properties. Must be manually retrieved with 'GetProperty()'.
 	case PropertyId::NavUp:

@@ -184,6 +184,18 @@ public class VaCuusRml : ModuleRules
 		// does not, which is the second half of why this is a Mac-first failure.
 		//
 		// The calls below are OUR module's, where bUsePrecompiled is false, so they always run.
+		// Share the engine's FreeType, ICU and HarfBuzz versions. Dedicated servers may
+		// omit shaping. Some installed SDKs also omit the single-file MSDF generator.
+		if (Target.bCompileFreeType && Target.bCompileICU)
+		{
+			AddEngineThirdPartyPrivateStaticDependencies(Target, "HarfBuzz", "ICU");
+			PrivateDefinitions.Add("VACUUS_TEXT_SHAPING=WITH_HARFBUZZ");
+			string MsdfRoot = Path.Combine(Target.UEThirdPartySourceDirectory, "msdfgen");
+			if (File.Exists(Path.Combine(MsdfRoot, "msdfgen.cpp")) && File.Exists(Path.Combine(MsdfRoot, "msdfgen.h")))
+			{
+				PrivateDefinitions.Add("VACUUS_TEXT_MSDF=WITH_HARFBUZZ");
+			}
+		}
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "FreeType2");
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "zlib");
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "UElibPNG");

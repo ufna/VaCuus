@@ -33,7 +33,7 @@ uint bUseTexture;
  * MainCompositePS below makes for its decode -- and it is why the two modes cannot be
  * collapsed into one multiply.
  */
-uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear
+uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear, 2 = MSDF
 uint TextureAlphaMode; // 0 = Premultiplied, 1 = Opaque, 2 = Straight
 
 void MainPS(
@@ -42,7 +42,18 @@ void MainPS(
 {
 	float4 Tex = bUseTexture ? UITexture.Sample(UISampler, In.UV) : float4(1.0f, 1.0f, 1.0f, 1.0f);
 
-	if (bUseTexture && (TextureEncoding != 0 || TextureAlphaMode != 0))
+	if (TextureEncoding == 2u)
+	{
+		// RGB stores distances over four atlas texels. The median preserves sharp
+		// corners where a single distance channel would round the contour.
+		uint Width, Height;
+		UITexture.GetDimensions(Width, Height);
+		float2 ScreenTexels = rcp(max(fwidth(In.UV) * float2(Width, Height), 1e-6f));
+		float ScreenRange = max(1.0f, 2.0f * (ScreenTexels.x + ScreenTexels.y));
+		float SignedDistance = max(min(Tex.r, Tex.g), min(max(Tex.r, Tex.g), Tex.b)) - 0.5f;
+		Tex = saturate(SignedDistance * ScreenRange + 0.5f).xxxx;
+	}
+	else if (bUseTexture && (TextureEncoding != 0 || TextureAlphaMode != 0))
 	{
 		// Straight colour and coverage, whatever the source convention was.
 		float Alpha = (TextureAlphaMode == 1) ? 1.0f : Tex.a;

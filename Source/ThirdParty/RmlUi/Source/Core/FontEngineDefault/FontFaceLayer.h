@@ -19,7 +19,7 @@ class FontFaceHandleDefault;
 
 class FontFaceLayer {
 public:
-	FontFaceLayer(const SharedPtr<const FontEffect>& _effect);
+	FontFaceLayer(const SharedPtr<const FontEffect>& _effect, bool msdf = false);
 	~FontFaceLayer();
 
 	/// Generates or re-generates the character and texture data for the layer.
@@ -55,6 +55,14 @@ public:
 
 		// Generate the geometry for the character.
 		Mesh& mesh = mesh_list[box.texture_index].mesh;
+
+		if (msdf)
+		{
+			// Distance fields retain sub-texel coordinates under a transform.
+			MeshUtilities::GenerateQuad(mesh, position + box.origin * msdf_scale, box.dimensions * msdf_scale, colour,
+				box.texcoords[0], box.texcoords[1]);
+			return;
+		}
 
 		// VaCuus patch #15 (VENDORED_TAG.txt): the pen is fractional now, and rounding the quad here would put every
 		// glyph back on the pixel grid with the same uneven gaps. On a fraction, the quad stays on the grid one
@@ -106,6 +114,8 @@ private:
 	using CharacterMap = UnorderedMap<Character, TextureBox>;
 	using TextureList = Vector<CallbackTextureSource>;
 
+	bool msdf = false;
+	float msdf_scale = 1.f;
 	SharedPtr<const FontEffect> effect;
 
 	TextureList textures_owned;

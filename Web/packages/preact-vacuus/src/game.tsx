@@ -1,0 +1,69 @@
+// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+import { h } from './index.js';
+import type { ComponentChildren } from 'preact';
+
+type Action = { id: string; label: string; onPress: () => void; disabled?: boolean };
+
+export function ActionButton({ id, label, onPress, disabled }: Action) {
+	return <button id={id} class="vc-action" disabled={disabled || undefined}
+		aria-label={label} onClick={disabled ? undefined : onPress}>{label}</button>;
+}
+
+export function Meter({ id, label, value, max, unit = '' }: {
+	id: string; label: string; value: number; max: number; unit?: string;
+}) {
+	const capacity = Number.isFinite(max) ? Math.max(0, max) : 0;
+	const amount = Number.isFinite(value) ? Math.max(0, Math.min(capacity, value)) : 0;
+	const caption = amount + ' / ' + capacity + unit;
+	return <div class="vc-meter" id={id} role="meter" aria-label={label + ' ' + caption}
+		aria-valuemin="0" aria-valuenow={amount} aria-valuemax={capacity}>
+		<div class="vc-caption">{label}<span class="vc-value">{caption}</span></div>
+		<div class="vc-track"><div class="vc-fill" style={{width: (capacity ? amount * 100 / capacity : 0) + '%'}} /></div>
+	</div>;
+}
+
+export type Slot = { id: string; label: string; count: number; icon?: string };
+export function InventoryGrid({ id, label, items, selected, onSelect }: {
+	id: string; label: string; items: readonly Slot[]; selected?: string; onSelect: (id: string) => void;
+}) {
+	return <div class="vc-grid" role="group" id={id} aria-label={label}>
+		{items.map(item => <button key={item.id} id={id + '-' + item.id}
+			class={item.id === selected ? 'vc-tile vc-selected' : 'vc-tile'}
+			aria-pressed={String(item.id === selected)} aria-label={item.label + ', ' + item.count}
+			onClick={() => onSelect(item.id)}>
+			{item.icon && <svg class="vc-icon" src={item.icon} aria-hidden="true" />}
+			<span class="vc-quantity">{item.count}</span>
+			<div class="vc-name">{item.label}</div>
+		</button>)}
+	</div>;
+}
+
+export type Objective = { id: string; label: string; complete: boolean };
+export function ObjectiveList({ id, label, items }: { id: string; label: string; items: readonly Objective[] }) {
+	return <div id={id} class="vc-objectives">
+		<div class="vc-caption">{label}</div>
+		{items.map(item => <div key={item.id} class={item.complete ? 'vc-task vc-done' : 'vc-task'}
+			role="checkbox" aria-checked={String(item.complete)} aria-readonly="true">
+			<span class="vc-check">{item.complete ? '+' : ' '}</span>{item.label}
+		</div>)}
+	</div>;
+}
+
+export function ToastStack({ id, messages, limit = 3 }: {
+	id: string; messages: readonly {id: string; text: string}[]; limit?: number;
+}) {
+	const count = Math.max(0, Math.floor(limit));
+	return <div id={id} class="vc-toasts" role="status" aria-live="polite">
+		{count > 0 && messages.slice(-count).map(m => <div key={m.id} class="vc-toast">{m.text}</div>)}
+	</div>;
+}
+
+export function DetailPanel({ id, title, action, children }: {
+	id: string; title: string; action: Action; children: ComponentChildren;
+}) {
+	return <div id={id} class="vc-detail" role="group" aria-label={title}>
+		<div class="vc-title">{title}</div>
+		<div class="vc-description">{children}</div>
+		<ActionButton {...action} />
+	</div>;
+}

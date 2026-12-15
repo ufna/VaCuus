@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="430" viewBox="0 0 430 430">
+<g fill="none" stroke="#3af6ff">
+<circle cx="215" cy="215" r="205" stroke-opacity=".4" stroke-width="2"/>
+<circle cx="215" cy="215" r="175" stroke-opacity=".6" stroke-width="10" stroke-dasharray="2 12"/>
+<circle cx="215" cy="215" r="115" stroke-width="3"/>
+<ellipse cx="215" cy="215" rx="68" ry="115" stroke-width="2"/>
+<ellipse cx="215" cy="215" rx="115" ry="55" stroke-width="2"/>
+<path d="M215 100v230M100 215h230" stroke-width="2"/>
+<ellipse transform="rotate(-35 215 215)" cx="215" cy="215" rx="220" ry="70" stroke="#ffac53" stroke-width="5"/>
+<path d="M215 10 A205 205 0 0 1 420 215" stroke-width="10"/>
+</g>
+<circle cx="335" cy="74" r="16" fill="#ffb356"/>
+<circle cx="335" cy="74" r="30" fill="none" stroke="#ffb356" stroke-width="3"/>
+</svg>

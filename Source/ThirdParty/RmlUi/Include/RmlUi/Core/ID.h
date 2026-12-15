@@ -159,6 +159,17 @@ enum class PropertyId : uint8_t {
 
 	RmlUi_Language,
 	RmlUi_Direction,
+	FontRendering,
+
+	GridTemplateColumns,
+	GridTemplateRows,
+	GridAutoColumns,
+	GridAutoRows,
+	GridColumn,
+	GridRow,
+	GridAutoFlow,
+	JustifyItems,
+	JustifySelf,
 
 	NumDefinedIds,
 	FirstCustomId = NumDefinedIds,

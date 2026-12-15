@@ -386,7 +386,7 @@ void FVaCuusBoundModel::CheckTranslationRePush(uint64 CurrentFrame)
 		VaCuusBoundModelPrivate::GTranslationRePushDeadlineFrames);
 }
 
-void FVaCuusBoundModel::ApplyPendingUpdate()
+bool FVaCuusBoundModel::ApplyPendingUpdate()
 {
 	check(FVaCuusUIThread::IsInUIThread());
 
@@ -398,7 +398,7 @@ void FVaCuusBoundModel::ApplyPendingUpdate()
 		// pointers the compile has just freed. (Visibility: the condemning store precedes the
 		// ~100 ms fence, so any frame reaching here after the timeout is far past it.) The
 		// drop command removes this model from the frame loop entirely one drain later.
-		return;
+		return false;
 	}
 
 	if (!bBoundToContext)
@@ -409,13 +409,13 @@ void FVaCuusBoundModel::ApplyPendingUpdate()
 		// fields per frame (its cost is bounded by the number of distinct changed fields, never
 		// by how long this lasts) and leaves NumOutstandingFields() climbing, which is the
 		// observable that says "this model never bound".
-		return;
+		return false;
 	}
 
 	// The echo is folded into ConsumeUpdate -- it stores the applied generation itself, after
 	// this lambda returns, because a forgotten echo is invisible: everything keeps working and
 	// only the republish cost grows.
-	Channel.ConsumeUpdate([this](const FVaCuusModelUpdate& Update) { ApplyUpdate(Update); });
+	return Channel.ConsumeUpdate([this](const FVaCuusModelUpdate& Update) { ApplyUpdate(Update); });
 }
 
 void FVaCuusBoundModel::DirtyTopLevelFromShadow(const FString& TopLevelName)

@@ -104,7 +104,7 @@ int64 GetUnresolvedCount()
  * patches Slate applies on top (noise textures; BufferToSceneTextureScale positive).
  * ONE UB per replay pass with material draws — built lazily by the first such draw.
  */
-static TUniformBufferRef<FViewUniformShaderParameters> CreateViewUniformBuffer(FIntPoint RTSize, const FMatrix44f& Projection)
+TUniformBufferRef<FViewUniformShaderParameters> CreateViewUniformBuffer(FIntPoint RTSize, const FMatrix44f& Projection)
 {
 	static const FEngineShowFlags DefaultShowFlags(ESFIM_Game);
 	const FIntRect ViewRect(0, 0, RTSize.X, RTSize.Y);

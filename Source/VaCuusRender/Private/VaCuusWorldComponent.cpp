@@ -8,6 +8,7 @@
 #include "VaCuusView.h"
 #include "VaCuusWorldInputProcessor.h"
 #include "VaCuusWorldSink.h"
+#include "VaCuusWorldTonemap.h"
 #include "VaCuusCoreCompat.h"
 #include "VaCuusWorldSubsystem.h"
 
@@ -50,11 +51,14 @@ public:
 		return reinterpret_cast<size_t>(&UniquePointer);
 	}
 
-	explicit FVaCuusWorldSceneProxy(UVaCuusWorldComponent* InComponent)
+	FVaCuusWorldSceneProxy(UVaCuusWorldComponent* InComponent, const TSharedPtr<FVaCuusWorldTonemap>& Extension)
 		: FPrimitiveSceneProxy(InComponent)
 		, DrawSize(InComponent->GetCurrentDrawSize())
 		, Pivot(InComponent->Pivot)
 		, MaterialInstance(InComponent->GetMaterialInstance())
+		, TonemapExtension(Extension)
+		, Sink(Extension ? InComponent->GetWorldSink() : nullptr)
+		, bTwoSided(InComponent->bTwoSided)
 	{
 		bWillEverBeLit = false;
 		if (MaterialInstance)
@@ -99,6 +103,11 @@ public:
 				continue;
 			}
 
+			if (TonemapExtension && TonemapExtension->Collect(*Views[ViewIndex], ViewportLocalToWorld, DrawSize, Pivot, bTwoSided, Sink))
+			{
+				continue;
+			}
+
 			FDynamicMeshBuilder MeshBuilder(Views[ViewIndex]->GetFeatureLevel());
 
 			VertexIndices[0] = MeshBuilder.AddVertex(-FVector3f(0, U, V), FVector2f(0, 0), FVector3f(0, -1, 0), FVector3f(0, 0, -1), FVector3f(1, 0, 0), FColor::White);
@@ -139,6 +148,9 @@ private:
 	FVector2D Pivot;
 	UMaterialInstanceDynamic* MaterialInstance;
 	FMaterialRelevance MaterialRelevance;
+	TSharedPtr<FVaCuusWorldTonemap> TonemapExtension;
+	TSharedPtr<FVaCuusWorldSink> Sink;
+	bool bTwoSided;
 };
 
 UVaCuusWorldComponent::UVaCuusWorldComponent()
@@ -204,6 +216,10 @@ void UVaCuusWorldComponent::OnRegister()
 		return;
 	}
 
+	if (bAfterTonemap)
+	{
+		TonemapExtension = FVaCuusWorldTonemap::Acquire_GameThread();
+	}
 	UpdateRenderTarget();
 	UpdateMaterialInstance();
 
@@ -249,6 +265,7 @@ void UVaCuusWorldComponent::OnUnregister()
 	// the slot update -- keeping the old RT across the gap would leave the new sink
 	// destination-less at an unchanged size. Render commands still in flight hold
 	// their own refs to the old sink and old resources.
+	TonemapExtension.Reset();
 	Sink.Reset();
 	RenderTarget = nullptr;
 	MaterialInstance = nullptr;
@@ -338,6 +355,11 @@ void UVaCuusWorldComponent::SetDrawSize(FIntPoint NewDrawSize)
 
 void UVaCuusWorldComponent::SetTwoSided(bool bInTwoSided)
 {
+	if (bTwoSided != bInTwoSided && TonemapExtension)
+	{
+		// In the late pass this flag is part of the proxy snapshot.
+		MarkRenderStateDirty();
+	}
 	bTwoSided = bInTwoSided;
 	if (MaterialInstance)
 	{
@@ -345,6 +367,22 @@ void UVaCuusWorldComponent::SetTwoSided(bool bInTwoSided)
 		// cannot do this any other way at runtime.
 		MaterialInstance->SetScalarParameterValue(TEXT("VaCuusBackfaceOpacity"), bTwoSided ? 1.0f : 0.0f);
 	}
+}
+
+void UVaCuusWorldComponent::SetAfterTonemap(bool bInAfterTonemap)
+{
+	check(IsInGameThread());
+	if (bAfterTonemap == bInAfterTonemap)
+	{
+		return;
+	}
+	bAfterTonemap = bInAfterTonemap;
+	TonemapExtension.Reset();
+	if (bAfterTonemap && Sink)
+	{
+		TonemapExtension = FVaCuusWorldTonemap::Acquire_GameThread();
+	}
+	MarkRenderStateDirty();
 }
 
 void UVaCuusWorldComponent::SetGenerateMips(bool bInGenerateMips)
@@ -402,7 +440,7 @@ FPrimitiveSceneProxy* UVaCuusWorldComponent::CreateSceneProxy()
 	{
 		return nullptr;
 	}
-	return new FVaCuusWorldSceneProxy(this);
+	return new FVaCuusWorldSceneProxy(this, TonemapExtension);
 }
 
 FBoxSphereBounds UVaCuusWorldComponent::CalcBounds(const FTransform& LocalToWorld) const

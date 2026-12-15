@@ -1,0 +1,37 @@
+// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+
+#include "/Engine/Public/Platform.ush"
+
+void MainVS(uint VertexId : SV_VertexID, out float4 Position : SV_POSITION)
+{
+	float2 Corner = float2((VertexId << 1) & 2, VertexId & 2);
+	Position = float4(Corner * float2(2, -2) + float2(-1, 1), 0.5, 1);
+}
+
+Texture2D LayerTexture;
+Texture2D MaskTexture;
+SamplerState LayerSampler;
+float4 InvSizeAndStep;
+float4 Taps[24];
+float CenterWeight;
+int TapPairs;
+uint HasMask;
+
+float4 MainPS(float4 Position : SV_POSITION) : SV_Target0
+{
+	const float2 UV = Position.xy * InvSizeAndStep.xy;
+	float4 Color = LayerTexture.SampleLevel(LayerSampler, UV, 0) * CenterWeight;
+	for (int i = 0; i < TapPairs; ++i)
+	{
+		float2 Offset = InvSizeAndStep.zw * Taps[i].y;
+		Color += Taps[i].x * (LayerTexture.SampleLevel(LayerSampler, UV - Offset, 0) +
+			LayerTexture.SampleLevel(LayerSampler, UV + Offset, 0));
+	}
+
+	// All four channels are premultiplied. Only the mask's alpha contributes.
+	if (HasMask != 0)
+	{
+		Color *= MaskTexture.SampleLevel(LayerSampler, UV, 0).a;
+	}
+	return Color;
+}

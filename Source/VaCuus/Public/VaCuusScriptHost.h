@@ -109,6 +109,9 @@ public:
 	 */
 	virtual void PumpFrame(double NowSeconds) = 0;
 
+	/** Unknown script engines may mutate any DOM during PumpFrame. The default keeps each frame live. */
+	virtual bool RequiresDocumentUpdate(uint32 /*ViewId*/) const { return true; }
+
 	/**
 	 * The controlled GC point, called at the end of every UI frame after the
 	 * record loop (spec 3.6). The host decides whether to actually collect

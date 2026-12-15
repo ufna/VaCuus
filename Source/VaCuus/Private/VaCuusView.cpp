@@ -755,6 +755,13 @@ DEFINE_FUNCTION(UVaCuusView::execUpdateWholeModel)
 	P_NATIVE_END;
 }
 
+void UVaCuusView::RequestAccessibleSnapshot(bool bRequested)
+{
+	check(IsInGameThread());
+	if (Status.IsValid())
+		Status->bAccessibilityRequested.store(bRequested, std::memory_order_relaxed);
+}
+
 void UVaCuusView::SendInput(const FVaCuusInputEvent& Event)
 {
 	check(IsInGameThread());
@@ -788,6 +795,11 @@ void UVaCuusView::SendInput(const FVaCuusInputEvent& Event)
 uint64 UVaCuusView::GetFramesRecorded() const
 {
 	return Status.IsValid() ? Status->FramesRecorded.load(std::memory_order_acquire) : 0;
+}
+
+uint64 UVaCuusView::GetFramesSlept() const
+{
+	return Status.IsValid() ? Status->FramesSlept.load(std::memory_order_acquire) : 0;
 }
 
 uint64 UVaCuusView::GetFramesPublished() const

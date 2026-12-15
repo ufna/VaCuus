@@ -21,6 +21,9 @@
 #include "RenderingThread.h"
 #include "UnrealClient.h"
 #include "Widgets/SWindow.h"
+#if WITH_ACCESSIBILITY
+#include "Widgets/Accessibility/SlateAccessibleMessageHandler.h"
+#endif
 
 // Debug helper for headless verification: request a UI-inclusive screenshot
 // once the view has recorded N frames (0 = off). Serves whatever view the widget
@@ -265,6 +268,9 @@ void SVaCuusWidget::DetachView()
 		ViewPtr->DetachIme();
 	}
 
+#if WITH_ACCESSIBILITY
+	SyncAccessibility(false);
+#endif
 	View.Reset();
 
 	// The view is going away, so there is no document left to navigate: stop suppressing
@@ -357,6 +363,9 @@ void SVaCuusWidget::Tick(const FGeometry& AllottedGeometry, const double InCurre
 		// and for the debug mouse command. Kept even when the view is gone, so a late
 		// query answers with the last real layout instead of an identity transform.
 		CachedInputGeometry = AllottedGeometry;
+#if WITH_ACCESSIBILITY
+		SyncAccessibility(FSlateApplication::IsInitialized() && FSlateApplication::Get().GetAccessibleMessageHandler()->IsActive());
+#endif
 
 		UVaCuusView* ViewPtr = View.Get();
 		if (ViewPtr == nullptr)
@@ -470,6 +479,10 @@ int32 SVaCuusWidget::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGe
 	// still carry no scope -- arch:369's stated unmeasured remainder of rare-event
 	// cost, not part of any per-frame sum.
 	VACUUS_PERF_SCOPE(OnPaint);
+#if WITH_ACCESSIBILITY
+	if (AccessibleChildren.Num() > 0)
+		PaintAccessibleChildren(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+#endif
 	return PaintViewElement(AllottedGeometry, OutDrawElements, LayerId);
 }
 

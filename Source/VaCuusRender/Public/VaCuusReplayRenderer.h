@@ -88,8 +88,7 @@ struct FVaCuusClipMaskStep
  * TWO OPERATIONS STILL FORCE A CLEAR, and both are named rather than hidden:
  *  - SetInverse, always. "Everything except the covered area passes" needs the passing value to
  *    be present where NOTHING was drawn, and no per-pixel write can put it there. (This is
- *    box-shadow's operation -- GeometryBoxShadow.cpp:206, :215, :221 -- so it is rare, and
- *    box-shadow needs two more things this bead does not build.)
+ *    box-shadow's operation -- GeometryBoxShadow.cpp:206, :221.)
  *  - Set, once the counter has climbed past HighWaterValue in a single pass. 8 bits is 255
  *    values and nothing bounds the number of mask changes in a frame, so the counter has to
  *    wrap somewhere; wrapping means a clear.
@@ -243,8 +242,8 @@ public:
 
 	/**
 	 * Consumes only the buffer's resource traffic: uploads NewGeometry/
-	 * NewTextures, retires the Released* handles and advances the generation —
-	 * no RT access, no draw pass. For draining a buffer backlog where only the
+	 * NewTextures, renders NewLayerTextures, retires the Released* handles
+	 * and advances the generation without touching the view RT. For draining a buffer backlog where only the
 	 * newest buffer gets drawn (each buffer repaints the whole frame, so the
 	 * older draws are worthless, but their resource DELTAS are not).
 	 *
@@ -473,8 +472,9 @@ private:
 	/** Creates RHI resources for the buffer's NewGeometry/NewTextures. */
 	void UploadNewResources(FRHICommandList& RHICmdList, const FVaCuusCommandBuffer& Buffer);
 
-	/** Replays Buffer.Commands into OutputRT (assumes OutputRT matches Buffer.ViewSize). */
-	void ReplayCommands(FRHICommandList& RHICmdList, const FVaCuusCommandBuffer& Buffer);
+	/** Replays the view or one self-contained shadow into its own texture. */
+	void ReplayCommands(FRHICommandList& RHICmdList, const FVaCuusCommandBuffer& Buffer,
+		const FVaCuusLayerTextureData* Capture = nullptr);
 
 	/** Retires the buffer's Released* handles and marks its generation consumed. */
 	void RetireBufferResources(const FVaCuusCommandBuffer& Buffer);
@@ -489,6 +489,7 @@ private:
 
 	TMap<FVaCuusGeometryHandle, FGeometry> Geometry;
 	TMap<FVaCuusTextureHandle, FTextureRHIRef> Textures;
+	TSet<FVaCuusTextureHandle> MsdfTextures;
 
 	/**
 	 * Engine textures: handle -> the registry's stable id (spec 2026-08-22). SAME HANDLE
@@ -543,6 +544,7 @@ private:
 	 * strand a later command's Shader handle exactly like a dropped texture.
 	 */
 	TMap<FVaCuusShaderHandle, FVaCuusShaderDesc> Shaders;
+	TMap<FVaCuusFilterHandle, FVaCuusFilterData> Filters;
 
 	/**
 	 * Textures BeginAsyncTextureUploads() created and whose payload it took, held until the
@@ -621,10 +623,8 @@ private:
 	 * for the same reason (same extent, same sample count, same bytes per sample). Nothing pays
 	 * it unless a mask is actually recorded. GetClipMaskStencilBytes() is the observable.
 	 *
-	 * NEITHER PLANE IS EVER STORED OR SAMPLED. The pass clears both at BeginRenderPass and
-	 * discards both at EndRenderPass (ClearDepthStencil_DontStoreDepthStencil), and no
-	 * ShaderResource flag is asked for -- so the glass distiller, the world sink's CopyTexture
-	 * and the Slate composite still see exactly one texture, single-sampled OutputRT, unchanged.
+	 * Layers preserve this attachment across render passes. A single-pass
+	 * replay can discard it immediately. Only OutputRT is sampled downstream.
 	 * The depth plane exists only because no RHI here offers a stencil-only format.
 	 */
 	FTextureRHIRef StencilRT;

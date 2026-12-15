@@ -119,6 +119,19 @@ private:
 	Box box;
 };
 
+class GridContainer final : public ContainerBox {
+public:
+	GridContainer(Element* element, ContainerBox* parent_container) : ContainerBox(Type::GridContainer, element, parent_container) {}
+
+	bool Close(Vector2f visible, Vector2f scrollable, const Box& sized_box, float baseline);
+	const Box* GetIfBox() const override { return &box; }
+	float GetShrinkToFitWidth() const override { return intrinsic_width; }
+	String DebugDumpTree(int depth) const override;
+
+	Box box;
+	float intrinsic_width = 0.f;
+};
+
 /**
     A box where table formatting occurs.
 

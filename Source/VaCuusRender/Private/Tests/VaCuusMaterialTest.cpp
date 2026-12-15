@@ -258,7 +258,7 @@ bool FVaCuusMaterialDecoratorTest::RunTest(const FString& Parameters)
  * asserted as DELTAS from whatever the process counter already reads — the registry is
  * process-wide and deliberately never resets (regression is the checkf'd bug).
  */
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusMaterialMaskIdleTest, "VaCuus.Render.Decorator.MaterialMaskNeverDraws",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusMaterialMaskTest, "VaCuus.Render.Decorator.MaterialMaskDraws",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusStyleSetTest, "VaCuus.Render.Decorator.StyleSet",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -511,27 +511,9 @@ bool FVaCuusStyleSetTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-/**
- * A MATERIAL THAT IS COMPILED AND NEVER DRAWN MUST NOT HOLD THE VIEW OPEN (bead VaCuus-kxa).
- *
- * The freeze remedy above forces a publish per engine frame while a material is live, because a
- * material's pixels change with nothing in the command stream to show for it. "Live" used to mean
- * COMPILED AND NOT RELEASED, and the header said that was affordable "because a decorator that is
- * not drawn is usually not compiled either".
- *
- * `mask-image: shader(<key>)` is the case that broke the premise. The mask decorator's data is
- * built -- and its material compiled -- at GenerateElementData (DecoratorShader.cpp:27-35), and
- * then RmlUi draws it into a layer it wants back as a filter. This renderer refuses that capture
- * and TAKES THE DRAWS BACK (DiscardDrawsInTopLayer). So the shader is compiled, never reaches the
- * screen, and under the old rule kept the view replaying at engine rate forever for pixels nothing
- * composites. bMaterialLive now reads MaterialShadersDrawnThisFrame.
- *
- * The controls are what stop this passing for the wrong reason: the refusal has to have run, the
- * material has to have been COMPILED (or the old predicate would not have fired either), and the
- * same material drawn normally has to still force the republish -- otherwise this would be
- * indistinguishable from having broken the remedy.
- */
-bool FVaCuusMaterialMaskIdleTest::RunTest(const FString& Parameters)
+// A material can animate a mask without changing the command stream. The mask draw
+// has to participate in the same forced republish policy as a regular decorator.
+bool FVaCuusMaterialMaskTest::RunTest(const FString& Parameters)
 {
 	using namespace VaCuusMaterialTest;
 
@@ -589,10 +571,6 @@ bool FVaCuusMaterialMaskIdleTest::RunTest(const FString& Parameters)
 		Rml::RemoveContext(ContextName);
 	};
 
-	// The refusal logs once per recorder, and it is the point of the fixture.
-	AddExpectedMessagePlain(TEXT("SaveLayerAsMaskImage"), ELogVerbosity::Warning,
-		EAutomationExpectedMessageFlags::Contains, 1);
-
 	static const TCHAR* Masked =
 		TEXT("<rml><head><style>")
 		TEXT("body{display:block;width:100%;height:100%;}")
@@ -614,8 +592,6 @@ bool FVaCuusMaterialMaskIdleTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	// CONTROL 1: the material really was compiled. Without this the idle assertion below would
-	// also hold for a fixture where the style key never resolved.
 	FVaCuusShaderHandle MaterialHandle = 0;
 	for (const TPair<FVaCuusShaderHandle, FVaCuusShaderDesc>& Pair : First->NewShaders)
 	{
@@ -624,33 +600,28 @@ bool FVaCuusMaterialMaskIdleTest::RunTest(const FString& Parameters)
 			MaterialHandle = Pair.Key;
 		}
 	}
-	if (!TestTrue(TEXT("the mask's material compiled -- the old predicate would have fired"), MaterialHandle != 0))
+	if (!TestTrue(TEXT("the mask's material compiled"), MaterialHandle != 0))
 	{
 		return false;
 	}
 
-	// CONTROL 2: the refusal ran, and took the draw with it.
-	TestTrue(TEXT("the mask capture was refused"), Recorder.GetUnsupportedTally().SaveLayerAsMaskImageCalls > 0);
 	int32 MaterialDraws = 0;
+	bool bCapturedMask = false;
 	for (const FVaCuusCommand& Command : First->Commands)
 	{
 		MaterialDraws += (Command.Type == EVaCuusCommandType::DrawShader && Command.Shader == MaterialHandle) ? 1 : 0;
+		bCapturedMask |= Command.Type == EVaCuusCommandType::PopLayer && (Command.Texture & VaCuusMaskFilterBit) != 0;
 	}
-	TestEqual(TEXT("and no DrawShader for it survived into the buffer"), MaterialDraws, 0);
-
-	// THE ASSERTION. Four engine frames of identical content: a material that never reaches the
-	// screen must not reopen the idle gate. Before this bead every one of these published.
-	const uint64 SkippedBefore = Recorder.GetNumFramesSkipped();
+	TestTrue(TEXT("the mask layer was captured"), bCapturedMask);
+	TestEqual(TEXT("the material draws into the mask"), MaterialDraws, 1);
 	for (int32 Frame = 0; Frame < 4; ++Frame)
 	{
 		++GFrameCounter;
-		TestNull(TEXT("a compiled-but-never-drawn material leaves the idle gate in charge"),
+		TestNotNull(TEXT("an animated material mask republishes each engine frame"),
 			RecordContextFrame(Recorder, Context).Get());
 	}
-	TestEqual(TEXT("all four were withheld"), int32(Recorder.GetNumFramesSkipped() - SkippedBefore), 4);
 
-	// CONTROL 3, and the one that stops this from passing by having broken the remedy: the SAME
-	// material, drawn the ordinary way, still forces a publish on the next engine frame.
+	// The same material drawn as a regular decorator should republish too.
 	Document->Close();
 	RecordContextFrame(Recorder, Context);
 

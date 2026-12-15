@@ -2,6 +2,8 @@
 /*
  * @vacuus/cli — the VaCuus web toolchain (M5 Task 8, spec §3.1):
  *
+ *   vacuus preview <rml> --out <png> render and verify a document with the standalone CLI
+ *   vacuus benchmark --help         run an isolated Unreal game-thread CPU measurement
  *   vacuus create <name>              scaffold a TSX app + its DevUI document
  *   vacuus build --app <dir>          bundle TSX -> Content/DevUI/<out>/, inline
  *                                     sourcemap, provenance manifest
@@ -18,6 +20,9 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { PLUGIN_ROOT } from '../lib/paths.mjs';
 import { runCreate } from '../lib/create.mjs';
 import { runBuild, runDev } from '../lib/build.mjs';
 import { runLint } from '../lib/lint.mjs';
@@ -37,6 +42,13 @@ async function main() {
 	const [command, ...args] = process.argv.slice(2);
 
 	switch (command) {
+		case 'benchmark':
+		case 'preview': {
+			const exe = join(PLUGIN_ROOT, 'Intermediate', 'Preview', process.platform === 'win32' ? 'vacuus.exe' : 'vacuus');
+			const result = spawnSync(exe, [command, ...args], { stdio: 'inherit' });
+			if (result.error) console.error(result.error.message, 'Build Tools/Preview first. See docs/buyer/preview.md');
+			return result.status ?? 2;
+		}
 		case 'create': {
 			const appsDir = flag(args, '--apps-dir');
 			const devuiDir = flag(args, '--devui-dir');
@@ -74,7 +86,7 @@ async function main() {
 			break;
 	}
 
-	console.error('usage: vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
+	console.error('usage: vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
 	console.error('       build --app <dir> [--devui-dir <dir>] | dev --app <dir> [--devui-dir <dir>] |');
 	console.error('       lint <files...> | symbolicate --bundle <js> [--stack <file>] | manifest [--check]');
 	return 2;

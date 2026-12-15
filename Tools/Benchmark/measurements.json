@@ -1,0 +1,245 @@
+{
+  "date": "2026-12-15",
+  "platform": "Linux",
+  "engine": "UE 5.9 Development, UnrealEditor -game -RenderOffscreen",
+  "renderer": "Vulkan",
+  "size": [
+    1280,
+    720
+  ],
+  "cpu": "AMD Ryzen 9 7950X3D",
+  "gpu": "NVIDIA GeForce RTX 3090 Ti",
+  "runs": [
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 412.111,
+      "p95": 550.441,
+      "tiles": 0,
+      "variant": "Empty",
+      "warmup": 240,
+      "trial": 1
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 742.81,
+      "p95": 1086.994,
+      "tiles": 192,
+      "variant": "ближайшие аналоги",
+      "warmup": 240,
+      "trial": 1
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 426.6425,
+      "p95": 537.747,
+      "tiles": 192,
+      "variant": "ближайшие аналоги",
+      "warmup": 240,
+      "trial": 1
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 591.902,
+      "p95": 887.049,
+      "tiles": 192,
+      "variant": "UMG",
+      "warmup": 240,
+      "trial": 1
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 542.835,
+      "p95": 783.273,
+      "tiles": 192,
+      "variant": "UMG",
+      "warmup": 240,
+      "trial": 1
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 571.7255,
+      "p95": 884.466,
+      "tiles": 192,
+      "variant": "VaCuus",
+      "warmup": 240,
+      "trial": 1
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 431.939,
+      "p95": 633.203,
+      "tiles": 192,
+      "variant": "VaCuus",
+      "warmup": 240,
+      "trial": 1
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 448.9995,
+      "p95": 690.914,
+      "tiles": 0,
+      "variant": "Empty",
+      "warmup": 240,
+      "trial": 2
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 935.5155,
+      "p95": 1516.899,
+      "tiles": 192,
+      "variant": "ближайшие аналоги",
+      "warmup": 240,
+      "trial": 2
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 501.119,
+      "p95": 1031.412,
+      "tiles": 192,
+      "variant": "ближайшие аналоги",
+      "warmup": 240,
+      "trial": 2
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 672.183,
+      "p95": 1153.54,
+      "tiles": 192,
+      "variant": "UMG",
+      "warmup": 240,
+      "trial": 2
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 610.5975,
+      "p95": 1047.379,
+      "tiles": 192,
+      "variant": "UMG",
+      "warmup": 240,
+      "trial": 2
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 554.313,
+      "p95": 1116.971,
+      "tiles": 192,
+      "variant": "VaCuus",
+      "warmup": 240,
+      "trial": 2
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 498.0925,
+      "p95": 859.328,
+      "tiles": 192,
+      "variant": "VaCuus",
+      "warmup": 240,
+      "trial": 2
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 424.179,
+      "p95": 614.96,
+      "tiles": 0,
+      "variant": "Empty",
+      "warmup": 240,
+      "trial": 3
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 686.9745,
+      "p95": 1037.792,
+      "tiles": 192,
+      "variant": "ближайшие аналоги",
+      "warmup": 240,
+      "trial": 3
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 525.278,
+      "p95": 870.019,
+      "tiles": 192,
+      "variant": "ближайшие аналоги",
+      "warmup": 240,
+      "trial": 3
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 637.2665,
+      "p95": 977.802,
+      "tiles": 192,
+      "variant": "UMG",
+      "warmup": 240,
+      "trial": 3
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 626.332,
+      "p95": 943.045,
+      "tiles": 192,
+      "variant": "UMG",
+      "warmup": 240,
+      "trial": 3
+    },
+    {
+      "animated": true,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 629.6285,
+      "p95": 1050.304,
+      "tiles": 192,
+      "variant": "VaCuus",
+      "warmup": 240,
+      "trial": 3
+    },
+    {
+      "animated": false,
+      "metric": "game-thread CPU us/frame",
+      "n": 600,
+      "p50": 451.205,
+      "p95": 653.844,
+      "tiles": 192,
+      "variant": "VaCuus",
+      "warmup": 240,
+      "trial": 3
+    }
+  ]
+}

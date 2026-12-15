@@ -519,6 +519,9 @@ public:
 	 */
 	void SendInput(const FVaCuusInputEvent& Event);
 
+	/** Game thread. A change also wakes an idle document on the next pulse. */
+	void RequestAccessibleSnapshot(bool bRequested);
+
 	uint32 GetViewId() const { return ViewId; }
 
 	/**
@@ -545,6 +548,9 @@ public:
 	 * FVaCuusViewStatus::FramesRecorded for why a waiter wants the recording count.
 	 */
 	uint64 GetFramesRecorded() const;
+
+	/** UI ticks skipped by vacuus.StaticSleep. No layout, snapshot walk or record ran on these ticks. */
+	uint64 GetFramesSlept() const;
 
 	/**
 	 * Frames this view has PUBLISHED to the render thread, i.e. those the idle short-circuit

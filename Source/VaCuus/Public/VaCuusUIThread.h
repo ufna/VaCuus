@@ -449,8 +449,8 @@ private:
 	/** Runs a single UI frame on the worker thread: drain commands, record every view, publish. */
 	void RunFrame();
 
-	/** Applies every queued command, in order, routing each to its view. UI thread. */
-	void DrainCommands();
+	/** Returns true if any command was consumed. UI thread. */
+	bool DrainCommands();
 
 	/**
 	 * Dispatches every queued input event into its view's context, in order.

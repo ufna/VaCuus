@@ -14,6 +14,7 @@ target_sources(rmlui_core PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}/FontFamily.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FontProvider.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FontProvider.h"
+	"${CMAKE_CURRENT_SOURCE_DIR}/FontShaper.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FontTypes.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FreeTypeInterface.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FreeTypeInterface.h"

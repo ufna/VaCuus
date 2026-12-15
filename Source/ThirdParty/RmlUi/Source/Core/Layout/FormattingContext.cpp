@@ -6,6 +6,7 @@
 #include "BlockFormattingContext.h"
 #include "ContainerBox.h"
 #include "FlexFormattingContext.h"
+#include "GridFormattingContext.h"
 #include "LayoutBoundary.h"
 #include "LayoutBox.h"
 #include "LayoutDetails.h"
@@ -73,6 +74,8 @@ UniquePtr<LayoutBox> FormattingContext::FormatIndependentByType(ContainerBox* pa
 
 	auto& computed = element->GetComputedValues();
 	const Display display = computed.display();
+	if (display == Display::Grid || display == Display::InlineGrid)
+		return GridFormattingContext::Format(parent_container, element, override_initial_box);
 	if (display == Display::Flex || display == Display::InlineFlex)
 	{
 		type = FormattingContextType::Flex;

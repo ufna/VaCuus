@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <title>Division promotion / SVG and Lottie</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+#burst { decorator:radial-gradient(circle at 50% 40%,#ffc129,#ff4818 26%,#951431 56%,#240826 87%); }
+#flare { decorator:repeating-linear-gradient(124deg,#ff78440f 0px,#ff78440f 108px,#5020311f 108px,#5020311f 186px); }
+#sparks { left:324px; top:-169px; width:952px; height:952px; }
+#medal { left:320px; top:81px; width:960px; height:544px; }
+#banner { top:565px; left:602px; width:396px; height:56px; transform:skewX(-19deg); background-color:#ffde5c; }
+#promotion { top:578px; color:#2b0b24; }
+#division { top:600px; font-size:152px; color:#fff9da; font-effect:shadow(5px 10px #6f0b22); }
+#score { top:806px; color:#ffdf80; }
+    </style>
+    <script src="stage.js"></script>
+</head>
+<body>
+<div id="stage">
+<div id="burst" class="fill"/>
+    <div id="flare" class="fill"/>
+    <svg class="fill" src="confetti.svg"/>
+    <lottie id="sparks" src="sparks.json"/>
+    <svg id="medal" src="crest.svg"/>
+    <div id="banner"/>
+    <div id="promotion" class="center label">RANK PROMOTION</div>
+    <div id="division" class="center">GOLD DIVISION</div>
+    <div id="score" class="center label">SEASON 04   /   +480 XP</div>
+</div>
+</body>
+</rml>

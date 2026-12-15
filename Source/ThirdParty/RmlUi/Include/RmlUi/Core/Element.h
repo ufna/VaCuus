@@ -87,6 +87,9 @@ public:
 	/// @return The address of the element.
 	String GetAddress(bool include_pseudo_classes = false, bool include_parents = true) const;
 
+	/// Opaque UI-thread identity for stale accessibility actions, independent of the author-provided id.
+	uint64_t GetAccessibleId() const;
+
 	/// Sets the position of this element, as a two-dimensional offset from another element.
 	/// @param[in] offset The offset (in pixels) of our primary box's top-left border corner from our offset parent's top-left border corner.
 	/// @param[in] offset_parent The element this element is being positioned relative to.

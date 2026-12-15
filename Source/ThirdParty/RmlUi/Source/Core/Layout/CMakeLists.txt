@@ -8,6 +8,8 @@ target_sources(rmlui_core PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}/BlockFormattingContext.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/ContainerBox.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/ContainerBox.h"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GridFormattingContext.cpp"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GridFormattingContext.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FlexFormattingContext.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FlexFormattingContext.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FloatedBoxSpace.cpp"

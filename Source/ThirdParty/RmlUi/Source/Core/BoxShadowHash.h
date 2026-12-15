@@ -109,6 +109,7 @@ struct hash<::Rml::BoxShadowGeometryInfo> {
 		using namespace ::Rml::Utilities;
 		size_t seed = size_t(849128392);
 
+		HashCombine(seed, in.owner);
 		HashCombine(seed, in.background_color);
 		for (const auto& v : in.border_colors)
 		{

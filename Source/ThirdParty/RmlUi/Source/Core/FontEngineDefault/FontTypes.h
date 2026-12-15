@@ -7,6 +7,7 @@
 namespace Rml {
 
 using FontFaceHandleFreetype = uintptr_t;
+inline constexpr float MsdfPixelsPerEm = 32.f;
 
 struct FaceVariation {
 	Style::FontWeight weight;

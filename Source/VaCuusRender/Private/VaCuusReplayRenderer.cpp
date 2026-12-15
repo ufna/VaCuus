@@ -5,6 +5,7 @@
 #include "VaCuusTextureRegistry.h" // stable id -> the registered UTexture's RHI reference
 
 #include "VaCuusDefines.h"
+#include "VaCuusLayerPasses.h"
 #include "VaCuusMaterialDraw.h"
 #include "VaCuusStats.h"
 #include "VaCuusUIShaders.h"
@@ -187,13 +188,13 @@ FVaCuusClipMaskStep FVaCuusClipMaskState::Step(EVaCuusClipMaskOp Op)
 	return Result;
 }
 
-bool BufferUsesClipMask(const FVaCuusCommandBuffer& Buffer)
+static bool UsesClipMask(const TArray<FVaCuusCommand>& Commands)
 {
 	// RenderToClipMask, not EnableClipMask: RenderManager::ApplyClipMask calls
 	// EnableClipMask(false) on every mask TEARDOWN as well (RenderManager.cpp:158-159, reached
 	// from ResetState at :178-190), so a frame that never masked anything still carries disable
 	// edges. Only a RenderToClipMask means a stencil was actually written.
-	for (const FVaCuusCommand& Command : Buffer.Commands)
+	for (const FVaCuusCommand& Command : Commands)
 	{
 		if (Command.Type == EVaCuusCommandType::RenderToClipMask)
 		{
@@ -201,6 +202,11 @@ bool BufferUsesClipMask(const FVaCuusCommandBuffer& Buffer)
 		}
 	}
 	return false;
+}
+
+bool BufferUsesClipMask(const FVaCuusCommandBuffer& Buffer)
+{
+	return UsesClipMask(Buffer.Commands);
 }
 
 
@@ -291,7 +297,7 @@ void FVaCuusReplayRenderer::ConsumeResources(FRHICommandList& RHICmdList, const 
 		return;
 	}
 
-	// Resource traffic only — no RT, no draws. See the header for why
+	// Resource traffic includes shadows, but never touches the view RT. See the header for why
 	// consuming releases of a skipped buffer before the next one draws is
 	// sound (the next buffer was recorded after these releases were issued).
 	UploadNewResources(RHICmdList, Buffer);
@@ -336,11 +342,16 @@ void FVaCuusReplayRenderer::RetireBufferResources(const FVaCuusCommandBuffer& Bu
 		// one release list. A handle is only ever in one of them, so the second Remove is
 		// a miss and costs a hash.
 		Textures.Remove(Handle);
+		MsdfTextures.Remove(Handle);
 		ExternalTextures.Remove(Handle);
 	}
 	for (const FVaCuusShaderHandle Handle : Buffer.ReleasedShaders)
 	{
 		Shaders.Remove(Handle);
+	}
+	for (const FVaCuusFilterHandle Handle : Buffer.ReleasedFilters)
+	{
+		Filters.Remove(Handle);
 	}
 
 	LastConsumedGeneration = Buffer.Generation;
@@ -358,7 +369,9 @@ void FVaCuusReplayRenderer::ReleaseResources()
 	check(IsInRenderingThread());
 	Geometry.Empty();
 	Textures.Empty();
+	MsdfTextures.Empty();
 	Shaders.Empty();
+	Filters.Empty();
 	ExternalTextures.Empty();
 	// Teardown is a census change like any other, and the loudest one: without this a view
 	// that dropped every texture would keep its last published figure until it was destroyed.
@@ -480,23 +493,7 @@ void FVaCuusReplayRenderer::EnsureStencilTarget(FRHICommandList& RHICmdList, FIn
 		return;
 	}
 
-	// NO ShaderResource FLAG and no resolve target: nothing samples this and nothing reads it
-	// after the pass. Same argument as MSAART's, one step further -- MSAART is at least a
-	// resolve SOURCE, this is neither. DepthStencilTargetable is the whole requirement.
-	//
-	// The clear binding is what BeginRenderPass's Clear action uses, so stencil 0 here is the
-	// same 0 FVaCuusClipMaskState::BeginPass() assumes. Depth 0 matches the projection's pinned
-	// clip z of 0.5 in no particular way and does not need to: every depth-stencil state this
-	// pass binds has bEnableDepthWrite = false and CF_Always, so the depth plane is inert.
-	const FRHITextureCreateDesc Desc =
-		FRHITextureCreateDesc::Create2D(TEXT("VaCuusClipMaskStencil"), ViewSize, PF_DepthStencil)
-			.SetFlags(ETextureCreateFlags::DepthStencilTargetable)
-			.SetClearValue(FClearValueBinding::DepthZero)
-			.SetNumSamples(uint8(SampleCount))
-			// Only ever a depth-stencil attachment, so DSVWrite is both its initial and its only
-			// state -- the same "no second state to be in" argument MSAART's declaration makes.
-			.SetInitialState(ERHIAccess::DSVWrite);
-	StencilRT = RHICmdList.CreateTexture(Desc);
+	StencilRT = FVaCuusLayerPasses::CreateStencil(RHICmdList, ViewSize, SampleCount);
 
 	if (!bLoggedStencilTarget)
 	{
@@ -790,6 +787,21 @@ void FVaCuusReplayRenderer::UploadNewResources(FRHICommandList& RHICmdList, cons
 
 	for (const TPair<FVaCuusTextureHandle, FVaCuusTextureData>& Pair : Buffer.NewTextures)
 	{
+		// Track the encoding at install time on both upload paths. A later payload may
+		// replace a placeholder or atlas using the same handle.
+		const auto InstallTexture = [this, &Pair](FTextureRHIRef&& Texture)
+		{
+			Textures.Add(Pair.Key, MoveTemp(Texture));
+			if (Pair.Value.bMsdf)
+			{
+				MsdfTextures.Add(Pair.Key);
+			}
+			else
+			{
+				MsdfTextures.Remove(Pair.Key);
+			}
+		};
+
 		// THE ASYNC HANDOVER, and it happens BEFORE the payload check because
 		// BeginAsyncTextureUploads MOVED this payload into its task: what is left in NewTextures
 		// is a zero-byte entry the ensure below would report as a corrupt buffer. Installing the
@@ -802,7 +814,7 @@ void FVaCuusReplayRenderer::UploadNewResources(FRHICommandList& RHICmdList, cons
 		const TPair<uint64, FVaCuusTextureHandle> ParkKey{Buffer.Generation, Pair.Key};
 		if (FTextureRHIRef* Parked = PendingAsyncTextures.Find(ParkKey))
 		{
-			Textures.Add(Pair.Key, MoveTemp(*Parked));
+			InstallTexture(MoveTemp(*Parked));
 			PendingAsyncTextures.Remove(ParkKey);
 			continue;
 		}
@@ -819,7 +831,7 @@ void FVaCuusReplayRenderer::UploadNewResources(FRHICommandList& RHICmdList, cons
 		const FUpdateTextureRegion2D Region(0, 0, 0, 0, uint32(Data.Size.X), uint32(Data.Size.Y));
 		RHICmdList.UpdateTexture2D(Texture, 0, Region, uint32(Data.Size.X) * 4u, Data.RGBA.GetData());
 
-		Textures.Add(Pair.Key, MoveTemp(Texture));
+		InstallTexture(MoveTemp(Texture));
 		NumSyncTextureUploads.fetch_add(1, std::memory_order_release);
 	}
 
@@ -840,6 +852,18 @@ void FVaCuusReplayRenderer::UploadNewResources(FRHICommandList& RHICmdList, cons
 	{
 		ExternalTextures.Add(Pair.Key, Pair.Value.StableId);
 	}
+	for (const TPair<FVaCuusFilterHandle, FVaCuusFilterData>& Pair : Buffer.NewFilters)
+	{
+		Filters.Add(Pair.Key, Pair.Value);
+	}
+
+	// A later frame may reference this texture without ever publishing its
+	// construction again. This must also run when Slate drains skipped frames.
+	for (const FVaCuusLayerTextureData& Capture : Buffer.NewLayerTextures)
+	{
+		ReplayCommands(RHICmdList, Buffer, &Capture);
+	}
+
 }
 
 namespace VaCuusReplayPrivate
@@ -907,9 +931,11 @@ FRHIDepthStencilState* DepthStencilStateFor(EBoundDS Which)
 }
 } // namespace VaCuusReplayPrivate
 
-void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FVaCuusCommandBuffer& Buffer)
+void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FVaCuusCommandBuffer& Buffer,
+	const FVaCuusLayerTextureData* Capture)
 {
-	const FIntPoint RTSize = Buffer.ViewSize;
+	const TArray<FVaCuusCommand>& Commands = Capture ? Capture->Commands : Buffer.Commands;
+	const FIntPoint RTSize = Capture ? Capture->Size : Buffer.ViewSize;
 	const FMatrix44f Projection = VaCuusReplay::MakePixelToClipMatrix(RTSize);
 	int32 NumDrawCalls = 0;
 
@@ -935,66 +961,32 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 		return;
 	}
 
-	// THE MSAA FORK (bead VaCuus-3tg), and it is the whole of it: with the knob on, the draws
-	// below rasterize into the multisampled companion and the pass's STORE ACTION resolves them
-	// into OutputRT at EndRenderPass. Nothing between these two lines changes -- same viewport,
-	// same scissor arithmetic, same projection, same PSOs (every BindPipeline here builds from
-	// ApplyCachedRenderTargets, which reads the sample count off the bound RT), and the same
-	// single-sampled OutputRT for everything downstream.
-	//
-	// The DESTINATION is the only resource whose state moves. OutputRT goes SRVMask -> RTV
-	// without the knob and SRVMask -> ResolveDst with it (the access RDG itself asserts for a
-	// resolve target, RHIValidationContext.h:1078); MSAART is created in RTV and stays there.
-	const bool bResolve = MSAART.IsValid();
-	FRHITexture* ColorTarget = bResolve ? MSAART.GetReference() : OutputRT.GetReference();
-	const ERHIAccess DestAccess = bResolve ? ERHIAccess::ResolveDst : ERHIAccess::RTV;
-
-	// THE CLIP-MASK FORK (bead VaCuus-4ik), and it is paid for only by documents that use one.
-	// The scan is what makes the stencil allocation lazy; EnsureStencilTarget must run HERE,
-	// before BeginRenderPass, because creating a texture inside a render pass is illegal.
-	const bool bClipMask = VaCuusReplay::BufferUsesClipMask(Buffer);
-	if (bClipMask)
+	FVaCuusLayerPasses::FSurface Root;
+	FTextureRHIRef Stencil;
+	if (Capture)
 	{
-		EnsureStencilTarget(RHICmdList, RTSize);
+		const int32 PlatformMax = GDynamicRHI ? int32(GDynamicRHI->RHIGetPlatformTextureMaxSampleCount()) : 1;
+		const int32 Samples = VaCuusReplay::ResolveViewSampleCount(
+			CVarVaCuusViewSampleCount.GetValueOnRenderThread(), PlatformMax);
+		Root = FVaCuusLayerPasses::CreateSurface(RHICmdList, RTSize, Samples, Capture->Root);
+		if (VaCuusReplay::UsesClipMask(Commands))
+		{
+			Stencil = FVaCuusLayerPasses::CreateStencil(RHICmdList, RTSize, Samples);
+		}
+	}
+	else
+	{
+		Root.Color = OutputRT;
+		Root.Multisampled = MSAART;
+		if (VaCuusReplay::BufferUsesClipMask(Buffer))
+		{
+			EnsureStencilTarget(RHICmdList, RTSize);
+			Stencil = StencilRT;
+		}
 	}
 
-	RHICmdList.Transition(FRHITransitionInfo(OutputRT, ERHIAccess::SRVMask, DestAccess));
-
-	FRHIRenderPassInfo RPInfo(ColorTarget,
-		bResolve ? ERenderTargetActions::Clear_Resolve : ERenderTargetActions::Clear_Store,
-		bResolve ? OutputRT.GetReference() : nullptr);
-
-	// ASSIGNED RATHER THAN PASSED TO A CONSTRUCTOR, and that is forced rather than stylistic:
-	// every FRHIRenderPassInfo overload that takes both a colour resolve and a depth target
-	// asserts `check(!ResolveColorRT || ResolveColorRT->IsMultisampled())`
-	// (RHIResources.h:5526) -- which is the wrong texture to test, since a resolve DESTINATION
-	// is single-sampled by definition, and our OutputRT would trip it. The fields are public and
-	// the three-argument overload above already left them at "no depth", so filling them in
-	// afterwards is the same render pass with none of the false assertion.
-	if (bClipMask && StencilRT.IsValid())
+	FVaCuusLayerPasses Layers(RHICmdList, Commands, Filters, Buffer.CompositeFilters, Root, Stencil);
 	{
-		RPInfo.DepthStencilRenderTarget.DepthStencilTarget = StencilRT.GetReference();
-		RPInfo.DepthStencilRenderTarget.ResolveTarget = nullptr;
-
-		// CLEAR AT ENTRY, DISCARD AT EXIT. The clear is what FVaCuusClipMaskState::BeginPass()
-		// assumes (stencil 0 everywhere, so its first Set can use value 1), and it is free --
-		// a tile-based GPU folds a clear-on-load into the pass and never touches memory for it.
-		// DontStore is what keeps this attachment invisible downstream: nothing reads the
-		// stencil after EndRenderPass, so there is no store and no resolve.
-		RPInfo.DepthStencilRenderTarget.Action = EDepthStencilTargetActions::ClearDepthStencil_DontStoreDepthStencil;
-
-		// DepthWrite_StencilWrite, not DepthNop_StencilWrite, even though no state below writes
-		// depth: Nop asks the RHI to leave that plane's layout alone, which then needs
-		// RPInfo.NopAccess set correctly for the RHIs that track planes separately
-		// (RHIResources.h:5374-5375). Declaring both writable is the permissive answer, costs one
-		// clear of a plane we discard anyway, and cannot be got subtly wrong.
-		RPInfo.DepthStencilRenderTarget.ExclusiveDepthStencil = FExclusiveDepthStencil::DepthWrite_StencilWrite;
-	}
-
-	RHICmdList.BeginRenderPass(RPInfo, TEXT("VaCuusReplay"));
-	{
-		RHICmdList.SetViewport(0.0f, 0.0f, 0.0f, float(RTSize.X), float(RTSize.Y), 1.0f);
-
 		FGraphicsPipelineStateInitializer GraphicsPSOInit;
 		RHICmdList.ApplyCachedRenderTargets(GraphicsPSOInit);
 		// Premultiplied-alpha blend for both color and alpha, so the RT
@@ -1105,8 +1097,9 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 		// memcpy's Rml's column-major matrix, which lands as the transpose).
 		FMatrix44f CurrentTransform = FMatrix44f::Identity;
 
-		for (const FVaCuusCommand& Command : Buffer.Commands)
+		for (int32 Index = 0; Index < Commands.Num(); ++Index)
 		{
+			const FVaCuusCommand& Command = Commands[Index];
 			switch (Command.Type)
 			{
 				case EVaCuusCommandType::DrawGeometry:
@@ -1155,6 +1148,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 						{
 							TextureRHI = *Found;
 							bUseTexture = 1;
+							TextureEncoding = MsdfTextures.Contains(Command.Texture) ? 2u : 0u;
 						}
 						else if (const uint64* StableId = ExternalTextures.Find(Command.Texture))
 						{
@@ -1395,13 +1389,13 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 					const int32 MinY = FMath::Clamp(Command.Scissor.Min.Y, 0, RTSize.Y);
 					const int32 MaxX = FMath::Clamp(Command.Scissor.Max.X, MinX, RTSize.X);
 					const int32 MaxY = FMath::Clamp(Command.Scissor.Max.Y, MinY, RTSize.Y);
-					RHICmdList.SetScissorRect(true, uint32(MinX), uint32(MinY), uint32(MaxX), uint32(MaxY));
+					Layers.SetScissor(FIntRect(MinX, MinY, MaxX, MaxY));
 					break;
 				}
 
 				case EVaCuusCommandType::DisableScissor:
 				{
-					RHICmdList.SetScissorRect(false, 0, 0, 0, 0);
+					Layers.SetScissor(FIntRect(FIntPoint::ZeroValue, RTSize));
 					break;
 				}
 
@@ -1415,20 +1409,16 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 				case EVaCuusCommandType::PopLayer:
 				case EVaCuusCommandType::CompositeLayers:
 				{
-					// PASS-THROUGH IN v1, DELIBERATELY (M5 spec §2(d)) — glass is not a
-					// replay effect. Replay runs only on publish and the idle gate makes
-					// publishes ~never on a static HUD, so a backdrop baked here would
-					// freeze over the moving scene; the M5 Task 3 pipeline instead distills
-					// these commands from the BUFFER into a glass list the Slate element
-					// composites per engine frame (backdrop-glass.md §5, design A).
-					//
-					// Skipping cannot misplace any draw: a backdrop-only sequence issues no
-					// geometry between its PushLayer and PopLayer — only the two composites
-					// (ElementEffects.cpp:277-306). For element `filter:`/`mask-image:`
-					// content (the Exit-stage stack, ElementEffects.cpp:308-340), draws
-					// recorded "into" the pushed layer land directly in the base RT and the
-					// filtered composite is skipped, i.e. the element renders unfiltered —
-					// the pre-M5 behavior for those properties, kept for v1.
+					Layers.HandleCommand(Index, ContentDSState(), ContentRef(), NumDrawCalls);
+					// A resumed layer loads depth and stencil where the root
+					// cleared them. The pipeline cache checks these actions too
+					// (PipelineStateCache.cpp:4775-4780).
+					RHICmdList.ApplyCachedRenderTargets(GraphicsPSOInit);
+					BoundPS = EBoundPS::None;
+					BoundDS = EBoundDS::None;
+					BoundStencilRef = -1;
+					MaterialPassState.BoundMaterialPS = nullptr;
+					MaterialPassState.BoundStencilRef = -1;
 					break;
 				}
 
@@ -1454,7 +1444,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 					// ancestor silently disabled ALL clipping in its subtree. Same sentence for a
 					// border-radius on a clip container, which takes the mask path with no
 					// transform involved at all.
-					if (!StencilRT.IsValid())
+					if (!Stencil.IsValid())
 					{
 						// Only reachable if the pre-pass scan and this walk disagree, which they
 						// cannot -- BufferUsesClipMask tests for exactly this command type. Guarded
@@ -1558,9 +1548,11 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 		// so they replay where the document put them — with recorded scissor and
 		// z-order — instead of always painting over the whole frame's content.
 	}
-	RHICmdList.EndRenderPass();
-
-	RHICmdList.Transition(FRHITransitionInfo(OutputRT, DestAccess, ERHIAccess::SRVMask));
+	Layers.Finish();
+	if (Capture)
+	{
+		Textures.Add(Capture->Texture, MoveTemp(Root.Color));
+	}
 
 	// SET, not INC, and no longer "one replay per frame so these read as per-frame". Since the
 	// M2 Task 12 idle gate there are frames with NO replay at all, and what saves these two
@@ -1575,7 +1567,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 	// target. Zero here means "nothing changed", not "nothing is drawn". The steady per-second
 	// view of the same thing is vacuus.M1HUD.PerfLog's published/skipped line.
 	SET_DWORD_STAT(STAT_VaCuusDrawCalls, NumDrawCalls);
-	SET_DWORD_STAT(STAT_VaCuusCommands, Buffer.Commands.Num());
+	SET_DWORD_STAT(STAT_VaCuusCommands, Commands.Num());
 	SET_DWORD_STAT(STAT_VaCuusClipMaskDraws, NumClipMaskDraws);
 	FVaCuusPerfLog::AddDraws(NumDrawCalls);
 }

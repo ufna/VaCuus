@@ -1,0 +1,53 @@
+<rml>
+<head>
+    <title>Neon Bay / Telemetry</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+#shade { decorator:linear-gradient(180deg,#010525bb,#09032a00 42%,#08062900 62%,#020525e6); }
+#position { left:72px; top:14px; font-size:128px; color:#edff35; }
+#field { left:193px; top:76px; font-size:58px; }
+#lap { left:345px; top:83px; font-size:46px; color:#07ffff; }
+.driver {
+    left:85px; width:304px; height:56px; padding-left:22px; background-color:#080d26d9;
+    transform:skewX(-11deg); border-left:8px #fe3590; font-size:38px;
+}
+#pilot { top:178px; background-color:#edff35; color:#070c1e; border-left-color:#edff35; }
+#second { top:241px; left:73px; }
+#third { top:304px; left:61px; border-left-color:#22faff; }
+#target { right:82px; top:66px; color:#21ffff; }
+#distance { right:80px; top:86px; font-size:96px; }
+#race { left:79px; bottom:151px; color:#edff35; }
+#track { left:72px; bottom:44px; font-size:96px; }
+#speed { right:207px; bottom:83px; font-size:170px; }
+#units { right:81px; bottom:117px; font-size:48px; color:#edff35; }
+#gauge {
+    right:86px; bottom:72px; width:452px; height:31px; background-color:#2d4164;
+    transform:skewX(-24deg);
+}
+#boost { height:100%; decorator:linear-gradient(90deg,#16fbe9,#edff35); }
+#ticks { width:100%; height:100%; decorator:repeating-linear-gradient(90deg,#0b102eff 0px,#0b102eff 5px,#0b102e00 5px,#0b102e00 28px); }
+    </style>
+    <script src="stage.js"></script>
+    <script src="hud.js"></script>
+</head>
+<body data-model="hud">
+<div id="stage">
+<img class="fill" src="circuit.png"/>
+    <div class="fill" id="shade"/>
+    <div id="position">01</div><div id="field">/ 08</div>
+    <div id="lap">LAP   02 / 03</div>
+    <div id="pilot" class="driver">01      RIN</div>
+    <div id="second" class="driver">02      AXEL</div>
+    <div id="third" class="driver">03      JUNE</div>
+    <div id="target" class="label">CHECKPOINT</div>
+    <div id="distance">{{Target.Distance}} M</div>
+    <div id="race" class="label">MIDNIGHT CIRCUIT</div>
+    <div id="track">NEON BAY</div>
+    <div id="speed">290</div><div id="units">KM/H</div>
+    <div id="gauge">
+        <div id="boost" data-style-width="Health + '%'"/>
+        <div id="ticks"/>
+    </div>
+</div>
+</body>
+</rml>

@@ -12,6 +12,25 @@ namespace Rml
 class Context;
 }
 
+enum class EVaCuusAccessibleRole : uint8
+{
+	Text, Button, CheckBox, Link, Image, Edit, Slider, ComboBox
+};
+
+/** Plain data only. Passwords never enter the accessibility tree. */
+struct FVaCuusAccessibleNode
+{
+	uint64 Id = 0;
+	EVaCuusAccessibleRole Role = EVaCuusAccessibleRole::Text;
+	FIntRect Rect = FIntRect(0, 0, 0, 0);
+	FString Name;
+	FString Value;
+	bool bDisabled = false;
+	bool bPassword = false;
+	bool bChecked = false;
+	bool bFocused = false;
+};
+
 /**
  * What one reported rect is, beyond "the UI wants pointer events here".
  *
@@ -443,6 +462,9 @@ struct FVaCuusInteractiveSnapshot
 	 */
 	TArray<FVaCuusMeasuredRect> MeasuredRects;
 
+	/** Flat reading order. Empty while the native accessibility bridge is inactive. */
+	TArray<FVaCuusAccessibleNode> AccessibleNodes;
+
 	/**
 	 * Cursor shape the UI wants, for SVaCuusWidget::OnCursorQuery. RmlUi pushes
 	 * cursor changes through SystemInterface::SetMouseCursor and only on change, so
@@ -664,6 +686,7 @@ struct FVaCuusInteractiveSnapshot
 		InteractiveRects.Reset();
 		RectFlags.Reset();
 		MeasuredRects.Reset();
+		AccessibleNodes.Reset();
 		Cursor = EMouseCursor::Default;
 		bWantsKeyboardFocus = false;
 		bTabEntersFocus = false;
@@ -717,7 +740,8 @@ struct FVaCuusSnapshotBuildStats
  * ever reaches the returned snapshot.
  */
 VACUUS_API FVaCuusSnapshotBuildStats BuildVaCuusInteractiveSnapshot(
-	Rml::Context& Context, FIntPoint ViewSize, uint64 Generation, FVaCuusInteractiveSnapshot& OutSnapshot);
+	Rml::Context& Context, FIntPoint ViewSize, uint64 Generation, FVaCuusInteractiveSnapshot& OutSnapshot,
+	bool bCollectAccessibility = false);
 
 /**
  * The cursor RmlUi last asked for, and a serial that only moves when it did.

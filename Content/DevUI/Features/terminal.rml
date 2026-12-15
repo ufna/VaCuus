@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <title>Transfer gate</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+body { background-color:#00000000; }
+#gate { left:12px; top:12px; width:1056px; height:736px; background-color:#031932ef; border:4px #5fefff; border-radius:32px; }
+#station { left:48px; top:36px; font-size:30px; color:#63faff; letter-spacing:5px; }
+#code { top:22px; right:47px; font-size:48px; color:#6efdff; }
+#destination { top:117px; left:45px; font-size:139px; }
+#strip { top:99px; width:100%; height:2px; background-color:#4fefff80; }
+#travel { left:48px; top:302px; color:#ffb152; font-size:48px; letter-spacing:3px; }
+#boarding { left:51px; top:435px; color:#abcfde; }
+#minutes { top:466px; left:46px; font-size:90px; }
+#stamp { bottom:0; height:107px; width:100%; background-color:#2ae9ea; color:#02172c; border-radius:0px 0px 25px 25px; padding:19px 44px; font-size:55px; }
+svg { left:575px; top:142px; width:425px; height:425px; }
+    </style>
+</head>
+<body>
+    <div id="gate">
+        <div id="station" class="label">ORBITAL TRANSIT</div><div id="code">GATE 07</div>
+        <div id="strip"/>
+        <div id="destination">EUROPA</div>
+        <div id="travel">EXPRESS / E-21</div>
+        <div id="boarding" class="label">DEPARTURE</div><div id="minutes">18:45 UTC</div>
+        <svg src="orbit.svg"/>
+        <div id="stamp">NOW BOARDING    /    DECK B</div>
+    </div>
+</body>
+</rml>

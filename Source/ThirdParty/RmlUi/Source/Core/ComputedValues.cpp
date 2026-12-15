@@ -59,18 +59,24 @@ const Property* ComputedValues::GetLocalPropertyWithResolvedVariables(PropertyId
 float ResolveValueOr(Style::LengthPercentageAuto length, float base_value, float default_value)
 {
 	if (length.type == Style::LengthPercentageAuto::Length)
-		return length.value;
+		return length.clamp_to_zero ? Math::Max(0.f, length.value) : length.value;
 	else if (length.type == Style::LengthPercentageAuto::Percentage && base_value >= 0.f)
-		return length.value * 0.01f * base_value;
+	{
+		const float result = length.value * 0.01f * base_value + length.offset;
+		return length.clamp_to_zero ? Math::Max(0.f, result) : result;
+	}
 	return default_value;
 }
 
 float ResolveValueOr(Style::LengthPercentage length, float base_value, float default_value)
 {
 	if (length.type == Style::LengthPercentage::Length)
-		return length.value;
+		return length.clamp_to_zero ? Math::Max(0.f, length.value) : length.value;
 	else if (length.type == Style::LengthPercentage::Percentage && base_value >= 0.f)
-		return length.value * 0.01f * base_value;
+	{
+		const float result = length.value * 0.01f * base_value + length.offset;
+		return length.clamp_to_zero ? Math::Max(0.f, result) : result;
+	}
 	return default_value;
 }
 
