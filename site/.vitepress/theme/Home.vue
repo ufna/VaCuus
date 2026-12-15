@@ -31,7 +31,11 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
       </div>
       <div class="wind" aria-hidden="true"></div>
       <div class="pitch">
-        <div class="eyebrow"><Icon name="unreal" :size="25"/> Unreal Engine 5 <i></i> UI plugin</div>
+        <div class="eyebrow">
+          <Icon name="unreal" :size="42"/>
+          <strong>Unreal Engine <span>5</span></strong>
+          UI plugin
+        </div>
         <h1><span>Game UI in</span> <em>HTML &amp; CSS</em></h1>
         <p>Build HUDs, menus and world panels with your AI agent. VaCuus runs layout and JavaScript off the game thread.</p>
         <div class="buttons">

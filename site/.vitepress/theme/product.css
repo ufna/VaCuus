@@ -90,8 +90,16 @@
 .glint { position: absolute; top: 4.8%; left: 57.65%; background: #fff; box-shadow: 0 0 23px 10px #ffbd2a; animation: glint 6s ease infinite; }
 .glint::before,.glint::after { content:''; position:absolute; inset:-1px -40px; background:linear-gradient(to right,transparent,#fff,transparent); }
 .glint::after { transform:rotate(85deg) scaleX(.7); }
-.eyebrow { gap: 11px; color: #eef4ff; }
-.eyebrow i { height: 12px; width: 2px; background: var(--gold); transform: skewX(-23deg); }
+.eyebrow { gap: 14px; color: #eef4ff; white-space: nowrap; filter: drop-shadow(0 2px 3px #020d2680); }
+.eyebrow svg { width: clamp(32px,3vw,42px); height: auto; color: white; }
+.eyebrow strong {
+  display: inline-flex; align-items: center; gap: .45em; color: white;
+  font: 850 clamp(18px,1.55vw,24px)/1 var(--vc-font-sans); letter-spacing: .015em;
+}
+.eyebrow strong span {
+  display: grid; place-items: center; width: 1.16em; height: 1.22em; transform: skewX(-10deg);
+  font-size: 1.15em; font-weight: 900; color: var(--night); background: var(--gold); border-radius: 2px;
+}
 .product .pitch h1 {
   font-size: clamp(96px,8.85vw,140px); line-height: .89; letter-spacing: -.018em;
   margin: 24px 0 27px -4px; white-space: nowrap; filter: drop-shadow(0 5px 0 #020d264a);
@@ -347,7 +355,8 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .portrait { width:min(102vw,630px); right:calc(50% - min(52vw,325px)); top:auto; bottom:max(-19vw,-119px); }
   .pitch { width:100%; padding:38px 0 0; text-align:center; }
   .pitch .eyebrow, .pitch .buttons { justify-content:center; }
-  .pitch .eyebrow { font-size:11px; }
+  .pitch .eyebrow { font-size:11px; gap:min(2.3vw,10px); }
+  .eyebrow strong { font-size:clamp(15px,4.4vw,19px); }
   .product .pitch h1 { font-size:clamp(72px,14vw,94px); margin:16px auto 19px; }
   .pitch > p { font-size:16px; margin:auto; max-width:410px; line-height:1.45; }
   .pitch .buttons { margin-top:23px; }
