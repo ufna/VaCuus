@@ -30,6 +30,10 @@ for source, name in [
         instantiateVariableFont(font, {"wdth": (100, 114)}, inplace=True)
     options = subset.Options()
     options.hinting = False
+    if name == "barlow":
+        # Northbound's altimeter requests tabular-nums. FontTools drops the
+        # equal-width alternates by default even though it keeps digits 0–9.
+        options.layout_features.append("tnum")
     cutter = subset.Subsetter(options)
     cutter.populate(text=characters)
     cutter.subset(font)
