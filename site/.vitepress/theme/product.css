@@ -227,7 +227,7 @@
 .bar { height:16px; background:#a8bdd81a; transform:skewX(-19deg); }
 .bar i { display:block; height:100%; background:#789cc6; transition:width .32s ease; }
 .bar-row:first-child i { background:var(--gold); }
-.bench .buttons { margin-top: 30px; gap: 32px; }
+.perf .buttons, .bench .buttons { margin-top: 30px; gap: 32px; }
 
 html:has(.lightbox[open]) { overflow:hidden; }
 .lightbox {
@@ -386,7 +386,7 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .bar-row b { font-size:15px; }
   .bar { height:13px; }
   .bar-row span { font-size:12px; }
-  .product .bench .buttons { gap:13px; }
+  .product .perf .buttons, .product .bench .buttons { gap:13px; }
   .product .show-lead .buttons { gap:8px; }
   .show-lead .buttons .cta { padding-inline:12px; }
   .all-shots .stills { padding-top:10px; }

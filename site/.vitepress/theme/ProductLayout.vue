@@ -93,7 +93,7 @@ watch(() => route.path, () => {
       <section v-if="media" class="viewer">
         <div class="viewer-head">
           <span class="micro" id="modal-title">{{ media==='image' ? slides[slide].name : 'Northbound' }}</span>
-          <span class="viewer-detail">{{ media==='image' ? 'Unreal Engine' : media==='play' ? 'Playable web sample' : 'VaCuus preview · 0:18' }}</span>
+          <span class="viewer-detail">{{ media==='image' ? 'Unreal Engine' : media==='play' ? 'Playable web sample' : 'VaCuus Preview / 0:18' }}</span>
           <button aria-label="Close" class="square" autofocus @click="dialog.close()"><Icon name="close"/></button>
         </div>
         <template v-if="media==='image'">
@@ -110,7 +110,7 @@ watch(() => route.path, () => {
         <template v-else-if="media==='movie'">
           <video src="/northbound/northbound.mp4" poster="/northbound/kit-thumb.webp" autoplay controls playsinline muted
             aria-label="Northbound gear selection, timed boosts, and summit results"></video>
-          <div class="viewer-foot"><span>Preview renderer · Silent video</span>
+          <div class="viewer-foot"><span>Video without audio</span>
             <a href="/northbound/northbound.mp4" download>Save MP4 <Icon name="down" :size="16"/></a></div>
         </template>
         <Play v-else :index="item" />

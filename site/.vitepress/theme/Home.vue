@@ -79,7 +79,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
         <img :src="referenceHud.src" width="1920" height="1080" :alt="referenceHud.alt" loading="lazy">
         <span><Icon name="expand" :size="18"/></span>
       </button>
-      <p class="caption">Northbound · {{ referenceHud.nodes }} live nodes · UE 5.9 · 1080p · Development</p>
+      <p class="caption">Northbound / {{ referenceHud.nodes }} live nodes / UE 5.9 Development / 1080p</p>
     </div>
     <div>
       <div class="micro kicker">Performance</div>

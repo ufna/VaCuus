@@ -30,11 +30,15 @@ const max = Math.ceil(Math.max(...data.runs.map(r=>r.p95))/100)*100
         <strong>{{value}} <small>{{unit}}</small></strong><span>{{label}}</span>
       </div>
     </div>
-    <p class="caption">Northbound · UE 5.9 Development · Linux Vulkan · 1920 × 1080 · 60 fps. Average of six 5-second windows after warmup. <a :href="samples" download="northbound-hud.json">Download measurements</a> · <a href="/docs/perf-guide#northbound-hud">Reproduce this run</a></p>
+    <p class="caption">Northbound ran at 60 fps (1920 × 1080) in a UE 5.9 Development build on Linux with Vulkan. Timings are averages of six 5-second windows after warmup.</p>
+    <div class="buttons">
+      <a class="text-btn" :href="samples" download="northbound-hud.json">Download measurements <Icon name="down"/></a>
+      <a class="text-btn" href="/docs/perf-guide#northbound-hud">Reproduce this run <Icon name="arrow"/></a>
+    </div>
   </div>
   <section class="bench">
     <div class="wrap block">
-      <div class="micro kicker">Isolated test · Development</div>
+      <div class="micro kicker">Isolated test / Development</div>
       <h2>Same workload, <em>192 tiles</em></h2>
       <p class="lede">Game thread CPU time in microseconds per frame, including the host. Lower is better. The empty host is a separate baseline.</p>
       <div class="selectors">
@@ -56,7 +60,7 @@ const max = Math.ceil(Math.max(...data.runs.map(r=>r.p95))/100)*100
         </div>
       </div>
       <p class="caption">VaCuus and the competing UI plugin render identical RML. UMG draws the same tiles on a canvas. Bars show the middle result of three trials. Ranges give the lowest and highest results. Each trial records 600 frames after a 240-frame warmup. The static results overlap. For animated tiles, VaCuus has the lowest median and UMG the lowest P95.</p>
-      <p class="caption">UE 5.9 · Linux · Vulkan · 1280 × 720 · {{data.cpu}} · {{data.gpu}}. These results cover one machine and one layout. They exclude GPU time, input latency and work done on other threads.</p>
+      <p class="caption">We ran the test at 1280 × 720 in UE 5.9 on Linux with Vulkan ({{data.cpu}}, {{data.gpu}}). These results cover one machine and one layout. They exclude GPU time, input latency and work done on other threads.</p>
       <div class="buttons">
         <a class="text-btn" :href="download" download="measurements.json">Download the measurements <Icon name="down"/></a>
         <a class="text-btn" href="/docs/perf-guide">Performance guide <Icon name="arrow"/></a>

@@ -35,9 +35,9 @@ const excerpt = computed(() => example.value.source.split('<body>')[1].split('</
   .trimEnd().split('\n').slice(-5).map(line => line.trim()).join('\n'))
 const steps = computed(() => [
   { label: 'Brief', title: 'Prompt', text: example.value.prompt },
-  { label: 'RML', title: file.value + ' · excerpt', text: excerpt.value },
+  { label: 'RML', title: file.value + ' (excerpt)', text: excerpt.value },
   { label: 'Capture', title: 'Linux shell', text: command.value },
-  { label: 'Report', title: example.value.key + '.json · excerpt', text: JSON.stringify(capture.value.report, null, 2).replace(/\[\s*(\d+),\s*(\d+)\s*\]/, '[$1, $2]') }
+  { label: 'Report', title: example.value.key + '.json (excerpt)', text: JSON.stringify(capture.value.report, null, 2).replace(/\[\s*(\d+),\s*(\d+)\s*\]/, '[$1, $2]') }
 ])
 const step = computed(() => steps.value[stage.value])
 const overlay = ref(true)

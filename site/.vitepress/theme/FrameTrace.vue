@@ -100,7 +100,7 @@ function jump(index) {
         </div>
         <div class="signal" :key="changed+'-'+stage">
           <i></i>{{ [
-            changed ? '2,994 → 2,995 m' : '2,995 m · unchanged',
+            changed ? '2,994 → 2,995 m' : '2,995 m (unchanged)',
             'Layout + draw commands',
             changed ? 'New texture content' : 'Publication skipped',
             changed ? 'New HUD frame' : 'Cached HUD frame'
