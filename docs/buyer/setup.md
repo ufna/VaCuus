@@ -308,6 +308,10 @@ sink that is not part of the supported surface. Call it only when you are supply
 supported and needs nothing linked: the interface is pure virtual. To put pixels on screen,
 use one of the two host classes above.
 
+### CommonUI screen stacks
+
+For a menu that already uses `UCommonActivatableWidgetStack`, install the [optional CommonUI integration](common-ui.md). Push an RML screen, open a native dialog over it and let Back return to the same document. The companion controls focus and input while a screen is covered.
+
 ### Stacking views: when `UVaCuusWidget` is not enough
 
 `UVaCuusWidget` composes exactly **one** view into **one** widget. That is the right shape for
