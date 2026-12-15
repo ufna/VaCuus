@@ -7,7 +7,7 @@ const open = inject('openMedia')
 <template>
   <section class="wrap block show-lead">
     <div>
-      <div class="micro kicker">Showcase / Development preview</div>
+      <div class="micro kicker">Showcase / Playable demo</div>
       <h1>Northbound</h1>
       <p class="lede">Choose your gear to set the route, then time three boosts on the way to the summit. Try the web sample or watch the full UI recorded in VaCuus Preview.</p>
       <div class="buttons">

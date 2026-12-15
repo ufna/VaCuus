@@ -22,12 +22,9 @@ are Epic's build of that source for your engine version.
 repository. This route goes into `<Project>/Plugins/VaCuus` and **does** compile on your
 machine, so it needs a C++ project:
 
-> If you are reading this inside such an archive, check that you took the right one before
-> you install: the archive is named for the engine it was built on
-> (`VaCuus-<version>-UE5.6.zip`, `-UE5.7.zip`, `-UE5.8.zip`), and the stamp is per
-> package, not per plugin — a 5.6 package on a 5.8 engine loads with a warning even though
-> the source is identical (the engine note further down this section). Releases is the only
-> place these archives are published; the same page carries `SHA256SUMS.txt`.
+> Download the ZIP for your engine, such as `VaCuus-1.7.0-UE5.9.zip`.
+> Each archive contains one `VaCuus/` directory. Check it against
+> `SHA256SUMS.txt` on the same release page.
 
 > A Blueprint-only project has no build target and no toolchain, so nothing compiles the
 > four runtime modules and the plugin cannot load. Converting is a two-minute job and
@@ -40,9 +37,6 @@ Visual Studio 2022 with the C++ workload on Win64, Xcode on macOS, the bundled c
 toolchain on Linux. First launch after dropping the plugin in takes a few minutes — that
 is the plugin compiling, once.
 
-For UE 5.9 on Linux, install from this repository and compile in your C++ project.
-The 1.6.0 release archives cover UE 5.6, 5.7 and 5.8.
-
 Two more properties of the shipped copy, both of which differ from the repository and
 neither of which the engine tells you about:
 
@@ -50,13 +44,10 @@ neither of which the engine tells you about:
   packages: `bEnabledByDefault` is cleared and `bInstalled` is set to true
   (`BuildPluginCommand.Automation.cs:434-445`). So step 2 below is not optional
   housekeeping — without it the plugin sits in your `Plugins/` folder doing nothing.
-- **It is stamped with an engine version.** The same rewrite writes `EngineVersion` from
-  the engine that built the package. A different engine version will warn on load; that is
-  a compatibility marker, not a hard block.
-
-  **Release archives cover UE 5.6, 5.7 and 5.8.** The 5.6 and 5.8 archives were
-  built and tested on Linux for editor and game targets. The 5.7 archive uses the
-  5.6 build with a 5.7 engine stamp. [Release notes](https://github.com/ufna/VaCuus/releases/tag/v1.6.0)
+- **It is stamped with an engine version.** The [1.7.0 release](https://github.com/ufna/VaCuus/releases/tag/v1.7.0)
+  ships separate source ZIPs for UE 5.6, 5.7, 5.8 and 5.9. Each uses the same plugin
+  source with a matching `EngineVersion` in the descriptor. The release notes and
+  `PACKAGE-MANIFEST.txt` describe how each archive was produced.
 
   A project created on an older engine may need its
   `Target.cs` brought to the engine's current defaults

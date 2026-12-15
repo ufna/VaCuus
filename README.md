@@ -49,26 +49,21 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-> **Released 1.6.0. Supports UE 5.6, 5.7, 5.8 and 5.9.** UE 5.9 is the primary
-> development version. The 5.6 and 5.8 packages compile from this one source tree.
-> The 5.7 package is derived from the 5.6 build as stated in the release notes.
-> The automation suite ships with the plugin and can be run locally (below).
-> Supported platforms are Windows, macOS, Linux, Android and iOS, with consoles on
-> request. The 1.6.0 archives cover UE 5.6, 5.7 and 5.8. Download the archive that
-> matches your engine (`VaCuus-<version>-UE5.8.zip` and its 5.6 and 5.7 siblings).
-> [GitHub Releases](https://github.com/ufna/VaCuus/releases) · [Setup guide](docs/buyer/setup.md)
-> The API is stable, with breaking changes reserved for major versions and documented
-> in release notes.
+> **VaCuus 1.7.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v1.7.0)
+> and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
+> development and test environment. The release notes list verification for each engine version.
+> The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
+> Breaking API changes are reserved for major versions and documented in release notes.
 
-## Features
+## New in 1.7
 
-**Play [Northbound](docs/buyer/game-components.md#northbound)** on the development branch.
-Open the in-game console and enter `vacuus.Northbound` to choose gear and time three
+**Play [Northbound](docs/buyer/game-components.md#northbound).** Open the in-game console and enter `vacuus.Northbound` to choose gear and time three
 boosts on the climb. Use `vacuus.Northbound auto` to loop the full expedition.
 [Record an MP4](docs/buyer/preview.md#record-motion) without starting Unreal.
 
-**On the development branch** an agent can render an interface without starting
-Unreal. [Preview](docs/buyer/preview.md) takes a document and a JSON fixture,
+**Preview UI changes without starting Unreal.** The [Linux tool](docs/buyer/preview.md)
+from the [1.7.0 checkout](https://github.com/ufna/VaCuus/tree/v1.7.0/Tools/Preview) takes a document and a JSON fixture,
 activates a control and returns a PNG and a structured report. Use it with
 [Preact game components](docs/buyer/game-components.md),
 [Grid and `calc()`](docs/buyer/layout.md), [layer effects](docs/buyer/layers.md)
@@ -76,7 +71,9 @@ and [shaped text](docs/buyer/typography.md). The engine also supports
 [late world panels](docs/buyer/world-tonemap.md) and
 [accessibility snapshots](docs/buyer/accessibility.md).
 
-**New in 1.6.** Use `layout-boundary: on` on an absolute or fixed overlay so
+## Features
+
+Use `layout-boundary: on` on an absolute or fixed overlay so
 changes inside it can update just that subtree. Opt-in Unreal Insights scopes
 show the cost of RmlUi styling and layout.
 [Layout boundaries](docs/buyer/perf-guide.md#layout-boundaries).

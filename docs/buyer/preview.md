@@ -1,6 +1,14 @@
 # Automated UI preview
 
-Use the source checkout for this workflow. Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture each required state. The command renders without starting Unreal. Read the report and compare the PNG. Apply any corrections to the source and repeat. Keep screenshots outside the document root.
+Build the tool from the [VaCuus 1.7.0 repository](https://github.com/ufna/VaCuus/tree/v1.7.0).
+The engine-specific ZIPs and Fab install omit the standalone build tools and the OpenGL backend.
+Clone the matching tag with Git LFS enabled, then work from the checkout root.
+
+    git clone --branch v1.7.0 --depth 1 https://github.com/ufna/VaCuus.git
+    cd VaCuus
+    git lfs pull
+
+Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture each required state. The command renders without starting Unreal. Read the report and compare the PNG. Apply any corrections to the source and repeat. Keep screenshots outside the document root.
 
 ## Build once on Linux
 

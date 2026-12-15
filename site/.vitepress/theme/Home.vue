@@ -111,7 +111,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <p>VaCuus routes keyboard, pointer, gamepad and touch input through Slate. Use the <a href="/docs/ui-recipes">focus and layout recipes</a> to configure navigation.</p>
         </details>
         <details><summary>Which version should I install?</summary>
-          <p>VaCuus supports Unreal Engine 5.6–5.9. For UE 5.9 on Linux, build from source. The 1.6.0 archives cover UE 5.6–5.8. Northbound and the new preview tools are development features. <a href="/docs/setup">Installation instructions</a>.</p>
+          <p>Choose the VaCuus 1.7.0 archive for your Unreal Engine version (5.6–5.9). Each archive includes Northbound. Build the <a href="/docs/preview">Linux preview tool</a> from the matching Git tag. <a href="/docs/setup">Installation instructions</a>.</p>
         </details>
       </div>
     </div>

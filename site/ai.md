@@ -9,7 +9,7 @@ next: false
 
 An agent can build a screen, exercise its controls and show you the result in a pull request.
 VaCuus keeps markup, styles and interaction code in source files. The [Linux preview](/docs/preview)
-in the development branch renders them without opening the editor.
+from the 1.7.0 source checkout renders them without opening the editor.
 
 [Replay three design briefs](/#agent) to see the source, preview command and report for each screen.
 

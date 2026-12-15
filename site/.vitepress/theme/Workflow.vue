@@ -122,7 +122,7 @@ onUnmounted(() => clearTimeout(timer))
           </div>
         </div>
       </div>
-      <p class="caption">Reproduce this example with the <a href="/docs/preview">Linux preview</a> in the development checkout. Save the RML in <code>site/examples/</code> and run the Capture command from the plugin root.</p>
+      <p class="caption">Reproduce this example with the <a href="/docs/preview">Linux preview</a> in the VaCuus 1.7.0 checkout. Save the RML in <code>site/examples/</code> and run the Capture command from the plugin root.</p>
     </div>
   </section>
 </template>

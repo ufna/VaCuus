@@ -191,11 +191,14 @@ echo "  wrote AGENTS.md ($(wc -l < "$OUT/AGENTS.md") lines)"
 # that no scan had ever looked at. It records provenance only: whether the gates passed is
 # the gates' output to state, not this file's to claim about itself.
 step "5. manifest"
+# The public manifest should identify the engine without disclosing a local SDK path.
+STAMP="$(sed -n 's/.*"EngineVersion"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$OUT/VaCuus.uplugin")"
+[ -n "$STAMP" ] || die "BuildPlugin omitted the engine stamp"
 {
 	echo "VaCuus Fab package"
 	echo "commit:        $RESOLVED_SHA"
 	echo "built:         $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-	echo "engine:        $ENGINE"
+	echo "engine:        Unreal Engine $STAMP"
 	echo "mode:          $([ "$FAST" = 1 ] && echo 'fast (filter only)' || echo 'full (-StrictIncludes)')"
 	echo "files:         $(find "$OUT" -type f | wc -l)"
 } > "$OUT/PACKAGE-MANIFEST.txt"

@@ -66,7 +66,7 @@ copy you develop with is the copy you ship.
 - **Scope** — one title, any team size. A second title needs a second licence.
 - **Term** — perpetual. It covers the release you ship; there is no renewal to forget.
 - **Updates** — every **1.x** release, including engine versions added within it.
-- **Engines** — Unreal Engine 5.6–5.9. For UE 5.9 on Linux, [build from source](/docs/setup). The 1.6.0 archives cover 5.6–5.8.
+- **Engines** — Unreal Engine 5.6–5.9. [Install the 1.7.0 archive for your engine](/docs/setup).
 - **Platforms** — Windows, macOS, Linux, Android and iOS. Consoles on request.
 - **Source** — the full source, in every channel, bought or not.
 
