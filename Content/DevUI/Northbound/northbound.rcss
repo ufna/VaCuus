@@ -65,6 +65,8 @@ button { pointer-events:auto; tab-index:auto; cursor:pointer; padding:0; border-
 #mode:hover, #mode:focus-visible { color:#ffe009; }
 #altimeter { top:26px; right:40px; width:328px; height:139px; background-color:#041739e0; transform-origin:100% 0%; border-left:8px #ffdc13; }
 #elevation { top:-11px; left:28px; font-size:84px; }
+#elevation span { display:inline-block; width:44px; text-align:center; }
+#elevation-unit { margin-left:14px; }
 #route-name { top:87px; left:33px; letter-spacing:4px; color:#ffdd08; }
 #lock, #feedback { width:810px; height:138px; left:395px; top:362px; text-align:center; font-size:106px; background-color:#031333ef; color:#ffe110; border-bottom:9px #ff5400; }
 #feedback { width:530px; height:89px; left:535px; top:483px; font-size:62px; }

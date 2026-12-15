@@ -298,6 +298,54 @@ button { display:block; width:24px; height:18px; tab-index:auto; }
 }
 
 #[test]
+fn northbound_climb_keeps_altitude_columns_in_place() {
+    let scene = Scene::new("");
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../Content/DevUI/Northbound/northbound.rml");
+    let capture = |frame: &str, expected: &str| {
+        let output = scene
+            .preview()
+            .arg(&file)
+            .args(["--click", "equip", "--frame", frame, "--size", "1600x900"])
+            .args([
+                "--expect",
+                "elevation",
+                "--strict",
+                "--a11y",
+                "--out",
+                "view.png",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report = scene.details();
+        let elements = report["elements"].as_array().unwrap();
+        let mut text = String::new();
+        let mut columns = Vec::new();
+        for (index, el) in elements.iter().enumerate() {
+            if !el["id"]
+                .as_str()
+                .is_some_and(|id| id.starts_with("elevation-"))
+            {
+                continue;
+            }
+            let glyph = elements
+                .iter()
+                .find(|child| child["parent"] == index as f64 && child["tag"] == "#text")
+                .unwrap();
+            text.push_str(glyph["text"].as_str().unwrap());
+            columns.push((el["x"].clone(), el["width"].clone()));
+        }
+        assert_eq!(text, expected);
+        assert_eq!(columns.len(), 5);
+        columns
+    };
+
+    // The full label used to be 8 px wider at 2485 m than at 2637 m.
+    assert_eq!(capture("95", "2485M"), capture("141", "2637M"));
+}
+
+#[test]
 fn field_kit_selection_matches_a_model_fixture() {
     let scene = Scene::new("");
     let file =

@@ -64,9 +64,18 @@ function Route() {
     </div>;
 }
 
+const baseAltitude = 2350;
+const altitudeDigits = count(String(baseAltitude).length).map(i => 'elevation-' + i);
+
 function Ride() {
     return <div id="ride">
-        <div id="altimeter"><div id="elevation">2350 M</div><div id="route-name">SHORTCUT</div></div>
+        <div id="altimeter">
+            <div id="elevation" aria-label={baseAltitude + ' metres'}>
+                {altitudeDigits.map((id, i) => <span key={id} id={id} aria-hidden="true">{String(baseAltitude)[i]}</span>)}
+                <span id="elevation-unit" aria-hidden="true">M</span>
+            </div>
+            <div id="route-name">SHORTCUT</div>
+        </div>
         <div id="lock">ROUTE LOCKED</div>
         <div id="dashboard">
             <svg id="console" src="dash.svg"/>
@@ -199,7 +208,12 @@ function ride() {
     show('lock', !finish && age < 1.17);
     fade('lock', Math.min((age - .22)*5,(1.17-age)*5));
     move('lock', 0, 0, 1 + .85*(1-ease((age-.19)/.33)), -5);
-    label('elevation', Math.round(2350 + progress*1490) + ' M');
+    const metres = String(Math.round(baseAltitude + progress*1490));
+    if (last.get('elevation') !== metres) {
+        altitudeDigits.forEach((id, i) => label(id, metres[i]));
+        node('elevation').setAttribute('aria-label', metres + ' metres');
+        last.set('elevation', metres);
+    }
     label('route-name', game.shortcut ? 'SHORTCUT' : 'DETOUR');
     move('altimeter', 470 * (1-ease((age-.35)/.48)), 0);
     show('dashboard', !finish);
