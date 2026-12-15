@@ -1,0 +1,44 @@
+name: Apple Silicon Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/preview-macos.yml'
+      - 'Tools/Preview/**'
+      - 'Source/ThirdParty/**'
+      - 'Source/VaCuusRml/**'
+      - 'Content/DevUI/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: true
+      - name: Check build prerequisites
+        run: |
+          set -eu
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          command -v ninja || brew install ninja
+          command -v pkg-config || brew install pkgconf
+          command -v cmake || brew install cmake
+          command -v ffmpeg || brew install ffmpeg
+          ffprobe -version
+      - name: Build, test and verify the extracted arm64 archive
+        run: python3 Tools/Preview/package-macos.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-preview-package
+          path: Intermediate/Preview/vacuus-preview-macos-arm64.zip
+          if-no-files-found: error

@@ -6,6 +6,7 @@
 #include <quickjs.h>
 #include <chrono>
 #include <cstring>
+#include <cstdlib>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -241,9 +242,10 @@ PreviewScript::PreviewScript(FVaCuusScriptDocument& doc, const char* data, int w
     auto* ctx = state->ctx;
     auto bootstrap = std::string("globalThis.__init = ") + Facade;
     state->Check(JS_Eval(ctx, bootstrap.c_str(), bootstrap.size(), "preview.js", JS_EVAL_TYPE_GLOBAL));
+    const auto* device = std::getenv("VACUUS_INPUT_DEVICE");
     JSValue args[] = {JS_NewCFunction(ctx, State::Op, "op", 2), JS_ParseJSON(ctx, data, std::strlen(data), "models"),
-                      JS_NewInt32(ctx, width), JS_NewInt32(ctx, height)};
-    state->Call("__init", 4, args);
+                      JS_NewInt32(ctx, width), JS_NewInt32(ctx, height), JS_NewString(ctx, device ? device : "keyboard")};
+    state->Call("__init", 5, args);
     for (const auto& source : doc.GetCapturedScripts())
     {
         Rml::String code = source.Content;

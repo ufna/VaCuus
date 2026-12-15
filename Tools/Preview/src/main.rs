@@ -34,6 +34,9 @@ struct Preview {
     /// Additional font relative to the root
     #[arg(long)]
     font: Option<PathBuf>,
+    /// Device prompts to display in this capture
+    #[arg(long, default_value = "keyboard", value_parser = ["keyboard", "gamepad", "touch"])]
+    input_device: String,
     /// Focus this ID before capture
     #[arg(long)]
     focus: Option<String>,
@@ -161,9 +164,12 @@ fn check(nodes: &[Value], args: &Preview) -> Vec<Value> {
         if hidden[i] {
             continue;
         }
+        if matches!(n["role"].as_str(), Some("none" | "presentation")) {
+            continue;
+        }
         let control = matches!(
             n["tag"].as_str(),
-            Some("button" | "textarea" | "input" | "select")
+            Some("button" | "textarea" | "input" | "select" | "a")
         ) || matches!(
             n["role"].as_str(),
             Some(
@@ -202,11 +208,15 @@ fn check(nodes: &[Value], args: &Preview) -> Vec<Value> {
         if control
             && n["focusable"] != true
             && n["disabled"] != true
+            && !n["aria-disabled"]
+                .as_str()
+                .is_some_and(|s| s.eq_ignore_ascii_case("true"))
             && n["aria-readonly"] != "true"
         {
             warn("keyboard-unreachable");
         }
-        if n["tag"] == "img" && n.get("alt").is_none() && !named[i] && !referenced {
+        let decorative = n["tag"] == "img" && n["alt"] == "" && n["role"] != "img";
+        if (n["tag"] == "img" || n["role"] == "img") && !decorative && !named[i] && !referenced {
             warn("missing-alt");
         }
     }
@@ -304,9 +314,25 @@ impl Capture {
             PathBuf::new()
         };
         let mut renderer = Command::new(&self.renderer);
+        // A portable installation lives below a checkout. Only trust its own plugin tree
+        // or an explicit override when rendering a document from another directory.
+        if std::env::var_os("VACUUS_DEVUI").is_none()
+            && let Some(base) = self
+                .renderer
+                .ancestors()
+                .skip(1)
+                .find(|p| p.join("VaCuus.uplugin").is_file())
+        {
+            renderer.env("VACUUS_DEVUI", base.join("Content/DevUI"));
+        }
         renderer
+            .env("VACUUS_INPUT_DEVICE", &a.input_device)
             .current_dir(&self.root)
-            .arg(&self.document)
+            .arg(
+                self.document
+                    .to_string_lossy()
+                    .replace(std::path::MAIN_SEPARATOR, "/"),
+            )
             .arg(a.size.0.to_string())
             .arg(a.size.1.to_string())
             .arg(a.frame.to_string())
@@ -387,6 +413,8 @@ impl Capture {
             .filter_map(Value::as_str)
         {
             let path = PathBuf::from(dependency);
+            #[cfg(windows)]
+            let path = path.canonicalize().unwrap_or(path);
             ensure!(
                 path != self.output
                     && path != self.output.with_extension("json")

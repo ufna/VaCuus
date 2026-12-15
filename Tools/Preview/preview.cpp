@@ -15,6 +15,7 @@
 #include <SDL_image.h>
 #include <png.h>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <set>
@@ -82,7 +83,16 @@ public:
     { return std::fseek(reinterpret_cast<FILE*>(file), pos, origin) == 0; }
     size_t Tell(Rml::FileHandle file) override { return size_t(std::ftell(reinterpret_cast<FILE*>(file))); }
 private:
-    const fs::path roots[2]{fs::current_path(), fs::weakly_canonical(VACUUS_DEVUI)};
+    static fs::path SharedRoot()
+    {
+#ifdef _WIN32
+        if (const auto* path = _wgetenv(L"VACUUS_DEVUI")) return fs::weakly_canonical(path);
+#else
+        if (const auto* path = std::getenv("VACUUS_DEVUI")) return fs::weakly_canonical(path);
+#endif
+        return fs::weakly_canonical(VACUUS_DEVUI);
+    }
+    const fs::path roots[2]{fs::current_path(), SharedRoot()};
 };
 
 class Images final : public RenderInterface_GL3
@@ -115,7 +125,7 @@ static void Walk(Rml::Element& node, json_object* elements, int parent)
     if (!node.GetId().empty()) Field(entry, "id", node.GetId());
     if (node.HasAttribute("class")) Field(entry, "class", node.GetClassNames());
     if (auto* text = rmlui_dynamic_cast<Rml::ElementText*>(&node)) Field(entry, "text", text->GetText());
-    for (auto key : {"aria-label", "aria-labelledby", "aria-hidden", "role", "alt", "title", "type", "for", "placeholder", "aria-pressed", "aria-checked", "aria-valuenow", "aria-readonly"})
+    for (auto key : {"aria-label", "aria-labelledby", "aria-hidden", "role", "alt", "title", "type", "for", "placeholder", "aria-pressed", "aria-checked", "aria-valuenow", "aria-readonly", "aria-disabled"})
         if (node.HasAttribute(key)) Field(entry, key, node.GetAttribute<Rml::String>(key, ""));
     if (node.GetTagName() == "input" && (node.GetAttribute<Rml::String>("type", "") == "submit"
         || node.GetAttribute<Rml::String>("type", "") == "button"))

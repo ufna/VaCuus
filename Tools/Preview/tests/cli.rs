@@ -418,3 +418,66 @@ fn video_has_one_frame_per_two_ticks_including_tick_zero() {
     assert_eq!(stream["nb_frames"], "4");
     assert_eq!(stream["r_frame_rate"], "30/1");
 }
+
+#[test]
+fn prompts_preview_each_device_from_a_unicode_folder() {
+    let scene = Scene::new("");
+    let folder = scene.0.path().join("Новый HUD");
+    fs::create_dir(&folder).unwrap();
+    scene.write(
+        "Новый HUD/сцена.rml",
+        r#"<rml><head><style>
+div { display:block; width:12px; height:12px; }
+</style><script>
+const stop = vacuus.onInputDeviceChange(() => { throw Error("unexpected change"); });
+stop();
+document.getElementById("prompt").id = vacuus.inputDevice();
+</script></head><body><div id="prompt"/></body></rml>"#,
+    );
+    for device in ["keyboard", "gamepad", "touch"] {
+        let output = scene
+            .preview()
+            .current_dir(&folder)
+            .args([
+                "сцена.rml",
+                "--input-device",
+                device,
+                "--expect",
+                device,
+                "--strict",
+                "--a11y",
+                "--out",
+                "экран.png",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(folder.join("экран.png").is_file());
+    }
+}
+
+#[test]
+fn audit_matches_slate_roles_for_links_and_decorative_glyphs() {
+    let scene = Scene::new(
+        r#"<rml><head><style>
+a, div { display:block; width:15px; height:15px; }
+</style></head><body>
+<a id="map"><span aria-hidden="true">M</span></a>
+<div id="glyph" role="img"/>
+<div role="img" aria-label="Compass"/>
+<div role="img" aria-hidden="true"/>
+<div role="button" aria-label="Locked" aria-disabled="true"/>
+</body></rml>"#,
+    );
+    let status = scene.run("view.png", &["--a11y"], 1);
+    let issues = status["issues"].as_array().unwrap();
+    let has = |id: &str, code: &str| {
+        issues
+            .iter()
+            .any(|issue| issue["id"] == id && issue["code"] == code)
+    };
+    assert!(has("map", "control-without-name"), "{issues:?}");
+    assert!(has("map", "keyboard-unreachable"), "{issues:?}");
+    assert!(has("glyph", "missing-alt"), "{issues:?}");
+    assert_eq!(issues.len(), 3);
+}

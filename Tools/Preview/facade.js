@@ -1,5 +1,5 @@
 // Static capture host. All layout, selectors and node ownership stay with RmlUi.
-((op, models, width, height) => {
+((op, models, width, height, inputDevice) => {
     const cache = new Map();
     const wrap = id => id ? (cache.get(id) || cache.set(id, new Element(id)).get(id)) : null;
     const kebab = name => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
@@ -87,6 +87,7 @@
         console: {log:empty,info:empty,debug:empty,warn:(...s)=>op(1,'warn',s.join(' ')),error:(...s)=>op(1,'error',s.join(' '))},
         vacuus: {
             view:{width,height}, emit:empty,
+            inputDevice:() => inputDevice, onInputDeviceChange:() => empty,
             model: name => ({ get: path => path.split('.').reduce((v,k) => v?.[k],models[name]) ?? null }),
             translate: (key, values) => key.replace(/\{([^{}]+)\}/g, (s,k)=>values?.[k] ?? s)
         },

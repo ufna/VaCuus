@@ -38,7 +38,19 @@ if(WIN32)
 endif()
 add_executable(vacuus-preview preview.cpp script.cpp)
 target_link_libraries(vacuus-preview PRIVATE preview_core)
-target_compile_definitions(vacuus-preview PRIVATE VACUUS_DEVUI="${plugin}/Content/DevUI")
+if(APPLE)
+    target_link_options(vacuus-preview PRIVATE "-Wl,-headerpad_max_install_names")
+elseif(MINGW)
+    target_sources(vacuus-preview PRIVATE windows.rc)
+    target_include_directories(vacuus-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_options(vacuus-preview PRIVATE -Wl,--stack,8388608 -Wl,--subsystem,console)
+endif()
+option(VACUUS_PREVIEW_PORTABLE "Use runtime asset paths only" OFF)
+if(VACUUS_PREVIEW_PORTABLE)
+    target_compile_definitions(vacuus-preview PRIVATE VACUUS_DEVUI=".")
+else()
+    target_compile_definitions(vacuus-preview PRIVATE VACUUS_DEVUI="${plugin}/Content/DevUI")
+endif()
 if(NOT MSVC)
     target_compile_options(preview_core PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:-include;cstdint>")
 endif()
@@ -58,6 +70,7 @@ include(CTest)
 if(BUILD_TESTING)
     add_test(NAME preview_cli
         COMMAND "${CMAKE_COMMAND}" -E env
+            "VACUUS_DEVUI=${plugin}/Content/DevUI"
             "VACUUS_PREVIEW_CLI=$<TARGET_FILE_DIR:vacuus-preview>/vacuus${CMAKE_EXECUTABLE_SUFFIX}"
             "${CARGO}" test --locked --release --target-dir "${CMAKE_CURRENT_SOURCE_DIR}/target"
             -- --test-threads=1

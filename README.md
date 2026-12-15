@@ -62,14 +62,19 @@ document can be a full-screen HUD or a panel on a quad in the world.
 boosts on the climb. Use `vacuus.Northbound auto` to loop the full expedition.
 [Record an MP4](docs/buyer/preview.md#record-motion) without starting Unreal.
 
-**Preview UI changes without starting Unreal.** The [Linux tool](docs/buyer/preview.md)
-from the [1.7.0 checkout](https://github.com/ufna/VaCuus/tree/v1.7.0/Tools/Preview) takes a document and a JSON fixture,
+**Preview UI changes without starting Unreal.** The [desktop preview](docs/buyer/preview.md)
+in the current source checkout runs on Windows x64, macOS on Apple Silicon and Linux. It takes a document and a JSON fixture,
 activates a control and returns a PNG and a structured report. Use it with
 [Preact game components](docs/buyer/game-components.md),
 [Grid and `calc()`](docs/buyer/layout.md), [layer effects](docs/buyer/layers.md)
 and [shaped text](docs/buyer/typography.md). The engine also supports
 [late world panels](docs/buyer/world-tonemap.md) and
 [accessibility snapshots](docs/buyer/accessibility.md).
+
+**On master after 1.7.0** you can run `vacuus.Feature radio` to try
+[animated dialogue and device prompts](docs/buyer/game-components.md#dialogue-and-input-prompts).
+Projects with a CommonUI menu can [push RML screens onto their stack](docs/buyer/common-ui.md)
+using the optional companion plugin.
 
 ## Features
 

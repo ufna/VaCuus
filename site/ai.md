@@ -8,15 +8,15 @@ next: false
 # Built for AI agents
 
 An agent can build a screen, exercise its controls and show you the result in a pull request.
-VaCuus keeps markup, styles and interaction code in source files. The [Linux preview](/docs/preview)
-from the 1.7.0 source checkout renders them without opening the editor.
+VaCuus keeps markup, styles and interaction code in source files. The [desktop preview](/docs/preview)
+in the current source checkout renders them on Windows, macOS and Linux without opening the editor.
 
 [Replay three design briefs](/#agent) to see the source, preview command and report for each screen.
 
 ## Northbound in one command
 
 Give the agent a concrete task. Selecting **Power Cell** should switch the route to
-**Detour** and keep **Equip** visible. [Build the preview tool](/docs/preview#build-once-on-linux)
+**Detour** and keep **Equip** visible. [Build the preview tool](/docs/preview#choose-a-desktop-build)
 once, then run this from the plugin root.
 
 ```sh
@@ -59,6 +59,7 @@ You can review the change with `git diff` and compare the before and after frame
 | --- | --- |
 | Does the engine understand this style? | Look up the property and its grammar in the generated [RCSS matrix](/docs/rcss-matrix). Read file and line warnings in `LogVaCuus`. |
 | Does the screen respond to data? | Load a JSON fixture with `--data` and compare its PNG to a clicked state with `--baseline`. The [Field Kit example](/docs/preview#capture-and-test-a-state) shows both commands. |
+| Does each device show the right prompt? | Capture the [radio demo](/docs/game-components#check-the-radio-demo) with `--input-device keyboard`, `gamepad` and `touch`. |
 | Can a player use the controls? | Check names and focus with `--a11y`. Verify gamepad, touch and input routing [in the running game](/docs/accessibility). |
 | Does it fit the budget? | Run the [measurement guide](/docs/perf-guide) at the intended resolution. Inspect game and UI thread times separately. |
 

@@ -1,0 +1,75 @@
+name: Windows Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/preview.yml'
+      - 'Tools/Preview/**'
+      - 'Source/ThirdParty/**'
+      - 'Source/VaCuusRml/**'
+      - 'Content/DevUI/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      GALLIUM_DRIVER: llvmpipe
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: true
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          update: true
+          pacboy: >-
+            gcc:p cmake:p ninja:p pkgconf:p SDL2:p SDL2_image:p freetype:p libpng:p
+            json-c:p harfbuzz:p icu:p mesa:p ffmpeg:p ccache:p python:p
+      - uses: actions/cache/restore@v4
+        id: compiler-cache
+        with:
+          path: .ccache
+          key: preview-win-${{ github.sha }}
+          restore-keys: preview-win-
+      - name: Build the renderer and Rust driver
+        run: |
+          set -eu
+          export CCACHE_DIR="$(cygpath -m "$PWD/.ccache")"
+          cmake -S Tools/Preview -B Intermediate/Preview -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DVACUUS_PREVIEW_PORTABLE=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build Intermediate/Preview --parallel 4
+      - uses: actions/cache/save@v4
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        with:
+          path: .ccache
+          key: preview-win-${{ github.sha }}
+      - name: Exercise the CLI, including software OpenGL, accessibility and MP4
+        run: |
+          set -eu
+          cp -f /ucrt64/bin/{opengl32,libgallium_wgl}.dll Intermediate/Preview/
+          ffmpeg -version
+          ffprobe -version
+          ctest --test-dir Intermediate/Preview --verbose
+      - name: Stage native dependencies and verify without MSYS2 in PATH
+        timeout-minutes: 5
+        run: bash Tools/Preview/package-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vacuus-preview-windows-x64
+          path: Intermediate/Preview/portable/
+          if-no-files-found: error

@@ -36,7 +36,7 @@ const excerpt = computed(() => example.value.source.split('<body>')[1].split('</
 const steps = computed(() => [
   { label: 'Brief', title: 'Prompt', text: example.value.prompt },
   { label: 'RML', title: file.value + ' (excerpt)', text: excerpt.value },
-  { label: 'Capture', title: 'Linux shell', text: command.value },
+  { label: 'Capture', title: 'Shell command', text: command.value },
   { label: 'Report', title: example.value.key + '.json (excerpt)', text: JSON.stringify(capture.value.report, null, 2).replace(/\[\s*(\d+),\s*(\d+)\s*\]/, '[$1, $2]') }
 ])
 const step = computed(() => steps.value[stage.value])
@@ -122,7 +122,7 @@ onUnmounted(() => clearTimeout(timer))
           </div>
         </div>
       </div>
-      <p class="caption">Reproduce this example with the <a href="/docs/preview">Linux preview</a> in the VaCuus 1.7.0 checkout. Save the RML in <code>site/examples/</code> and run the Capture command from the plugin root.</p>
+      <p class="caption">Reproduce this example with the <a href="/docs/preview">desktop preview</a> from the current source checkout. Save the RML in <code>site/examples/</code> and run the Capture command from the plugin root.</p>
     </div>
   </section>
 </template>

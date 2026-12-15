@@ -1,14 +1,24 @@
 # Automated UI preview
 
-Build the tool from the [VaCuus 1.7.0 repository](https://github.com/ufna/VaCuus/tree/v1.7.0).
-The engine-specific ZIPs and Fab install omit the standalone build tools and the OpenGL backend.
-Clone the matching tag with Git LFS enabled, then work from the checkout root.
+The current [source checkout](https://github.com/ufna/VaCuus/tree/master) includes a standalone renderer for Windows x64, macOS on Apple Silicon and Linux. The Windows and macOS instructions and device previews target `master` after 1.7.0. The engine ZIPs and Fab package omit the standalone tools and OpenGL backend.
 
-    git clone --branch v1.7.0 --depth 1 https://github.com/ufna/VaCuus.git
+Clone with Git LFS enabled. Keep the tool, UI samples and fonts from the same commit.
+
+    git clone --branch master --depth 1 https://github.com/ufna/VaCuus.git
     cd VaCuus
     git lfs pull
 
 Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture each required state. The command renders without starting Unreal. Read the report and compare the PNG. Apply any corrections to the source and repeat. Keep screenshots outside the document root.
+
+## Choose a desktop build
+
+| Host | How to get started |
+| --- | --- |
+| [Windows x64](preview-windows.md) | Extract the Windows artifact or build with MSYS2 UCRT64. Run `vacuus.exe` from PowerShell. |
+| [macOS on Apple Silicon](preview-macos.md) | Extract the arm64 archive or build with Xcode tools. Use a logged-in desktop session. |
+| [Linux](#build-once-on-linux) | Build from source. Use SDL offscreen and a hardware or Mesa driver. |
+
+Keep both executables and their libraries in `Intermediate/Preview`. To use them elsewhere, set `VACUUS_DEVUI` to an absolute path to the checkout's `Content/DevUI`. It supplies shared assets such as the default font. Save a separate image baseline for each OS, driver and font set.
 
 ## Build once on Linux
 
@@ -39,6 +49,7 @@ Use a separate output per state. The last command requires the model and the cli
 - `--data` takes a UTF-8 JSON object keyed by model name. Each model is an object. Nested fields and arrays work in RML bindings. `vacuus.model('kit').get('Selected')` also reads the fixture.
 - `--size 1920x1080 --dpi 1.5 --frame 12` captures at 200 ms. The default is 1280×720, DPI 1 and frame 2. Simulation starts at tick zero with a fixed 60 Hz clock. `--font` adds a root-relative font.
 - `--click ID` dispatches a programmatic click after the initial update. `--focus ID` requests focus before capture. Check hit testing, game input and controller navigation in the engine.
+- `--input-device keyboard|gamepad|touch` selects the prompt family for the entire capture. The default is `keyboard`, including mouse controls. Try the [radio demo](game-components.md#check-the-radio-demo) with each value. The game handles live device transitions.
 - `--expect ID` requires a visible, nonempty box. Repeat it for each required ID. Inspect coordinates to check clipping and overlap. `--a11y` checks control names, tab reachability and image descriptions. Always use unique IDs.
 - `--watch` observes the document, model, baseline and loaded dependencies. It emits one JSON line per capture and stays alive after errors. Run the existing `vacuus dev` bundler alongside it for TSX changes.
 
