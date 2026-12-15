@@ -3,15 +3,13 @@ import { computed, inject, onMounted, onUnmounted, provide, ref, watch } from 'v
 const motionKey = Symbol('page motion')
 
 export function usePageMotion(media) {
-  const reduced = ref(false)
-  const paused = ref(false)
+  const enabled = ref(true)
   const hidden = ref(false)
-  const enabled = computed(() => !reduced.value && !paused.value)
   const active = computed(() => enabled.value && !hidden.value && !media.value)
   provide(motionKey, { enabled, active })
 
   let preference
-  const preferenceChanged = () => { reduced.value = preference.matches }
+  const preferenceChanged = () => { enabled.value = !preference.matches }
   const visibilityChanged = () => { hidden.value = document.hidden }
   onMounted(() => {
     preference = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -24,7 +22,7 @@ export function usePageMotion(media) {
     preference.removeEventListener('change', preferenceChanged)
     document.removeEventListener('visibilitychange', visibilityChanged)
   })
-  return { reduced, paused, active, enabled }
+  return { active, enabled }
 }
 
 function useInView(element, rootMargin = '0px') {

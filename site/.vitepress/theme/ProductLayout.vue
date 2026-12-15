@@ -13,7 +13,7 @@ const navButton = ref(null)
 const dialog = ref(null)
 const media = ref('')
 const main = ref(null)
-const { reduced, paused, active, enabled } = usePageMotion(media)
+const { active, enabled } = usePageMotion(media)
 useEntrances(main, route, enabled)
 const slides = shallowRef(captures)
 const slide = ref(0)
@@ -55,11 +55,6 @@ watch(() => route.path, () => {
           <a v-for="[url,label] in nav" :key="url" :href="url" :aria-current="route.path === url ? 'page' : undefined" @click="menu=false">{{ label }}</a>
         </nav>
         <div class="mast-actions">
-          <button v-if="!reduced" type="button" class="motion-switch" @click="paused=!paused"
-            :title="paused ? 'Enable page animations' : 'Disable page animations'"
-            :aria-label="paused ? 'Enable page animations' : 'Disable page animations'">
-            <Icon :name="paused?'play':'pause'" :size="16"/>
-          </button>
           <a :href="git" class="gh" aria-label="VaCuus on GitHub"><Icon name="github" :size="23" /></a>
           <a :href="DOWNLOAD_URL" class="cta small"><Icon name="down" :size="17"/> Download<span> free</span></a>
           <button ref="navButton" class="nav-toggle" type="button" aria-controls="main-nav"

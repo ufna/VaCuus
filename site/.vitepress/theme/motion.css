@@ -1,8 +1,3 @@
-.motion-switch {
-  color: #d3dded; border: 1px solid #ffffff47; border-radius: 50%;
-  display:grid; place-items:center; width:34px; height:34px; flex:none;
-}
-.motion-switch:hover { color:var(--gold); border-color:currentColor; }
 .product .mast-actions { gap:clamp(12px,1.3vw,24px); }
 .scene .wind { z-index:-1; inset:-30% -25%; overflow:hidden; }
 .wind::before, .wind::after {
@@ -27,11 +22,6 @@
   .product .brand img { width:29px; }
   .product .mast .cta.small { padding-inline:9px; font-size:12px; }
   .product .mast-actions { gap:6px; }
-  .mast .motion-switch { width:30px; height:30px; }
-}
-/* Match the user preference before Vue mounts and removes the control. */
-@media (prefers-reduced-motion:reduce) {
-  .mast .motion-switch { display:none; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .scene :is(.portrait,.peaks,.wind) { transition:translate .34s cubic-bezier(.15,.55,.3,1); }
