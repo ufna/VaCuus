@@ -4,6 +4,8 @@
   "description": "Preact adapted to the VaCuus DOM facade: stock preact (fetched from npm at install time, never committed) plus an options-based adapter that pins the three observed divergences (ep-observations.md). Import this instead of 'preact'; re-exports everything from preact and preact/hooks.",
   "type": "module",
   "main": "src/index.js",
+  "scripts": { "test": "node --test game.test.mjs" },
+  "sideEffects": ["./src/index.js"],
   "exports": {
     ".": "./src/index.js",
     "./game": "./src/game.tsx"

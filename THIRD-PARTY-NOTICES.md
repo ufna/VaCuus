@@ -17,6 +17,7 @@ code, data and assets when redistributing them; their full texts ship in the pac
 | ↳ RmlUi Debugger font assets (*Courier Prime Code*, regular and italic) | SIL Open Font License 1.1 | `Source/ThirdParty/RmlUi/Source/Debugger/LICENSE.txt` |
 | **quickjs-ng 0.17.0** — the JavaScript engine | MIT © 2017–2026 Fabrice Bellard; © 2017–2024 Charlie Gordon; © 2023–2026 Ben Noordhuis; © 2023–2026 Saúl Ibarra Corretgé | `Source/ThirdParty/quickjs-ng/LICENSE` |
 | ↳ Unicode data tables used by quickjs-ng | Unicode License V3 © 1991–2026 Unicode, Inc. | `Source/ThirdParty/quickjs-ng/libunicode-table.h` (notice at the top) |
+| Grapheme break properties for Typewriter | Unicode License V3 © 1991–2025 Unicode, Inc. | `Web/packages/preact-vacuus/src/break-properties.ts` (notice at the top) |
 | **LunaSVG 3.5.0** — SVG rendering | MIT | `Source/ThirdParty/lunasvg/LICENSE` |
 | ↳ **PlutoVG 1.3.3**, including embedded stb image/font code | MIT and the grants in each stb header | `Source/ThirdParty/lunasvg/plutovg/LICENSE`; notices in `source/plutovg-stb-*.h` |
 | ↳ FreeType-derived rasterizer and stroker | FreeType License | `Source/ThirdParty/lunasvg/plutovg/FTL.TXT` and notices in the `plutovg-ft-*` sources |

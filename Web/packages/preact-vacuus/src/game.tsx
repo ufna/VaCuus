@@ -67,3 +67,8 @@ export function DetailPanel({ id, title, action, children }: {
 		<ActionButton {...action} />
 	</div>;
 }
+
+export { Typewriter } from './typewriter';
+export type { RevealReason, TypewriterProps } from './typewriter';
+export { InputPrompt, useInputDevice } from './input-prompt';
+export type { InputDevice, InputPromptProps, PromptBinding } from './input-prompt';

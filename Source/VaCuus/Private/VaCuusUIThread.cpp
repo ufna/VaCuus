@@ -1834,6 +1834,34 @@ void FVaCuusUIThread::DrainInput()
 		}
 
 		Host->RequestFrame();
+		// A release can belong to the previous device. Slate also feeds stationary cursor
+		// samples to moving widgets every frame. Neither should flicker the current prompt.
+		if (ScriptHost)
+		{
+			switch (Event->Kind)
+			{
+				case EVaCuusInputEventKind::KeyDown:
+					ScriptHost->OnInputDevice(Event->ViewId,
+						Event->bGamepadKey ? EVaCuusInputDevice::Gamepad : EVaCuusInputDevice::Keyboard);
+					break;
+				case EVaCuusInputEventKind::NavigateBack:
+					ScriptHost->OnInputDevice(Event->ViewId, EVaCuusInputDevice::Gamepad);
+					break;
+				case EVaCuusInputEventKind::MouseMove:
+				case EVaCuusInputEventKind::MouseDown:
+				case EVaCuusInputEventKind::MouseWheel:
+					if (!Event->bSyntheticMove)
+					{
+						ScriptHost->OnInputDevice(Event->ViewId, EVaCuusInputDevice::Keyboard);
+					}
+					break;
+				case EVaCuusInputEventKind::TouchStart:
+					ScriptHost->OnInputDevice(Event->ViewId, EVaCuusInputDevice::Touch);
+					break;
+				default:
+					break;
+			}
+		}
 		DispatchInputEvent(*Context, *Event);
 	}
 }

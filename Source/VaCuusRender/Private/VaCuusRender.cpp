@@ -2937,7 +2937,7 @@ static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal
 
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
-	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors."),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors, radio."),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
 		static const TPair<const TCHAR*, const TCHAR*> Scenes[] = {
@@ -2946,7 +2946,8 @@ static FAutoConsoleCommand GFeatureCommand(
 			{TEXT("world"), TEXT("Features/world.rml")},
 			{TEXT("glass"), TEXT("Features/glass.rml")},
 			{TEXT("materials"), GFeatureMaterials},
-			{TEXT("vectors"), TEXT("Features/vectors.rml")}
+			{TEXT("vectors"), TEXT("Features/vectors.rml")},
+			{TEXT("radio"), TEXT("RadioLog/radio.rml")}
 		};
 		for (const auto& Scene : Scenes)
 		{
@@ -2968,7 +2969,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			}
 			return;
 		}
-		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors"));
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors|radio"));
 	}));
 
 static FAutoConsoleCommand GNorthboundCommand(

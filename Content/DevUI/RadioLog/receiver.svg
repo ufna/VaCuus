@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="824" height="510" viewBox="0 0 824 510">
+<defs>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="95%" y2="100%">
+        <stop stop-color="#133661"/><stop offset=".5" stop-color="#091d3d"/><stop offset="1" stop-color="#03102b"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop stop-color="#3d91a9"/><stop offset=".5" stop-color="#a4fff9"/><stop offset="1" stop-color="#27c6f5"/>
+    </linearGradient>
+</defs>
+<path d="M66 3H821V447L765 507H3V69Z" fill="url(#glass)" fill-opacity=".98" stroke="#719ac6" stroke-width="2"/>
+<path d="M65 3H207L191 15H69L3 84V69Z" fill="#66ebfa"/>
+<path d="M76 22H144L134 26H84L58 52Z" fill="#2f99c8"/>
+<path d="M76 141H760M76 345H760" fill="none" stroke="#2b4a75" stroke-width="2"/>
+<path d="M407 79H427L435 67L441 89L447 79H461L469 47L479 116L489 29L499 96L507 59L514 87L519 79H541L549 70L554 84L561 66L572 97L580 52L590 105L596 80H616" fill="none" stroke="url(#signal)" stroke-width="4" stroke-linejoin="round"/>
+<path d="M808 291V442L758 495H682L691 486H755L799 438V301Z" fill="#386395"/>
+<path d="M705 507H767L821 449V427L753 495H715Z" fill="#ffdb24"/>
+<path d="M606 507L618 495H666L654 507ZM666 507L678 495H703L691 507Z" fill="#2aa9de"/>
+</svg>

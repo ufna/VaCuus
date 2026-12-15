@@ -276,6 +276,10 @@ interface VaCuusConsole {
 
 /** The `vacuus` host object (M4 spec 3.11 + the M5 localization hook). */
 interface VaCuusHost {
+	/** Last intentional input in this view. Keyboard includes the mouse. */
+	inputDevice(): 'keyboard' | 'gamepad' | 'touch';
+	/** Subscribes to actual transitions. The returned function unsubscribes safely even during dispatch. */
+	onInputDeviceChange(callback: (device: 'keyboard' | 'gamepad' | 'touch') => void): () => void;
 	/**
 	 * Fire-and-forget to the game thread (UVaCuusView::OnJsEvent). Payload: own
 	 * enumerable string properties, flat; bool/number/string values cross,

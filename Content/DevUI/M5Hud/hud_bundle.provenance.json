@@ -1,5 +1,5 @@
 {
   "preactVersion": "11.0.1",
-  "facadeManifestHash": "d0a0c4decf1c126ff3e70c6bdc9332b6987524ef",
+  "facadeManifestHash": "be70456b3fed7da846b513e5d8e01738c4ab0003",
   "buildCommand": "node Web/packages/cli/bin/vacuus.mjs build --app Web/apps/demo-hud"
 }

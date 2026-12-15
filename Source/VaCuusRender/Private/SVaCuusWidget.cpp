@@ -1318,8 +1318,10 @@ void SVaCuusWidget::OnMouseEnter(const FGeometry& MyGeometry, const FPointerEven
 	// queued: it is what re-arms `mouse_active` after a ProcessMouseLeave
 	// (Context.cpp:667-669), and without it hover stays dead until the pointer
 	// happens to move again inside the widget.
-	SendMouseInput(MouseEvent, FVaCuusInputEvent::MouseMove(
-		ToViewPixels(MyGeometry, MouseEvent.GetScreenSpacePosition()), ToModifierState(MouseEvent)));
+	auto Move = FVaCuusInputEvent::MouseMove(
+		ToViewPixels(MyGeometry, MouseEvent.GetScreenSpacePosition()), ToModifierState(MouseEvent));
+	Move.bSyntheticMove = MouseEvent.GetCursorDelta().IsNearlyZero();
+	SendMouseInput(MouseEvent, Move);
 }
 
 void SVaCuusWidget::OnMouseLeave(const FPointerEvent& MouseEvent)

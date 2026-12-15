@@ -104,6 +104,7 @@ public:
 	// FORWARDED EXPLICITLY even though the interface defaults it to a no-op: this wrapper's job
 	// is to be indistinguishable from the real host, and a silently-inherited default would make
 	// `vacuus.onLanguageChanged` untestable through the rig while working in production.
+	virtual void OnInputDevice(uint32 Id, EVaCuusInputDevice Device) override { Real->OnInputDevice(Id, Device); }
 	virtual void OnTranslationTableChanged(const FString& Tag) override { Real->OnTranslationTableChanged(Tag); }
 	virtual void PumpFrame(double NowSeconds) override
 	{

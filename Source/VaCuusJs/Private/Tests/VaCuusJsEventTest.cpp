@@ -24,6 +24,59 @@
  *  - FVaCuusJsViewContext::GetLiveListenerCount() -- the per-view registry.
  */
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsDeviceTest, "VaCuus.Js.Events.Device",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusJsDeviceTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusJsDomTest;
+	FDomTestRig Rig;
+	const auto Boot = Rig.Boot(*this);
+	if (Boot != FDomTestRig::EBoot::Ok)
+	{
+		return Boot == FDomTestRig::EBoot::Skip;
+	}
+
+	FDomProbeHost* Probe = nullptr;
+	const uint32 View = Rig.AddViewWithDocument(Probe, TEXT("vacuus_input_device"), TEXT("<rml><body/></rml>"));
+	FDomProbeHost* OtherProbe = nullptr;
+	const uint32 Other = Rig.AddViewWithDocument(OtherProbe, TEXT("vacuus_input_other"), TEXT("<rml><body/></rml>"));
+	Rig.RunOnUI([=]()
+		{
+			FWrappedDomHost::Inner->BindDocumentForTest(View, Probe->GetDocument());
+			FWrappedDomHost::Inner->BindDocumentForTest(Other, OtherProbe->GetDocument());
+		});
+
+	if (!TestEqual(TEXT("device API is available before first input"),
+		Rig.Eval(View, "typeof vacuus.inputDevice + '/' + typeof vacuus.onInputDeviceChange"),
+		FString(TEXT("function/function"))))
+	{
+		return false;
+	}
+	TestEqual(TEXT("keyboard until a deliberate input arrives"), Rig.Eval(View,
+		"globalThis.changes = [];"
+		"globalThis.off = vacuus.onInputDeviceChange(d => { changes.push('once:' + d); off(); off(); });"
+		"vacuus.onInputDeviceChange(d => changes.push(vacuus.inputDevice()));"
+		"vacuus.inputDevice()"), FString(TEXT("keyboard")));
+	const FVaCuusModifierState Mods;
+	const FIntPoint P(5, 5);
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::KeyEvent(true, EKeys::Gamepad_DPad_Down, Mods));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::MouseMoveIfActive(P, Mods));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::KeyEvent(true, EKeys::Gamepad_DPad_Up, Mods));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::Touch(EVaCuusInputEventKind::TouchStart, 1, P, Mods));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::Touch(EVaCuusInputEventKind::TouchEnd, 1, P, Mods));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::KeyEvent(false, EKeys::Gamepad_DPad_Up, Mods));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::MouseMove(P, Mods));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::NavigateBack());
+	TestEqual(TEXT("device changes stay local to the view"),
+		Rig.Eval(Other, "vacuus.inputDevice()"), FString(TEXT("keyboard")));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::KeyEvent(true, EKeys::E, Mods));
+	TestEqual(TEXT("one notification per transition, order preserved, self-unsubscribe is safe"),
+		Rig.Eval(View, "changes.join('|')"), FString(TEXT("once:gamepad|gamepad|touch|keyboard|gamepad|keyboard")));
+	TestEqual(TEXT("no callback errors"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsEventDispatchTest, "VaCuus.Js.Events.Dispatch",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsEventInputPathTest, "VaCuus.Js.Events.InputPath",

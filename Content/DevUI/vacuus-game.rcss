@@ -27,3 +27,22 @@
 .vc-title { font-size:30dp; color:#eff6fc; }
 .vc-description { margin:8dp 0 20dp; font-size:16dp; line-height:23dp; color:#aec2d0; }
 .vc-toast { padding:10dp 14dp; border-left:3dp #72d7c6; background-color:#183337; color:#b6f0e2; }
+
+/* The host supplies the game font, colour and line spacing for dialogue. */
+.vc-typewriter { display:block; min-height:1em; white-space:pre-wrap; }
+.vc-prompt { display:inline-block; white-space:nowrap; vertical-align:middle; }
+.vc-keycap, .vc-prompt-icon, .vc-prompt-label { display:inline-block; vertical-align:middle; pointer-events:none; }
+.vc-keycap {
+    box-sizing:border-box; min-width:32dp; height:32dp; line-height:28dp; padding:0 8dp;
+    background-color:#eef6ff; border-bottom:3dp #9eb4c9; border-radius:5dp;
+    font-weight:400; font-size:16dp; letter-spacing:0;
+    color:#11223a; text-align:center;
+}
+.vc-prompt-label { margin-left:9dp; }
+.vc-prompt-icon { width:32dp; height:32dp; }
+.vc-key-mouse, .vc-device-touch .vc-keycap { border-radius:15dp; }
+.vc-key-south, .vc-key-east, .vc-key-west, .vc-key-north { border-radius:16dp; }
+.vc-key-south { background-color:#91f5ac; border-color:#45af74; }
+.vc-key-east { background-color:#ff938e; border-color:#ca5251; }
+.vc-key-west { background-color:#82cdff; border-color:#398cde; }
+.vc-key-north { background-color:#ffdc68; border-color:#ce942c; }

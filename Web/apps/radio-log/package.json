@@ -1,0 +1,11 @@
+{
+    "name": "radio-log",
+    "type": "module",
+    "private": true,
+    "vacuus": {
+        "entry": "src/radio.tsx",
+        "outDir": "RadioLog",
+        "bundleName": "radio.js"
+    },
+    "dependencies": { "@vacuus/preact": "*" }
+}

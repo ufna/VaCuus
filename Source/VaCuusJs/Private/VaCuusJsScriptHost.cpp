@@ -142,6 +142,7 @@ void FVaCuusJsScriptHost::OnViewAdded(uint32 ViewId)
 	// context on demand), so a view that never runs JS costs one map entry. The
 	// caller (AddView) has already refused duplicate ids.
 	ViewContexts.Add(ViewId, nullptr);
+	InputDevices.Add(ViewId, EVaCuusInputDevice::Keyboard);
 }
 
 void FVaCuusJsScriptHost::OnViewRemoved(uint32 ViewId)
@@ -189,6 +190,7 @@ void FVaCuusJsScriptHost::OnViewRemoved(uint32 ViewId)
 	// its destructor neuters its own cache first.
 	TUniquePtr<FVaCuusJsViewContext> Dying;
 	ViewContexts.RemoveAndCopyValue(ViewId, Dying);
+	InputDevices.Remove(ViewId);
 	Dying.Reset();
 
 	// The on*-routing map must not keep steering this view's documents at a
@@ -313,6 +315,20 @@ void FVaCuusJsScriptHost::OnDocumentClosing(uint32 ViewId)
 		{
 			It.RemoveCurrent();
 		}
+	}
+}
+
+void FVaCuusJsScriptHost::OnInputDevice(uint32 ViewId, EVaCuusInputDevice Device)
+{
+	EVaCuusInputDevice* Previous = InputDevices.Find(ViewId);
+	if (!Previous || *Previous == Device)
+	{
+		return;
+	}
+	*Previous = Device;
+	if (const auto* Entry = ViewContexts.Find(ViewId); Entry && Entry->IsValid())
+	{
+		(*Entry)->SetInputDevice(Device);
 	}
 }
 
@@ -721,6 +737,7 @@ FVaCuusJsViewContext* FVaCuusJsScriptHost::EnsureViewContext(uint32 ViewId)
 			}
 		}
 
+		NewContext->SetInputDevice(InputDevices.FindRef(ViewId));
 		*Entry = MoveTemp(NewContext);
 	}
 
@@ -801,6 +818,7 @@ void FVaCuusJsScriptHost::Shutdown()
 	}
 	UnresolvedAttributeListeners.Empty();
 	DocumentViews.Empty();
+	InputDevices.Empty();
 
 	// The plugin leaves the bus FIRST: teardown destroys elements (owned
 	// detached subtrees dying with their wrappers), and those destructions need

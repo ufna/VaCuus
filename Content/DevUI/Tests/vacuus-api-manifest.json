@@ -70,8 +70,10 @@
     ],
     "vacuus": [
       "emit",
+      "inputDevice",
       "log",
       "model",
+      "onInputDeviceChange",
       "onLanguageChanged",
       "onUnload",
       "releaseTexture",

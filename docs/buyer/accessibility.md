@@ -54,6 +54,12 @@ UI thread. The centre of the current control must still hit the same live elemen
 or a descendant. Moving, obscuring or replacing a control can safely cancel a
 delayed action. Keyboard editing continues through the host widget and its IME.
 
+## Animated dialogue and input prompts
+
+The [radio example](game-components.md#dialogue-and-input-prompts) publishes the complete line through `aria-label` while the animated fragment stays in an `aria-hidden` child. A player can skip the animation or choose instant text. Give each action a stable name independent of the icon displayed for the current device.
+
+Run `VaCuus.Js.Preact.RadioLog` to check the full line in the Unreal accessibility snapshot, live controller prompts and the skip action. The standalone audit also checks native links, images with `role="img"` and disabled controls. Native screen reader announcements still need a platform test.
+
 ## Scope and verification
 
 The bridge presents a flat reading order. Keep each interactive control separate.

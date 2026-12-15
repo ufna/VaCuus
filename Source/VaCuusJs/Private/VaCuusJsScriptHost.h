@@ -172,6 +172,7 @@ public:
 	virtual void OnDocumentReady(uint32 ViewId, Rml::ElementDocument* Document) override;
 	virtual void OnDocumentClosing(uint32 ViewId) override;
 	virtual void OnTranslationTableChanged(const FString& Tag) override;
+	virtual void OnInputDevice(uint32 ViewId, EVaCuusInputDevice Device) override;
 	virtual void PumpFrame(double NowSeconds) override;
 	// Unscripted documents stay lazy until the first evaluation (VaCuusJsScriptHost.cpp:277-291).
 	virtual bool RequiresDocumentUpdate(uint32 ViewId) const override { return FindViewContext(ViewId) != nullptr; }
@@ -391,6 +392,8 @@ private:
 	 * iteration must never walk a container mid-mutation.
 	 */
 	TSortedMap<uint32, TUniquePtr<FVaCuusJsViewContext>> ViewContexts;
+	// Survive document replacement without allocating a JS context for unscripted views.
+	TMap<uint32, EVaCuusInputDevice> InputDevices;
 
 	/** The OnElementDestroy ear (see FVaCuusJsRmlPlugin); registered ctor-to-Shutdown. */
 	TUniquePtr<FVaCuusJsRmlPlugin> RmlPlugin;

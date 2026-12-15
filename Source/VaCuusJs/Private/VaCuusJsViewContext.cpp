@@ -137,6 +137,11 @@ FVaCuusJsViewContext::~FVaCuusJsViewContext()
 	{
 		JS_FreeValue(Ctx, Entry.Fn);
 	}
+	for (const auto& Listener : DeviceListeners)
+	{
+		JS_FreeValue(Ctx, Listener.Value);
+	}
+	DeviceListeners.Empty();
 	Timers.Empty();
 	RafPending.Empty();
 
@@ -192,6 +197,9 @@ void FVaCuusJsViewContext::InstallGlobals()
 	JS_SetPropertyStr(Ctx, Vacuus, "onLanguageChanged", JS_NULL);
 	JS_SetPropertyStr(Ctx, Vacuus, "log",
 		JS_NewCFunctionMagic(Ctx, &FVaCuusJsViewContext::ConsoleThunk, "log", 0, JS_CFUNC_generic_magic, EConsoleLevel::Log));
+	JS_SetPropertyStr(Ctx, Vacuus, "inputDevice", JS_NewCFunction(Ctx, InputDeviceThunk, "inputDevice", 0));
+	JS_SetPropertyStr(Ctx, Vacuus, "onInputDeviceChange",
+		JS_NewCFunction(Ctx, SubscribeDeviceThunk, "onInputDeviceChange", 1));
 	InstallHostApi(Vacuus);
 	JS_SetPropertyStr(Ctx, Global, "vacuus", Vacuus);
 
@@ -297,6 +305,87 @@ void FVaCuusJsViewContext::DispatchUnload()
 	}
 	JS_FreeValue(Ctx, Ret);
 	JS_FreeValue(Ctx, Fn);
+}
+
+static const char* PromptFamilyName(EVaCuusInputDevice Device)
+{
+	switch (Device)
+	{
+		case EVaCuusInputDevice::Gamepad: return "gamepad";
+		case EVaCuusInputDevice::Touch: return "touch";
+		default: return "keyboard";
+	}
+}
+
+JSValue FVaCuusJsViewContext::InputDeviceThunk(JSContext* Context, JSValueConst, int, JSValueConst*)
+{
+	const auto* View = GetSelfOrNull(Context);
+	return View ? JS_NewString(Context, PromptFamilyName(View->DeviceFamily)) : JS_UNDEFINED;
+}
+
+JSValue FVaCuusJsViewContext::SubscribeDeviceThunk(JSContext* Context, JSValueConst, int Count, JSValueConst* Args)
+{
+	auto* View = GetSelfOrNull(Context);
+	if (!View) return JS_UNDEFINED;
+	if (Count < 1 || !JS_IsFunction(Context, Args[0]))
+	{
+		return JS_ThrowTypeError(Context, "onInputDeviceChange expects a function");
+	}
+	if (View->NextDeviceListener == MAX_uint32)
+	{
+		return JS_ThrowRangeError(Context, "input device subscription limit reached");
+	}
+	const uint32 Id = ++View->NextDeviceListener;
+	JSValue Token = JS_NewUint32(Context, Id);
+	JSValue Stop = JS_NewCFunctionData(Context, UnsubscribeDeviceThunk, 0, 0, 1, &Token);
+	JS_FreeValue(Context, Token);
+	if (!JS_IsException(Stop))
+	{
+		View->DeviceListeners.Add(Id, JS_DupValue(Context, Args[0]));
+	}
+	return Stop;
+}
+
+JSValue FVaCuusJsViewContext::UnsubscribeDeviceThunk(
+	JSContext* Context, JSValueConst, int, JSValueConst*, int, JSValueConst* Data)
+{
+	auto* View = GetSelfOrNull(Context);
+	uint32 Id;
+	JSValue Listener;
+	if (View && JS_ToUint32(Context, &Id, Data[0]) == 0 && View->DeviceListeners.RemoveAndCopyValue(Id, Listener))
+	{
+		JS_FreeValue(Context, Listener);
+	}
+	return JS_UNDEFINED;
+}
+
+void FVaCuusJsViewContext::SetInputDevice(EVaCuusInputDevice Device)
+{
+	DeviceFamily = Device;
+	if (DeviceListeners.IsEmpty()) return;
+	// Callbacks can unmount themselves and siblings. Snapshot ids only, then keep the
+	// current callback alive until it returns, even if it just unsubscribed.
+	TArray<uint32, TInlineAllocator<8>> Ids;
+	DeviceListeners.GenerateKeyArray(Ids);
+	JSValue Arg = JS_NewString(Ctx, PromptFamilyName(Device));
+	for (uint32 Id : Ids)
+	{
+		const auto* Listener = DeviceListeners.Find(Id);
+		if (!Listener) continue;
+		JSValue Fn = JS_DupValue(Ctx, *Listener);
+		JSValue Result;
+		{
+			FVaCuusJsEntryGuard Guard(Runtime, Ctx, TEXT("vacuus.onInputDeviceChange"));
+			Result = JS_Call(Ctx, Fn, JS_UNDEFINED, 1, &Arg);
+		}
+		if (JS_IsException(Result))
+		{
+			Runtime.ReportException(Ctx, TEXT("vacuus.onInputDeviceChange"));
+		}
+		JS_FreeValue(Ctx, Result);
+		JS_FreeValue(Ctx, Fn);
+	}
+	JS_FreeValue(Ctx, Arg);
 }
 
 void FVaCuusJsViewContext::DispatchLanguageChanged(const FString& Tag)

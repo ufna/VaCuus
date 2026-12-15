@@ -10,6 +10,8 @@
 #include "VaCuusJsEventListener.h"
 #include "VaCuusJsRuntime.h"
 #include "VaCuusJsValue.h"
+#include "VaCuusInputDevice.h"
+#include "Containers/SortedMap.h"
 
 namespace Rml
 {
@@ -182,6 +184,7 @@ public:
 	 * surface that fires identically in every view.
 	 */
 	void DispatchLanguageChanged(const FString& Tag);
+	void SetInputDevice(EVaCuusInputDevice Device);
 
 	/**
 	 * The identity cache's front door: one wrapper per live element, `===`
@@ -275,6 +278,13 @@ private:
 	};
 
 	void InstallGlobals();
+
+	EVaCuusInputDevice DeviceFamily = EVaCuusInputDevice::Keyboard;
+	TSortedMap<uint32, JSValue> DeviceListeners;
+	uint32 NextDeviceListener = 0;
+	static JSValue InputDeviceThunk(JSContext*, JSValueConst, int, JSValueConst*);
+	static JSValue SubscribeDeviceThunk(JSContext*, JSValueConst, int, JSValueConst*);
+	static JSValue UnsubscribeDeviceThunk(JSContext*, JSValueConst, int, JSValueConst*, int, JSValueConst*);
 
 	/**
 	 * THE ONE DOOR TO THE CONTEXT OPAQUE -- every thunk reads `this` through

@@ -196,6 +196,10 @@ struct FVaCuusInputEvent
 {
 	EVaCuusInputEventKind Kind = EVaCuusInputEventKind::None;
 
+	/** Queued on the producer so the UI thread never has to resolve FKey details. */
+	bool bGamepadKey = false;
+	bool bSyntheticMove = false;
+
 	/** View this event applies to; stamped by FVaCuusUIThread::EnqueueInput. */
 	uint32 ViewId = 0;
 
@@ -399,6 +403,7 @@ struct FVaCuusInputEvent
 	{
 		FVaCuusInputEvent Event;
 		Event.Kind = bDown ? EVaCuusInputEventKind::KeyDown : EVaCuusInputEventKind::KeyUp;
+		Event.bGamepadKey = InKey.IsGamepadKey();
 		Event.Key = InKey;
 		Event.Modifiers = InModifiers;
 		return Event;

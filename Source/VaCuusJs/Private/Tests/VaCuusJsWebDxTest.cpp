@@ -8,6 +8,8 @@
 #include "VaCuusJsDomTestRig.h"
 
 #include "VaCuusContentPaths.h"
+#include "VaCuusInputEvent.h"
+#include "VaCuusInteractiveSnapshot.h"
 #include "VaCuusTranslation.h"
 
 #include "Misc/FileHelper.h"
@@ -43,6 +45,8 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactConformanceTest, "VaCuus.Js.Preact.Conformance",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactAdapterContractTest, "VaCuus.Js.Preact.AdapterContract",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsRadioLogTest, "VaCuus.Js.Preact.RadioLog",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsNorthboundTest, "VaCuus.Js.Preact.Northbound",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -416,6 +420,55 @@ bool FVaCuusJsPreactBundleMountTest::RunTest(const FString& Parameters)
 		FString(TEXT("true|VaCuus M5 // TSX HUD|true|true")));
 
 	TestEqual(TEXT("no JS error anywhere in the run"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
+	return true;
+}
+
+bool FVaCuusJsRadioLogTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusJsWebDxTest;
+	FDomTestRig Rig;
+	const auto Boot = Rig.Boot(*this);
+	if (Boot != FDomTestRig::EBoot::Ok) return Boot == FDomTestRig::EBoot::Skip;
+
+	FJsDocProbeHost* Probe = nullptr;
+	const uint32 View = AddSeamView(Rig, Probe, TEXT("vacuus_js_radio"));
+	const FIntPoint Size(1280, 720);
+	Rig.Thread->EnqueueLoadDocumentFile(View, TEXT("RadioLog/radio.rml"), 1, Size);
+	if (!TestTrue(TEXT("receiver mounted"), PumpRealFrames(*Rig.Thread, 3))) return false;
+
+	const FString Line = TEXT("The storm has cleared, Scout. Take the east ridge. I can see the cable car from here.");
+	FString Spoken;
+	Rig.RunOnUI([&]()
+	{
+		FVaCuusInteractiveSnapshot Snapshot;
+		BuildVaCuusInteractiveSnapshot(*Probe->GetContext(), Size, 1, Snapshot, true);
+		for (const auto& Node : Snapshot.AccessibleNodes)
+		{
+			if (Node.Role == EVaCuusAccessibleRole::Text && Node.Name.StartsWith(TEXT("The storm")))
+			{
+				Spoken += Node.Name;
+			}
+		}
+	});
+	TestEqual(TEXT("full line available once in the Slate snapshot during reveal"), Spoken, Line);
+	const char* Prompt = "document.getElementById('radio-key').getAttribute('aria-label')";
+	TestEqual(TEXT("initial prompt"), Rig.Eval(View, Prompt), FString(TEXT("Skip, Enter")));
+	Rig.Thread->EnqueueInput(View, FVaCuusInputEvent::KeyEvent(true, EKeys::Gamepad_DPad_Right, {}));
+	if (!PumpRealFrames(*Rig.Thread, 2)) return false;
+	TestEqual(TEXT("live controller prompt"), Rig.Eval(View, Prompt), FString(TEXT("Skip, Gamepad A")));
+	Rig.RunOnUI([&]()
+	{
+		if (auto* Document = Probe->GetDocument())
+		{
+			if (auto* Button = Document->GetElementById("radio-next")) Button->Click();
+		}
+	});
+	if (!PumpRealFrames(*Rig.Thread, 2)) return false;
+	TestEqual(TEXT("skip advances action while retaining the last device"),
+		Rig.Eval(View, Prompt), FString(TEXT("Next, Gamepad A")));
+	TestTrue(TEXT("skip reveals the complete sentence"),
+		Rig.Eval(View, "document.getElementById('radio-line').innerRML").Contains(Line));
+	TestEqual(TEXT("no JS errors"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
 	return true;
 }
 

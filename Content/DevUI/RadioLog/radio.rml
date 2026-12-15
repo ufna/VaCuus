@@ -1,0 +1,24 @@
+<rml>
+<head>
+    <title>Northbound / Radio log</title>
+    <link type="text/rcss" href="../vacuus-game.rcss"/>
+    <link type="text/rcss" href="radio.rcss"/>
+    <script src="../Features/stage.js"/>
+    <script src="radio.js"/>
+</head>
+<body>
+<div id="stage">
+    <img id="peaks" src="../Northbound/summit.png" alt=""/>
+    <div id="dusk"/>
+    <img id="pilot" src="../Northbound/pilot.png" alt="Mira in her climbing gear"/>
+    <div id="veil"/>
+    <svg id="brand" src="../Northbound/crest.svg" aria-hidden="true"/>
+    <div id="wordmark">NORTHBOUND</div>
+    <svg id="flare" src="../Northbound/swoosh.svg" aria-hidden="true"/>
+    <div id="station">BASE CAMP   /   CH 07</div>
+    <div id="title">RADIO LOG</div>
+    <img id="radio" src="../Northbound/gear.png" rect="1024 512 512 512" alt=""/>
+    <div id="mount"/>
+</div>
+</body>
+</rml>

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 #include "VaCuusJsValue.h"
+#include "VaCuusInputDevice.h"
 
 #include "Templates/Function.h"
 #include "Templates/UniquePtr.h"
@@ -98,6 +99,9 @@ public:
 	 * a new host mandatory.
 	 */
 	virtual void OnTranslationTableChanged(const FString& /*Tag*/) {}
+
+	/** Before dispatch, while a gamepad direction and a keyboard arrow are still distinct. */
+	virtual void OnInputDevice(uint32 /*ViewId*/, EVaCuusInputDevice /*Device*/) {}
 
 	/**
 	 * One pump per UI frame, between the data apply and the record loop: rAF
