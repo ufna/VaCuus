@@ -17,11 +17,9 @@ class FVaCuusUIThread;
  *
  * WHY BOTH LIVE HERE: RmlUi's interfaces, its `initialised` flag and its context
  * registry are process-global statics, so there can be exactly one library
- * instance and exactly one thread owning it. Putting the thread next to the
- * engine is what makes teardown ordered -- ShutdownModule() stops the thread
- * (whose Exit() pairs the engine's Initialize()) and only then destroys the
- * engine, so FVaCuusEngine::ForceShutdownAll() is a diagnostic rather than the
- * expected path.
+ * instance and exactly one thread owning it. OnPreExit joins the thread while
+ * model types are alive. ShutdownModule() also stops it on independent module
+ * unload before destroying the engine.
  */
 class FVaCuusModule : public IModuleInterface
 {
@@ -60,6 +58,7 @@ public:
 
 	/**
 	 * The process-wide UI thread, started on first use. Game thread only.
+	 * Once engine exit is requested, a stopped thread stays stopped and this returns null.
 	 *
 	 * Returns null when the thread could not be brought up at all: RmlUi is owned
 	 * by another thread (an automation test), or there is no multithreading AND the

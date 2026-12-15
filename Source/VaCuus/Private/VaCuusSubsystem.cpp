@@ -471,8 +471,8 @@ int32 UVaCuusSubsystem::ClearAssetCachesAndReloadAllViews(const TCHAR* Reason)
 
 	// FIRST, AND WITHOUT REGARD TO WHETHER ANY VIEW IS FOUND BELOW. RmlUi's parsed
 	// stylesheet and template caches are process-global statics keyed on file name that
-	// OUTLIVE a PIE session -- Deinitialize() deliberately leaves the UI thread running,
-	// only FVaCuusModule::ShutdownModule stops it -- so an .rcss edited while nothing is
+	// OUTLIVE a PIE session -- Deinitialize() deliberately leaves the UI thread running
+	// until engine exit or module unload -- so an .rcss edited while nothing is
 	// live must still drop them. Otherwise the next Play re-reads the RML from disk and
 	// takes the previous session's stylesheet, silently, and RML edits appear to
 	// live-reload while RCSS edits do not.
