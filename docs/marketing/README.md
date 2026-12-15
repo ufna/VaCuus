@@ -35,6 +35,13 @@ rsvg-convert -w 128 -h 128 docs/marketing/brand/vacuus-mark.svg -o Resources/Ico
 The site favicons (`site/public/favicon-*.png`, `apple-touch-icon.png`) are this same design,
 rendered earlier from live text; they have not been re-exported from the SVG.
 
+## Release announcements
+
+The [VaCuus 1.7.0 banner](releases/VaCuus-1.7.0-social.png) is a 1672 × 941 PNG
+for social posts. ImageGen used the Northbound Fab cover and the
+[showcase card](../../site/public/northbound/share.jpg) as references.
+The [generation prompt](releases/VaCuus-1.7.0-social-prompt.txt) accompanies the image.
+
 ## Link previews
 
 `docs/marketing/src/social-preview.html` renders the Northbound artwork from the site's
