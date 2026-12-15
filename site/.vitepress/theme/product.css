@@ -1,4 +1,10 @@
 @font-face {
+  font-family: 'Barlow Screen';
+  font-weight: 900;
+  font-style: italic;
+  src: url('./fonts/barlow.woff2?inline') format('woff2');
+}
+@font-face {
   font-family: 'Barlow Condensed';
   font-weight: 900;
   font-style: italic;
@@ -14,7 +20,8 @@
   --copy: #b6c4d9;
   --line: #ffffff24;
   --muted: #9dacc5;
-  --display: italic 900 1em/.95 'Barlow Condensed', Impact, sans-serif;
+  --vc-font-display: 'Barlow Screen', 'Barlow Condensed', Impact, sans-serif;
+  --display: italic 900 1em/.95 var(--vc-font-display);
   --gutter: clamp(24px, 6vw, 110px);
   --nav: 76px;
   min-height: 100vh;
@@ -89,6 +96,7 @@
   font-size: clamp(96px,8.85vw,140px); line-height: .89; letter-spacing: -.018em;
   margin: 24px 0 27px -4px; white-space: nowrap; filter: drop-shadow(0 5px 0 #020d264a);
 }
+.pitch h1 > * { display: block; }
 .pitch h1 em { font-style: inherit; }
 .pitch > p { font-size: clamp(18px,1.35vw,22px); line-height: 1.53; color: #e0e9fb; max-width: 25em; text-wrap: pretty; }
 .pitch .buttons { margin-top: 32px; }

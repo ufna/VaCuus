@@ -149,7 +149,7 @@
   transition:transform .75s cubic-bezier(.22,.82,.22,1), opacity .36s, background-color .46s, box-shadow .52s;
 }
 .sheet picture, .sheet img, .sheet svg { display:block; width:100%; height:100%; }
-.sheet text { font-family:'Barlow Condensed',Impact,sans-serif; font-weight:900; font-style:italic; }
+.sheet text { font-family:var(--vc-font-display); font-weight:900; font-style:italic; }
 .sheet.terrain { box-shadow:0 0 0 1px #b0d7ff70,0 16px 42px #041126; }
 .wireframe { color:var(--beam); opacity:0; }
 .expanded .sheets { --plane: perspective(1050px) rotateX(49deg) rotateZ(-21deg) scale(.69); }

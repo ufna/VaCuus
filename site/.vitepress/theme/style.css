@@ -67,11 +67,30 @@
     U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* These local subsets travel in the first stylesheet. Keep the larger files
+   above for extended characters. Regenerate with site/scripts/subset-fonts.py. */
+@font-face {
+  font-family: 'Archivo Screen';
+  font-weight: 100 900;
+  font-stretch: 100% 114%;
+  src: url('./fonts/archivo.woff2?inline') format('woff2');
+}
+@font-face {
+  font-family: 'Plex Screen';
+  font-weight: 400;
+  src: url('./fonts/mono-400.woff2?inline') format('woff2');
+}
+@font-face {
+  font-family: 'Plex Screen';
+  font-weight: 600;
+  src: url('./fonts/mono-600.woff2?inline') format('woff2');
+}
+
 /* --------------------------------------------------------------- tokens -- */
 
 :root {
-  --vc-font-sans: 'Archivo', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --vc-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --vc-font-sans: 'Archivo Screen', 'Archivo', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --vc-font-mono: 'Plex Screen', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --vc-max: 1340px;
   --vc-gutter: clamp(20px, 4vw, 56px);
@@ -191,6 +210,33 @@
 .VPNavBar.has-sidebar .content,
 .VPNavBar .divider {
   border-color: var(--vc-line);
+}
+/* VitePress fills the outline after mounting. Reserve its row only on
+   pages with sections, at widths where the inline outline is visible. */
+@media (max-width: 1279px) and (scripting: enabled) {
+  .VPLocalNav.empty:has(~ .VPContent .vp-doc h2) {
+    display: block;
+    position: sticky;
+  }
+  .VPLocalNav.empty:has(~ .VPContent .vp-doc h2) .VPLocalNavOutlineDropdown {
+    visibility: hidden;
+  }
+}
+/* The title knows about the sidebar before the outer nav does. */
+.VPNavBarTitle .logo { aspect-ratio: 52 / 42; }
+@media (min-width: 960px) {
+  .VPNavBar:not(.has-sidebar) .VPNavBarTitle.has-sidebar {
+    width: calc(var(--vp-sidebar-width) - 64px);
+    margin-right: 32px;
+  }
+}
+/* Our layout expands to 1520px. VitePress starts centering at 1440px. */
+@media (min-width: 1440px) and (max-width: 1520px) {
+  .VPNavBar.has-sidebar .container > .title { width: var(--vp-sidebar-width); }
+  .VPNavBar.has-sidebar .container > .content {
+    padding-right: 32px;
+    padding-left: var(--vp-sidebar-width);
+  }
 }
 /* Casing is part of the mark: VaCuus, never VACUUS. */
 .VPNavBarTitle .title {
