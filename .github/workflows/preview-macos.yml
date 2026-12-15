@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/preview-macos.yml'
       - 'Tools/Preview/**'
+      - '!Tools/Preview/package-windows.sh'
+      - '!Tools/Preview/windows.*'
       - 'Source/ThirdParty/**'
       - 'Source/VaCuusRml/**'
       - 'Content/DevUI/**'

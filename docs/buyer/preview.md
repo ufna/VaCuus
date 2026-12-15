@@ -4,9 +4,11 @@ The current [source checkout](https://github.com/ufna/VaCuus/tree/master) includ
 
 Clone with Git LFS enabled. Keep the tool, UI samples and fonts from the same commit.
 
-    git clone --branch master --depth 1 https://github.com/ufna/VaCuus.git
-    cd VaCuus
-    git lfs pull
+```sh
+git clone --branch master --depth 1 https://github.com/ufna/VaCuus.git
+cd VaCuus
+git lfs pull
+```
 
 Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture each required state. The command renders without starting Unreal. Read the report and compare the PNG. Apply any corrections to the source and repeat. Keep screenshots outside the document root.
 

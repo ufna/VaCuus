@@ -119,7 +119,8 @@ def relocate(build, sdk):
             run("install_name_tool", *changes, path)
         run("codesign", "--force", "--sign", "-", path)
         run("codesign", "--verify", "--strict", path)
-        run("lipo", "-verify_arch", "arm64", path)
+        if "arm64" not in output("lipo", "-archs", path).split():
+            raise RuntimeError(f"{path.name} has no arm64 slice")
         minimum = re.search(r"\bminos (\d+\.\d+)", load_commands)
         if minimum and tuple(map(int, minimum[1].split("."))) > tuple(map(int, TARGET.split("."))):
             raise RuntimeError(f"{path.name} requires macOS {minimum[1]}")
@@ -164,7 +165,7 @@ def build_preview(work, sdk):
         "-DVACUUS_PREVIEW_PORTABLE=ON", "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local")
     run("cmake", "--build", build, "--parallel", JOBS)
     binaries = relocate(build, sdk)
-    run("ctest", "--test-dir", build, "--output-on-failure")
+    run("ctest", "--test-dir", build, "--verbose")
     notices(work, build / "licenses")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT.parent) as temp:

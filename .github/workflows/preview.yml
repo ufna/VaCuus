@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/preview.yml'
       - 'Tools/Preview/**'
+      - '!Tools/Preview/package-macos.py'
       - 'Source/ThirdParty/**'
       - 'Source/VaCuusRml/**'
       - 'Content/DevUI/**'
