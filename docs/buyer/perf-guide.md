@@ -162,6 +162,25 @@ blur is composite-time work, deliberately outside the publish gate. The referenc
 HUD publishes 100% by design (it animates every frame); your pause menu should look
 like the M1 number, and `vacuus.M1HUD.PerfLog 1` prints the ratio so you can check.
 
+### Skipping the UI work on a static screen
+
+Set `vacuus.StaticSleep 1` to skip the update, hit-region snapshot and recording
+for a quiet document. The default is `0`. The view must first record two unchanged
+frames, and RmlUi must have no scheduled update. The previous render target and
+input snapshot remain available. The UI thread still processes commands, events,
+model data and completed image decodes on every tick.
+
+A command wakes every view. Input and newly applied model values wake the target
+view. A live JavaScript context, a pending animation or cursor timer, outstanding
+texture work, drawn materials or external textures, an enabled texture budget, or
+`vacuus.IdleGate 0` keeps recording active. Custom RmlUi elements that need a
+future update must schedule it through `Context::RequestNextUpdate`.
+
+Compare `UVaCuusView::GetFramesSlept()` before and after a quiet interval.
+Skipped ticks do not advance `GetFramesRecorded()` or `GetFramesPublished()`.
+Use `vacuus.StaticSleep 0` for capture jobs that wait for a fixed number of
+recorded frames.
+
 ## Layout boundaries
 
 By default, a layout change re-formats the whole document from its root.

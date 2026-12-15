@@ -157,9 +157,10 @@ upload shape (976 files, 13 MB — dry-run §7, run 3, after the `-/Binaries/...
    symbols 0 — which is vendored patch #1 (hidden quickjs visibility) holding on a
    third binary format after ELF and Mach-O.
 4. Upload with the third-party disclosure list from
-   `docs/research/m6-api-notes/buildplugin-fab-dryrun.md` §4 (every entry points at
-   an in-tree license file the package includes; HarfBuzz is NOT USED — do not
-   declare it).
+   `docs/research/m6-api-notes/buildplugin-fab-dryrun.md` §4. That historical
+   inventory predates [typography](typography.md). Include the engine-supplied
+   HarfBuzz, ICU and msdfgen dependencies used by the target when reviewing
+   disclosures against `THIRD-PARTY-NOTICES.md`.
 5. Fab's unrecorded rules (anything past the verified 4.3.6.1.a/e) are a
    confirm-at-upload item; new findings land in the disclosure draft.
 6. **Dev-machine hazard if re-running BuildPlugin against a source engine:** the

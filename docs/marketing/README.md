@@ -35,20 +35,30 @@ rsvg-convert -w 128 -h 128 docs/marketing/brand/vacuus-mark.svg -o Resources/Ico
 The site favicons (`site/public/favicon-*.png`, `apple-touch-icon.png`) are this same design,
 rendered earlier from live text; they have not been re-exported from the SVG.
 
-The site's `site/public/og.jpg` uses the shared thumbnail layout with the current test count
-from `site/.vitepress/theme/Home.vue`. Render it with `Tools/gen_site_card.mjs`, then resize
-and crop it and compress it through TinyPNG as required by `docs/dev/site-images.md`:
+## Link previews
+
+`docs/marketing/src/social-preview.html` renders the Northbound artwork from the site's
+local fonts and game assets. The demo variant uses a frame of the cable car from UE 5.9.
+
+| Destination | Image | Pixels |
+| --- | --- | --- |
+| VaCuus site and documentation | `site/public/og.jpg` | 1200 × 630 |
+| `/showcase` | `site/public/northbound/share.jpg` | 1200 × 630 |
+| GitHub repository | `docs/marketing/social-preview.png` | 1280 × 640 |
+
+Run the generator from the repository root with Playwright and Chromium installed.
+`PLAYWRIGHT_MODULE` and `CHROMIUM_EXECUTABLE` can select an existing installation.
+The template runs offline.
 
 ```bash
-# Serve the repository root on port 8765; Playwright and Chromium must be installed.
-node Tools/gen_site_card.mjs /tmp/vacuus-site-card.png
-magick /tmp/vacuus-site-card.png -filter Lanczos -resize 1200x675 -crop 1200x630+0+22 +repage -quality 88 /tmp/vacuus-site-card.jpg
-# TinyPNG shrink the JPEG into site/public/og.jpg before committing.
+node Tools/gen_site_card.mjs --all
 ```
 
-`PLAYWRIGHT_MODULE` and `CHROMIUM_EXECUTABLE` can select an existing local installation.
-`CARD_ORIGIN` can select a different local server. The generator changes only the numeric
-badge in the rendered DOM, so the Fab listing's source retains its own published count.
+Pass a file path in place of `--all` for a single preview of the main card. Before committing,
+compress the generated images as described in [site-images.md](../dev/site-images.md).
+Run `npm run --prefix site build` after compression. The production build derives the
+Open Graph and Twitter image URLs from the final JPEG hashes. For the GitHub preview,
+upload the PNG separately under Settings → General → Social preview.
 
 ## README images — `docs/marketing/readme/`
 
@@ -75,23 +85,6 @@ The hero caption's "1,732 live nodes" and the "Measured, not promised" table are
 that page does. The status blockquote is the release-time edit, as before; the release badge
 reads the latest GitHub release by itself, and the Unreal Engine badge carries the engine list,
 so a new engine means editing the badge too.
-
-## GitHub social preview — `docs/marketing/social-preview.png`
-
-1280×640, the size GitHub asks for (`og.jpg` is 1200×630 and would be cropped). Source:
-`docs/marketing/src/social-preview.html`, sharing `docs/fab/src/base.css` with the Fab art.
-It carries no test count on purpose — it is uploaded by hand, so no release step would ever
-re-render it; the engine range is the one claim that dates.
-
-```bash
-# from the repository root (base.css loads fonts from /site/public/fonts/)
-python3 -m http.server 8765 --bind 127.0.0.1 &
-# Playwright, chromium at 1280x640, deviceScaleFactor 1, then TinyPNG (docs/dev/site-images.md):
-#   page.goto('http://127.0.0.1:8765/docs/marketing/src/social-preview.html')
-#   page.screenshot({ path: 'docs/marketing/social-preview.png' })
-```
-
-Upload: Settings → General → Social preview → Edit → Upload an image. There is no API for it.
 
 ## Repository metadata
 

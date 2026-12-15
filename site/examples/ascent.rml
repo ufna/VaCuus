@@ -1,0 +1,35 @@
+<rml>
+<head>
+  <title>Northbound / Altitude HUD</title>
+  <style>
+    @font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+    body { margin:0; width:100%; height:100%; background-color:#071930; font-family:North; font-size:32px; font-weight:900; color:white; }
+    div, svg, img { display:block; position:absolute; box-sizing:border-box; white-space:nowrap; }
+    #sky, #shade { width:1280px; height:720px; }
+    #shade { decorator:linear-gradient(180deg,#06173772,#07172f00 29%,#07172f00 52%,#031333d9); }
+    #ride { left:44px; top:42px; width:366px; height:94px; background-color:#071532eb; transform:skewX(-10deg); border-left:8px #46e9ff; }
+    #badge { left:60px; top:49px; width:76px; height:79px; }
+    #route { top:58px; left:150px; font-size:44px; }
+    #altitude { left:705px; top:426px; width:522px; height:230px; background-color:#061733ef; border-left:10px #ffdc16; transform:skewX(-9deg); }
+    #tag { left:785px; top:443px; font-size:34px; letter-spacing:4px; color:#ffdf00; }
+    #reading { left:749px; top:487px; width:406px; padding-left:10px; font-size:137px; line-height:118px; }
+    #bar { left:749px; top:615px; width:408px; height:22px; background-color:#49648f; transform:skewX(-24deg); }
+    #fill { height:100%; width:78%; background-color:#ffdf00; }
+    #marker { width:25px; height:25px; left:797px; top:221px; transform:rotate(45deg); background-color:#ffdf00; border:4px #07152f; }
+    #distance { top:158px; left:743px; width:135px; height:53px; background-color:#081b3fec; text-align:center; font-size:37px; }
+  </style>
+</head>
+<body>
+  <img id="sky" src="Northbound/summit.png" alt="Observatory above the clouds"/>
+  <div id="shade"/>
+  <div id="ride"/>
+  <svg id="badge" src="Northbound/crest.svg"/>
+  <div id="route">RIDGE EXPRESS</div>
+  <div id="marker"/>
+  <div id="distance">845 M</div>
+  <div id="altitude"/>
+  <div id="tag">ALTITUDE</div>
+  <div id="reading">2,995 M</div>
+  <div id="bar"><div id="fill"/></div>
+</body>
+</rml>

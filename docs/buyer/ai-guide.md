@@ -1,17 +1,14 @@
 # Working on VaCuus UI with an AI coding agent
 
-**Audience: the agent, and whoever is briefing it.** This page is about *using* the plugin
-to build a game's interface — not about developing the plugin. It exists because the
-failure modes here are unusually hostile to a model working from web knowledge: a mistake
-produces **a screen that renders**, just not the screen you asked for. A human notices
-immediately. An agent, which cannot see the screen, does not.
+Treat the RML, RCSS, TSX, data fixtures and expected states as the source of truth.
+After an edit, rebuild any changed TSX and use [automated preview](preview.md) to
+capture every target state. Check the JSON diagnostics and geometry, compare
+screenshots and correct the source until the checks pass. Use the Unreal log
+and engine tests for input routing, world panels, game bindings and materials.
 
-**So the single highest-value habit here is reading the log**, and it is one an agent can
-actually do. Most authoring mistakes are reported — RmlUi logs a Warning naming the file
-and line for a declaration it cannot parse (`StyleSheetParser.cpp:1068`), and those lines
-reach the Unreal log in *every* configuration including Shipping. A clean `LogVaCuus` is
-real evidence. A small, named minority is genuinely silent, and §1 is about telling the two
-apart.
+Start with the [game components](game-components.md) for inventories, meters,
+objectives and actions. The [layout guide](layout.md) covers grid tracks and
+length arithmetic. Use [accessibility checks](accessibility.md) when adding controls.
 
 Point your assistant at this file. If you use Claude Code, Codex, Cursor or Copilot, the
 cheapest way is one line in your project's own `CLAUDE.md` / `AGENTS.md`:
@@ -31,9 +28,8 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
    - *Rejected at parse* → a Warning naming file and line. This is the common case and the
      one to check for first. Example: `transition: opacity .3s ease-in-out` — there is no
      `ease` family in RCSS, and one bad token discards the **whole** declaration.
-   - *Parsed, then not drawn* → the property is legal and this renderer does not implement
-     it. `box-shadow` is the headline case (it warns per view and names a substitute);
-     `mask-image` parses and does not mask.
+   - *Parsed, then skipped* → a filter like `grayscale` parses, but the renderer
+     warns and skips it. Only `blur` is supported for element and backdrop filters.
    - *Genuinely silent* → the small dangerous set. A tween keyword with a capital letter
      (`Cubic-Out`) kills a transition without a word, because `transition` does not
      lowercase its tokens and `animation` does. `var()` inside a `transition` value is the
@@ -43,13 +39,13 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
    you write it. If it is not in that file, it does not exist.
 3. **Documents are plain text on disk.** `.rml` is the markup, `.rcss` the styles. There is
    no editor asset to open, no graph to wire. This is the property that makes the whole
-   thing agent-friendly — and it means your edit is complete when the file is saved.
+   thing agent-friendly — and it keeps every correction reproducible from source.
 4. **The UI runs on its own thread.** You never touch it directly. Everything goes through
    `UVaCuusView` from the game thread; the plugin marshals it. If you find yourself wanting
    to call into the UI from a worker thread, stop — that is not an API you are missing, it
    is one that deliberately does not exist.
-5. **There is no browser.** No `<a href>` navigation, no CSS Grid, no `fetch`, no DOM
-   library you remember. Navigation is the host calling `LoadDocument`; layout is flexbox
+5. **There is no browser.** No `<a href>` navigation, no `fetch`, no DOM
+   library you remember. Navigation is the host calling `LoadDocument`; layout includes grid, flexbox
    and absolute positioning; data comes from bound `UPROPERTY`s.
 
 ## 2. Read these first, in this order
@@ -68,13 +64,14 @@ The entries most likely to bite a model working from web habits:
 
 - **#1** — your first document collapses into one line. There is no user-agent stylesheet;
   link `vacuus-base.rcss` first or nothing has `display: block`.
-- **#2 / #2b** — `box-shadow` and `mask-image` parse and then do not do what you expect.
+- **#2 / #2b** — use static `box-shadow` values and alpha in `mask-image`.
+  [Layer examples](layers.md) cover nesting and GPU costs.
 - **#3 / #3b** — a `transition` shorthand with an unsupported timing function drops the
   **entire declaration**; there is no partial application. `cubic-in-out` is the direct
   substitution for CSS's `ease-in-out`, and tween keywords must be lowercase.
 - **#5** — `@font-face src` is **root-relative**, the opposite of every other path.
 - **#9** — bind data models **before** `LoadDocument`, or the model binds to nothing.
-- **#13** — there is no CSS Grid.
+- **#13** — check [supported Grid syntax](layout.md) before choosing tracks.
 
 ## 3. Where files go
 
@@ -107,7 +104,18 @@ If you add C++ that touches either, your module's `.Build.cs` needs **`VaCuus`,
 it for you. The full runnable sequence, including teardown order, is in that section; the
 plugin also ships it as a live reference (`vacuus.UMGDemo`).
 
-## 5. How to know it worked — you cannot see the screen, so use these
+## 5. Verify the rendered state
+
+Use the [standalone preview](preview.md) during iteration. For example, from a
+source checkout with the CLI built, verify the inventory after selection.
+
+```sh
+Intermediate/Preview/vacuus preview Content/DevUI/FieldKit/kit.rml \
+  --click gear-cell --expect detail --a11y --strict --out Saved/Preview/cell.png
+```
+
+Check the output JSON, screenshot and sibling geometry report. Use the engine for
+integration checks and for states that need its rendering or game data.
 
 **Read the log first, every time.** Every RmlUi diagnostic reaches the Unreal log in every
 configuration, including Shipping — asserts are compiled out of a shipping build, the log

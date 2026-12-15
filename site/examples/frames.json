@@ -1,0 +1,62 @@
+{
+  "ascent": {
+    "id": "reading",
+    "bounds": [
+      749,
+      487,
+      406,
+      118
+    ],
+    "report": {
+      "ok": true,
+      "frame": 2,
+      "size": [
+        1280,
+        720
+      ],
+      "warnings": 0,
+      "errors": 0,
+      "issues": []
+    }
+  },
+  "storm": {
+    "id": "timer",
+    "bounds": [
+      90,
+      244,
+      440,
+      158
+    ],
+    "report": {
+      "ok": true,
+      "frame": 2,
+      "size": [
+        1280,
+        720
+      ],
+      "warnings": 0,
+      "errors": 0,
+      "issues": []
+    }
+  },
+  "summit": {
+    "id": "time",
+    "bounds": [
+      402,
+      441,
+      476,
+      134
+    ],
+    "report": {
+      "ok": true,
+      "frame": 2,
+      "size": [
+        1280,
+        720
+      ],
+      "warnings": 0,
+      "errors": 0,
+      "issues": []
+    }
+  }
+}

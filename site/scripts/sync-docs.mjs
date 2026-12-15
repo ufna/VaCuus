@@ -26,6 +26,13 @@ const PAGES = [
   'rcss-matrix.md',
   'perf-guide.md',
   'ai-guide.md',
+  'preview.md',
+  'game-components.md',
+  'layout.md',
+  'layers.md',
+  'typography.md',
+  'accessibility.md',
+  'world-tonemap.md',
   'localization.md',
   'vector-assets.md',
   'ui-recipes.md'
@@ -33,7 +40,7 @@ const PAGES = [
 
 const GITHUB_BLOB = 'https://github.com/ufna/VaCuus/blob/master'
 
-// A link between the six resolves as a route (VitePress rewrites relative .md targets); a
+// A link between the published pages resolves as a route (VitePress rewrites relative .md targets); a
 // link that escapes the set has no route to resolve to, so it is rewritten to the file on
 // GitHub. Doing it here rather than in the source keeps docs/buyer/ readable as a package
 // that a buyer reads on disk, where the relative path is the correct one.

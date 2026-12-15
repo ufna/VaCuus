@@ -13,45 +13,16 @@ margins are 0 (`Content/DevUI/M5Hud/vacuus-base.rcss:4-8` documents this exactly
 Do: link `vacuus-base.rcss` FIRST in every document (the CLI template ships it:
 `Web/packages/cli/template/vacuus-base.rcss`), then your own sheets after it.
 
-**2. `box-shadow` does not render at all — and it is not just the transition.**
-Symptom: the shadow never appears. The element itself is fine: it renders its normal
-background and border, exactly as if you had not written the property. One Warning per
-view names the property and the substitute.
-Cause: RmlUi builds a box-shadow by rendering it into an off-screen layer and asking the
-renderer to hand that layer back as a texture — `SaveLayerAsTexture`
-(`Source/ThirdParty/RmlUi/Source/Core/GeometryBoxShadow.cpp:241`). VaCuus has no layer
-render targets: `PushLayer`/`CompositeLayers`/`PopLayer` are recorded and then skipped at
-replay, so there is no layer to capture. Implementing the capture alone would not help —
-the shadow's blur is a filtered composite, and that is not applied at replay either, so
-the shadow would come out hard-edged. Refusing is the honest answer for v1.
-Do: use `decorator: ninepatch(...)` with a pre-blurred shadow image (the standard game-UI
-substitute, and cheaper), or `font-effect: glow` for text.
-*Older builds also flashed the shadow in the view's top-left corner.* RmlUi draws the
-shadow into its layer before asking for it back, and with the layer skipped those draws
-reached the screen at texture coordinates, once per new shadow value — so a shadow set on
-`:hover` flashed there on every hover. The refusal now discards them
-(`VaCuus.Render.LayerCapture.RefusedDrawsDiscarded`, fixed 2026-09-17).
-**Also, separately: a box-shadow TRANSITION does nothing even where shadows render** —
-RmlUi refuses the key at animation start with a Warning, not an error
-(`Source/ThirdParty/RmlUi/Source/Core/ElementAnimation.cpp:640-648`), and `vacuus lint`
-catches it at authoring time (`Web/packages/cli/lib/lint.mjs:68-99`).
-*If you are reading an older copy of these docs that said only "not animatable": that was
-wrong about the bigger half. Fixed 2026-08-05 (bead VaCuus-u0q), which also fixed the
-plugin — until then a shadowed element rendered as an opaque WHITE rectangle over its own
-background and border, and forced a published frame on every single tick.*
+**2. A static `box-shadow` renders, but a transition on it produces a warning.**
+RmlUi rejects shadow values in transitions and keyframes
+(`Source/ThirdParty/RmlUi/Source/Core/ElementAnimation.cpp:640-648`). Animate the
+element's opacity or transform instead. For an independent shadow fade, put the
+shadow on a separate element and animate that element's opacity.
 
-**2b. `mask-image` parses and does not mask.**
-Symptom: the element renders unmasked, as if you had not written the property. One Warning
-per view.
-Cause: the same wall as #2, one door along. RmlUi draws the mask decorators into a pushed
-layer and asks for that layer back as a filter — `SaveLayerAsMaskImage`
-(`Source/ThirdParty/RmlUi/Source/Core/ElementEffects.cpp:331`). With no real layer there is
-nothing to hand back, so the composite runs with no mask filter (bead `VaCuus-iuv`); the
-refusal discards the mask artwork's draws.
-Do: bake the alpha into the image asset and use `decorator: image` or `ninepatch`, or clip
-with `overflow: hidden` plus `border-radius`.
-*Older builds painted the mask artwork over the element*: with the layer skipped, those
-draws landed in the frame like any other geometry. Fixed 2026-09-17, same test as #2.
+**2b. A black-to-white `mask-image` gradient leaves the whole element visible.**
+Masks use alpha. Opaque black and opaque white both pass every pixel.
+Try `mask-image: linear-gradient(to right, #FFFFFF, #FFFFFF00)` to fade the
+right edge. See [shadows, masks and blur](layers.md) for examples and costs.
 
 **3. `transition: opacity 0.3s ease-in-out;` drops the ENTIRE declaration — there is no
 `ease` family in RmlUi.**
@@ -95,9 +66,7 @@ changes even before the computed values are ready" (`ElementStyle.cpp:416`) and 
 anything that was not already a parsed transition list. A raw string is not, so the whole
 declaration vanished.
 
-It is not exotic, it is the *recommended* idiom: RCSS has no `calc()`, so `var()` is the
-only theming layer `rcss-matrix.md` can point you at, and timing tokens in custom
-properties are the first thing anyone does with it. In the plugin's own 2d6 demo it killed
+Use custom properties for reusable theme and timing tokens. In the 2d6 demo this bug affected
 **~30 transitions across four component batches and three screens**, through a
 screenshot-reviewed component catalogue, and went unnoticed for days.
 
@@ -225,7 +194,7 @@ screenful. Only `transform` disabled clipping outright.
 The replayer now attaches a stencil target to the replay pass and honours both commands
 (`Source/VaCuusRender/Private/VaCuusReplayRenderer.cpp`, `EnableClipMask` /
 `RenderToClipMask`). `transform: scale()` on a root wrapper — the cheap way to author
-against a fixed 1920×1080 surface here, because there is no `calc()` — no longer costs you
+against a fixed 1920×1080 surface — no longer costs you
 every scroll container in the document. (After 1.0.3, `dp` follows the DPI
 curve — setup.md §2, "Binding and input rules", rule 6 — so authoring in `dp` is the other
 way to keep sizes resolution-independent, with no wrapper at all.)
@@ -594,11 +563,10 @@ Do: write paths relative to the document, and read the Error's resolved path whe
 load is skipped. **`@font-face`'s `src` is the one exception — it is ROOT-relative
 (#5).** The CLI scaffold gets this right: `vacuus create` emits the bare bundle name.
 
-**13. There is no CSS Grid.**
-Cause: RmlUi is flex-first (research :76; arch spec §1 non-goals — the same market
-bar as Gameface).
-Do: flex layouts; the CLI templates are flex-first. Grid is a candidate upstream
-contribution, not a v1 promise.
+**13. A grid declaration has no effect.**
+Check the [supported Grid and `calc()` syntax](layout.md), the container size and the
+track units. Wrap text in an element for each grid item. Check the log for rejected
+declarations and use the [preview report](preview.md) to verify cell positions.
 
 **13a. `Atomics` does not exist on Windows — and `SharedArrayBuffer` does, so the
 obvious feature test lies.**

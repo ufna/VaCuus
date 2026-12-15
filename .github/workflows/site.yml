@@ -1,8 +1,6 @@
 # Build and deploy the docs site (vacuus.ufna.dev) to GitHub Pages.
 #
-# docs/buyer/** is a trigger path as well as site/**: the six published pages are copied
-# out of it at build time by site/scripts/sync-docs.mjs, so editing a buyer page is what
-# changes the site most often.
+# The site syncs buyer docs and imports the sample's gameplay logic and benchmark data.
 #
 # Enabling Pages (Settings -> Pages -> Source: GitHub Actions) and the vacuus.ufna.dev DNS
 # record are the repository owner's steps; site/public/CNAME carries the domain.
@@ -15,6 +13,8 @@ on:
     paths:
       - 'site/**'
       - 'docs/buyer/**'
+      - 'Tools/Benchmark/measurements.json'
+      - 'Web/apps/northbound/src/expedition.ts'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

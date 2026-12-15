@@ -1,0 +1,34 @@
+<rml>
+<head>
+  <title>Northbound / Summit results</title>
+  <style>
+    @font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+    body { margin:0; width:100%; height:100%; background-color:#071930; font-family:North; font-size:32px; font-weight:900; color:white; }
+    div, svg, img { display:block; position:absolute; box-sizing:border-box; white-space:nowrap; }
+    #sky, #shade { width:1280px; height:720px; }
+    #shade { background-color:#04162f66; }
+    #card { left:238px; top:160px; width:804px; height:394px; background-color:#051632ef; border-bottom:10px #ffdd09; transform:skewX(-8deg); }
+    .star { top:84px; width:132px; height:132px; }
+    #left { left:424px; transform:rotate(-12deg); }
+    #middle { left:555px; top:27px; width:170px; height:170px; }
+    #right { left:724px; transform:rotate(12deg); }
+    #title, #score, #time { width:1280px; text-align:center; }
+    #title { top:197px; font-size:132px; }
+    #score { top:346px; font-size:45px; letter-spacing:4px; color:#6cf0ff; }
+    #record { top:446px; left:354px; width:572px; height:142px; background-color:#ffdf08; transform:skewX(-8deg); }
+    #time { left:402px; width:476px; top:441px; font-size:112px; color:#06112a; }
+  </style>
+</head>
+<body>
+  <img id="sky" src="Northbound/summit.png" alt="Observatory above the clouds"/>
+  <div id="shade"/>
+  <div id="card"/>
+  <svg class="star" id="left" src="Northbound/medal.svg"/>
+  <svg class="star" id="middle" src="Northbound/medal.svg"/>
+  <svg class="star" id="right" src="Northbound/medal.svg"/>
+  <div id="title">RIDGE CLEAR</div>
+  <div id="score">3 / 3 BOOSTS</div>
+  <div id="record"/>
+  <div id="time">5.96 SEC</div>
+</body>
+</rml>

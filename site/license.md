@@ -66,7 +66,7 @@ copy you develop with is the copy you ship.
 - **Scope** — one title, any team size. A second title needs a second licence.
 - **Term** — perpetual. It covers the release you ship; there is no renewal to forget.
 - **Updates** — every **1.x** release, including engine versions added within it.
-- **Engines** — Unreal Engine 5.6, 5.7 and 5.8, built and tested from one source tree.
+- **Engines** — Unreal Engine 5.6–5.9. For UE 5.9 on Linux, [build from source](/docs/setup). The 1.6.0 archives cover 5.6–5.8.
 - **Platforms** — Windows, macOS, Linux, Android and iOS. Consoles on request.
 - **Source** — the full source, in every channel, bought or not.
 
@@ -92,9 +92,8 @@ is the full list.
 
 ## How to buy
 
-**Direct** — the *Buy a licence* button at the top of this page, and the fastest route. Payment
-is in cryptocurrency; the moment it confirms, a certificate naming you and your title is
-emailed to you and put at a permanent link, as a page and as a PDF. The transaction itself —
+Choose **Pay with crypto** to buy directly. Once payment confirms, you receive a certificate
+by email and a permanent link to the web and PDF copies. The transaction itself —
 what arrives, when, and what happens if a payment goes wrong — is set out in the
 [terms of sale](/terms).
 
@@ -102,6 +101,8 @@ what arrives, when, and what happens if a payment goes wrong — is set out in t
 too: the Fab EULA's licence covers commercial use of the purchased copy. That route installs
 the plugin **into the engine** rather than into your project, with binaries Epic built from
 this same source — [Setup](/docs/setup) has the difference in a paragraph.
+
+Russian organisations and individual entrepreneurs can [request a ruble invoice from ОПТКОД](https://optcode.team/vacuus/).
 
 **Invoice, purchase order, source escrow, custom terms, consoles** — <ufna@ufna.dev>. A studio
 that needs paperwork rather than a payment page is expected, not an exception.

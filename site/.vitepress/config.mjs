@@ -1,4 +1,7 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
+import icons from './theme/platformIcons.js'
 import { METRIKA_ID } from './analytics.js'
 
 // package.json overrides Vite to 6.4.4: stable VitePress 1.6.4 pins the
@@ -36,6 +39,15 @@ const METRIKA_TAG = `
 ym(${METRIKA_ID}, 'init', {ssr:true, webvisor:false, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
 `
 
+// A new image gets a new preview URL even when the page address stays the same.
+function card(file, alt) {
+  const image = readFileSync(new URL('../public/' + file, import.meta.url))
+  const version = createHash('sha256').update(image).digest('hex').slice(0, 12)
+  return { url: 'https://vacuus.ufna.dev/' + file + '?v=' + version, alt }
+}
+const productCard = card('og.jpg', 'VaCuus game UI in HTML and CSS for Unreal Engine 5, with the Northbound climber and inventory.')
+const showcaseCard = card('northbound/share.jpg', 'Play Northbound, the VaCuus demo where a cable car climbs through snow-covered peaks.')
+
 export default defineConfig({
   title: 'VaCuus',
   // First sentence of the descriptor a buyer reads in Edit -> Plugins (VaCuus.uplugin
@@ -47,31 +59,13 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
 
-  // Favicon (rendered from the wordmark in Archivo; sources regenerable per docs/fab/src
-  // pattern) and the social preview card. og:image must be an ABSOLUTE url — scrapers do
-  // not resolve relative paths; og.jpg is the Fab thumbnail at 1200×630.
   head: [
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '512x512', href: '/favicon-512.png' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/mark.svg' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'VaCuus' }],
-    ['meta', { property: 'og:title', content: 'VaCuus — Game UI in HTML/CSS, off the game thread' }],
-    [
-      'meta',
-      {
-        property: 'og:description',
-        content:
-          "Build your game's interface in HTML and CSS, rendered entirely off the game " +
-          'thread. Plain-text screens, live reload, UPROPERTY data binding — built for AI agents.'
-      }
-    ],
-    ['meta', { property: 'og:url', content: 'https://vacuus.ufna.dev/' }],
-    ['meta', { property: 'og:image', content: 'https://vacuus.ufna.dev/og.jpg' }],
-    ['meta', { property: 'og:image:width', content: '1200' }],
-    ['meta', { property: 'og:image:height', content: '630' }],
-    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:image', content: 'https://vacuus.ufna.dev/og.jpg' }],
     // Site-ownership verification for Heleket. It must be served on every page of the
     // origin, so it belongs in the global head, not on one page.
     ['meta', { name: 'heleket', content: '4aea48a5' }]
@@ -80,7 +74,30 @@ export default defineConfig({
   // The counter is injected here rather than appended to `head` above because transformHead
   // runs only in the SSG render pass — `vitepress build`, never `vitepress dev`. A local dev
   // session therefore serves no tag at all and localhost cannot land in the statistics.
-  transformHead: () => [['script', {}, METRIKA_TAG]],
+  transformHead: ({ pageData }) => {
+    const path = pageData.relativePath.replace(/(?:index)?\.md$/, '')
+    const url = 'https://vacuus.ufna.dev/' + path
+    const image = path === 'showcase' ? showcaseCard : productCard
+    const title = `VaCuus — ${pageData.title}`
+    const description = pageData.description || 'Documentation for the VaCuus UI plugin for Unreal Engine.'
+    return [
+      ['script', {}, METRIKA_TAG],
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:image', content: image.url }],
+      ['meta', { property: 'og:image:type', content: 'image/jpeg' }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:image:alt', content: image.alt }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }],
+      ['meta', { name: 'twitter:image', content: image.url }],
+      ['meta', { name: 'twitter:image:alt', content: image.alt }]
+    ]
+  },
 
   // The snippet's no-JS pixel, which cannot ride along in the head: the HTML parser's "in
   // head noscript" insertion mode admits only link/style/meta, so an <img> there is a parse
@@ -120,18 +137,12 @@ export default defineConfig({
   base: '/',
 
   themeConfig: {
-    // License is last, next to search and the GitHub icon: it is the commercial entry the
-    // landing page's section 08 closes on, and the one thing a visitor may want to reach
-    // without scrolling a long page to find it.
-    //
-    // There is no "Get Started" entry here any more. It pointed at /docs/setup — the exact
-    // URL "Docs" already points at — so it named a word rather than a destination, and the
-    // landing hero's primary button now carries those words for the licence section. Two
-    // identical labels leading to two different places on one screen is the one outcome
-    // worth avoiding; "Docs" keeps the documentation path it was always doing.
+    logo: '/mark.svg',
     nav: [
-      { text: 'Docs', link: '/docs/setup', activeMatch: '^/docs/' },
+      { text: 'Showcase', link: '/showcase' },
       { text: 'Built for AI', link: '/ai' },
+      { text: 'Performance', link: '/performance' },
+      { text: 'Docs', link: '/docs/setup', activeMatch: '^/docs/' },
       { text: 'License', link: '/license' }
     ],
 
@@ -146,6 +157,13 @@ export default defineConfig({
             { text: 'RCSS Matrix', link: '/docs/rcss-matrix' },
             { text: 'Performance Guide', link: '/docs/perf-guide' },
             { text: 'AI Guide', link: '/docs/ai-guide' },
+            { text: 'Automated Preview', link: '/docs/preview' },
+            { text: 'Game Components', link: '/docs/game-components' },
+            { text: 'Grid and calc()', link: '/docs/layout' },
+            { text: 'Shadows and Masks', link: '/docs/layers' },
+            { text: 'Typography', link: '/docs/typography' },
+            { text: 'Accessibility', link: '/docs/accessibility' },
+            { text: 'World Panels', link: '/docs/world-tonemap' },
             { text: 'Localization', link: '/docs/localization' },
             { text: 'SVG and Lottie', link: '/docs/vector-assets' },
             { text: 'Materials, Focus and Layout', link: '/docs/ui-recipes' }
@@ -154,7 +172,11 @@ export default defineConfig({
       ]
     },
 
-    socialLinks: [{ icon: 'github', link: 'https://github.com/ufna/VaCuus' }],
+    socialLinks: [{
+      icon: { svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${icons.github}"/></svg>` },
+      ariaLabel: 'GitHub',
+      link: 'https://github.com/ufna/VaCuus'
+    }],
 
     search: { provider: 'local' },
 

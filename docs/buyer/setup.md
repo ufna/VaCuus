@@ -100,7 +100,7 @@ neither of which the engine tells you about:
    appears. `Automation RunTests VaCuus` runs the full shipped suite (test source
    ships on purpose, with its fixtures).
 
-### Platforms — and what refusal looks like
+### Platforms and what refusal looks like
 
 `VaCuus.uplugin` declares `"SupportedTargetPlatforms": ["Win64", "Mac", "Linux",
 "Android", "IOS"]`.
@@ -174,7 +174,8 @@ Make `Content/DevUI/MyHud/myhud.rml` + `.rcss` in your project, link
   Drop it into any UMG tree and set its `Document` to `MyHud/myhud.rml`
   (`bAutoLoadDocument` loads it when the widget is built).
 - **`UVaCuusWorldComponent`** — "VaCuus World Panel", `VaCuusWorldComponent.h`. A `DrawSize`
-  pixel panel on a quad in the world; same `Document` / `bAutoLoadDocument` properties.
+  pixel panel on a quad in the world with the same `Document` and `bAutoLoadDocument` properties.
+  See [world panels after tonemapping](world-tonemap.md) for depth-tested UI that bypasses scene exposure.
 
 Either way you get a `UVaCuusView*` from `GetView()`, and that is what you feed and drive:
 `LoadDocument`, `Close`, the data-model bindings, the input and status surface. **Bind data

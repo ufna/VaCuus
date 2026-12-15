@@ -1,0 +1,32 @@
+<rml>
+<head>
+  <title>Northbound / Storm alert</title>
+  <style>
+    @font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+    body { margin:0; width:100%; height:100%; background-color:#071930; font-family:North; font-size:32px; font-weight:900; color:white; }
+    div, svg, img { display:block; position:absolute; box-sizing:border-box; white-space:nowrap; }
+    #sky, #shade { width:1280px; height:720px; }
+    #shade { decorator:linear-gradient(90deg,#010c26ea,#07173658 70%,#1d397630); }
+    #card { top:208px; left:61px; width:686px; height:280px; border-left:13px #ff5020; background-color:#05142bf2; transform:skewX(-8deg); }
+    #alert { left:96px; top:157px; width:432px; height:80px; background-color:#ff5020; transform:skewX(-8deg); }
+    #tag { top:165px; left:137px; font-size:48px; color:#06112a; letter-spacing:4px; }
+    #timer { left:90px; top:244px; width:440px; padding-left:10px; font-size:190px; line-height:158px; }
+    #unit { left:540px; top:325px; font-size:74px; color:#ffcd2a; }
+    #warning { left:106px; top:404px; color:#ffc6b3; font-size:40px; }
+    #stripes { left:80px; top:508px; width:590px; height:19px; decorator:repeating-linear-gradient(110deg,#ff5020 0px,#ff5020 14px,#071934 14px,#071934 22px); }
+    #badge { left:1124px; top:44px; width:99px; height:105px; }
+  </style>
+</head>
+<body>
+  <img id="sky" src="Northbound/summit.png" alt="Observatory above the clouds"/>
+  <div id="shade"/>
+  <svg id="badge" src="Northbound/crest.svg"/>
+  <div id="card"/>
+  <div id="alert"/>
+  <div id="tag">STORM ALERT</div>
+  <div id="timer">00:45</div>
+  <div id="unit">LEFT</div>
+  <div id="warning">REACH THE RIDGE STATION</div>
+  <div id="stripes"/>
+</body>
+</rml>

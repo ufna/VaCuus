@@ -1,13 +1,15 @@
 <script setup>
 // The Free | Commercial readout. A component rather than markup in Home.vue because it is
-// read twice: closing the landing page as section 08, and opening /license. Every figure and
+// read twice: closing the landing page, and opening /license. Every figure and
 // URL in it comes from commerce.js, so the price exists once in the source.
 //
 // It renders in two different CSS contexts — the landing (markdownStyles: false, no prose
 // wrapper) and /license (inside .vp-doc, which styles ul/li/a/h3 of its own accord). That is
 // why every rule in style.css under .vc-lic is two classes deep: .vp-doc's selectors are
 // (0,1,1) and would otherwise win.
-import { PRICE, PRICE_UNIT, DOWNLOAD_URL, CONTACT_EMAIL, FAB_URL, OPTKOD_INVOICE_URL, buyHref } from './commerce.js'
+import Icon from './Icon.vue'
+import PurchaseIcon from './PurchaseIcon.vue'
+import { BUY_URL, PRICE, PRICE_UNIT, DOWNLOAD_URL, CONTACT_EMAIL, FAB_URL, OPTKOD_INVOICE_URL, buyHref } from './commerce.js'
 
 const buy = buyHref()
 </script>
@@ -24,19 +26,19 @@ const buy = buyHref()
       </p>
 
       <p class="vc-lic-when">
-        Everything short of a commercial release, with no time limit and nothing withheld.
+        Build, evaluate and release a noncommercial project without a time limit.
       </p>
 
       <ul class="vc-lic-list">
         <li>Read, fork and modify the source</li>
         <li>Prototypes, evaluation, internal tools, game jams</li>
         <li>Ship a free, hobby or academic game</li>
-        <li>Full source, all three engines, the 358-test suite</li>
+        <li>Full source and tests for UE 5.6–5.9</li>
       </ul>
 
       <div class="vc-lic-cta">
         <a class="vc-btn" :href="DOWNLOAD_URL" target="_blank" rel="noreferrer">
-          Download &mdash; free &rarr;
+          <Icon name="github" :size="19"/> Download free
         </a>
       </div>
 
@@ -45,8 +47,7 @@ const buy = buyHref()
         <code>SHA256SUMS.txt</code> beside them.
       </p>
       <p class="vc-lic-foot">
-        <strong>Not a trial.</strong> It is the same plugin as the paid one, and it does not
-        stop working.
+        The free and commercial licenses use the same plugin.
       </p>
     </section>
 
@@ -66,12 +67,14 @@ const buy = buyHref()
 
       <ul class="vc-lic-list">
         <li>One title, any team size</li>
-        <li>Perpetual &mdash; it covers the release you ship, and every 1.x update</li>
-        <li>Direct from the author; invoice and custom terms on request</li>
+        <li>Keep the release you ship and every 1.x update</li>
+        <li>Invoices and custom terms available from the author</li>
       </ul>
 
       <div class="vc-lic-cta">
-        <a class="vc-btn vc-btn-primary" :href="buy">Buy a licence &rarr;</a>
+        <a class="vc-btn vc-btn-primary" :href="buy">
+          <PurchaseIcon v-if="BUY_URL" channel="crypto"/>{{ BUY_URL ? 'Pay with crypto' : 'Request a license' }}
+        </a>
         <!-- FAB_URL is live today, so the <a> below is the branch that renders. The
              disabled <button> stays as the null branch — a route that exists but cannot be
              linked yet is stated and marked, never hidden — and `disabled` on a real
@@ -81,9 +84,11 @@ const buy = buyHref()
           Fab, <span class="vc-lic-soon">soon</span>
         </button>
         <a v-else class="vc-btn" :href="FAB_URL" target="_blank" rel="noreferrer">
-          Buy on Fab &rarr;
+          <PurchaseIcon channel="fab"/> Buy on Fab
         </a>
-        <a class="vc-btn" :href="OPTKOD_INVOICE_URL" lang="ru">По счёту для юрлиц РФ</a>
+        <a class="vc-btn" :href="OPTKOD_INVOICE_URL" lang="ru" title="По счёту для российских организаций и ИП">
+          <PurchaseIcon channel="invoice"/> Счёт юрлицам и ИП
+        </a>
       </div>
 
       <p class="vc-lic-foot">
@@ -91,8 +96,7 @@ const buy = buyHref()
         <a :href="`mailto:${CONTACT_EMAIL}`">{{ CONTACT_EMAIL }}</a>
       </p>
       <p class="vc-lic-foot">
-        <strong>Nothing to activate.</strong> There is no licence key and no check in the
-        plugin &mdash; the copy you develop with is the copy you ship.
+        Ship the copy you develop with. The plugin requires no activation.
       </p>
     </section>
   </div>

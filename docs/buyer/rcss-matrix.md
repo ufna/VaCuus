@@ -5,7 +5,7 @@
 **GENERATED FILE -- do not edit the tables by hand.** Regenerate after any RmlUi
 bump with `python3 Tools/gen_rcss_matrix.py` (run from the plugin root). The
 property and shorthand tables are parsed mechanically from
-`StyleSheetSpecification::RegisterDefaultProperties` (StyleSheetSpecification.cpp:248-440
+`StyleSheetSpecification::RegisterDefaultProperties` (StyleSheetSpecification.cpp:254-457
 in this vendored tree); the decorator/filter/font-effect names from the
 `Factory::RegisterDefault*Instancers` registrations in Factory.cpp and the enabled SVG plugin. The Notes
 column is hand-maintained inside the generator script (plugin-side truth with
@@ -16,18 +16,18 @@ those keywords; `length`, `length_percent`, `number`, `color`, `string` etc.
 are the RCSS value parsers registered in RegisterDefaultParsers (same file).
 A property with multiple parsers accepts any of them, tried in order.
 
-## Properties (100)
+## Properties (110)
 
 | Property | Default | Inherited | Affects layout | Accepted values | Notes |
 |---|---|---|---|---|---|
-| `margin-top` | `0px` | no | yes | keyword: auto; length_percent |  |
-| `margin-right` | `0px` | no | yes | keyword: auto; length_percent |  |
-| `margin-bottom` | `0px` | no | yes | keyword: auto; length_percent |  |
-| `margin-left` | `0px` | no | yes | keyword: auto; length_percent |  |
-| `padding-top` | `0px` | no | yes | length_percent |  |
-| `padding-right` | `0px` | no | yes | length_percent |  |
-| `padding-bottom` | `0px` | no | yes | length_percent |  |
-| `padding-left` | `0px` | no | yes | length_percent |  |
+| `margin-top` | `0px` | no | yes | keyword: auto; length_percent; calc |  |
+| `margin-right` | `0px` | no | yes | keyword: auto; length_percent; calc |  |
+| `margin-bottom` | `0px` | no | yes | keyword: auto; length_percent; calc |  |
+| `margin-left` | `0px` | no | yes | keyword: auto; length_percent; calc |  |
+| `padding-top` | `0px` | no | yes | length_percent; calc |  |
+| `padding-right` | `0px` | no | yes | length_percent; calc |  |
+| `padding-bottom` | `0px` | no | yes | length_percent; calc |  |
+| `padding-left` | `0px` | no | yes | length_percent; calc |  |
 | `border-top-width` | `0px` | no | yes | length |  |
 | `border-right-width` | `0px` | no | yes | length |  |
 | `border-bottom-width` | `0px` | no | yes | length |  |
@@ -40,22 +40,22 @@ A property with multiple parsers accepts any of them, tried in order.
 | `border-top-right-radius` | `0px` | no | no | length |  |
 | `border-bottom-right-radius` | `0px` | no | no | length |  |
 | `border-bottom-left-radius` | `0px` | no | no | length |  |
-| `display` | `inline` | no | yes | keyword: none, block, inline, inline-block, flow-root, flex, inline-flex, table, inline-table, table-row, table-row-group, table-column, table-column-group, table-cell | No CSS Grid in RmlUi (flex-first is the market bar, arch spec 1); the keyword list here is exhaustive. |
+| `display` | `inline` | no | yes | keyword: none, block, inline, inline-block, flow-root, flex, inline-flex, table, inline-table, table-row, table-row-group, table-column, table-column-group, table-cell, grid, inline-grid | For `grid` and `inline-grid`, see [Grid and calc()](layout.md). |
 | `position` | `static` | no | yes | keyword: static, relative, absolute, fixed | absolute resolves against the nearest positioned ancestor; there is no browser-style default-positioned root chain past the document (Content/DevUI/M5Hud/vacuus-base.rcss:29-31). |
-| `top` | `auto` | no | no | keyword: auto; length_percent |  |
-| `right` | `auto` | no | no | keyword: auto; length_percent |  |
-| `bottom` | `auto` | no | no | keyword: auto; length_percent |  |
-| `left` | `auto` | no | no | keyword: auto; length_percent |  |
+| `top` | `auto` | no | no | keyword: auto; length_percent; calc |  |
+| `right` | `auto` | no | no | keyword: auto; length_percent; calc |  |
+| `bottom` | `auto` | no | no | keyword: auto; length_percent; calc |  |
+| `left` | `auto` | no | no | keyword: auto; length_percent; calc |  |
 | `float` | `none` | no | yes | keyword: none, left, right |  |
 | `clear` | `none` | no | yes | keyword: none, left, right, both |  |
 | `box-sizing` | `content-box` | no | yes | keyword: content-box, border-box |  |
 | `z-index` | `auto` | no | no | keyword: auto; number |  |
-| `width` | `auto` | no | yes | keyword: auto; length_percent |  |
-| `min-width` | `0px` | no | yes | length_percent |  |
-| `max-width` | `none` | no | yes | keyword: none; length_percent |  |
-| `height` | `auto` | no | yes | keyword: auto; length_percent |  |
-| `min-height` | `0px` | no | yes | length_percent |  |
-| `max-height` | `none` | no | yes | keyword: none; length_percent |  |
+| `width` | `auto` | no | yes | keyword: auto; length_percent; calc |  |
+| `min-width` | `0px` | no | yes | length_percent; calc |  |
+| `max-width` | `none` | no | yes | keyword: none; length_percent; calc |  |
+| `height` | `auto` | no | yes | keyword: auto; length_percent; calc |  |
+| `min-height` | `0px` | no | yes | length_percent; calc |  |
+| `max-height` | `none` | no | yes | keyword: none; length_percent; calc |  |
 | `line-height` | `1.2` | yes | yes | number_length_percent |  |
 | `vertical-align` | `baseline` | no | yes | keyword: baseline, middle, sub, super, text-top, text-bottom, top, center, bottom; length_percent |  |
 | `overflow-x` | `visible` | no | yes | keyword: visible, hidden, auto, scroll |  |
@@ -72,6 +72,7 @@ A property with multiple parsers accepts any of them, tried in order.
 | `font-style` | `normal` | yes | yes | keyword: normal, italic |  |
 | `font-weight` | `normal` | yes | yes | keyword: normal=400, bold=700; number |  |
 | `font-size` | `12px` | yes | yes | length; length_percent |  |
+| `font-rendering` | `auto` | yes | yes | keyword: auto, shaped, msdf | Complex scripts are shaped automatically. Use shaped for OpenType on Latin runs or msdf for a scalable atlas. See [typography](typography.md) for fallbacks. |
 | `font-kerning` | `auto` | yes | yes | keyword: auto, normal, none |  |
 | `letter-spacing` | `normal` | yes | yes | keyword: normal; length |  |
 | `text-align` | `left` | yes | yes | keyword: left, right, center, justify |  |
@@ -79,8 +80,8 @@ A property with multiple parsers accepts any of them, tried in order.
 | `text-transform` | `none` | yes | yes | keyword: none, capitalize, uppercase, lowercase |  |
 | `white-space` | `normal` | yes | yes | keyword: normal, pre, nowrap, pre-wrap, pre-line |  |
 | `word-break` | `normal` | yes | yes | keyword: normal, break-all, break-word |  |
-| `row-gap` | `0px` | no | yes | length_percent |  |
-| `column-gap` | `0px` | no | yes | length_percent |  |
+| `row-gap` | `0px` | no | yes | length_percent; calc |  |
+| `column-gap` | `0px` | no | yes | length_percent; calc |  |
 | `cursor` | `` (empty) | yes | no | string |  |
 | `drag` | `none` | no | no | keyword: none, drag, drag-drop, block, clone | Only `drag-drop` and `clone` send dragover/dragout/dragdrop/dragmove -- plain `drag` sends dragstart/drag/dragend and nothing else (Context.cpp:767 sets drag_verbose for exactly those two), and `block` stops an ancestor from becoming the drag source. `clone` ships a ghost under the cursor styleable via `:drag` -- the ONE drag pseudo-class, set on the clone only (Context.cpp:1978); sources and targets get no pseudo-class at all. Shipped reference: vacuus.DragDemo + gotchas.md #24; proven by VaCuus.Js.DragDrop. |
 | `tab-index` | `none` | no | no | keyword: none, auto |  |
@@ -103,16 +104,25 @@ A property with multiple parsers accepts any of them, tried in order.
 | `transition` | `none` | no | no | transition | THERE IS NO `ease` FAMILY. The complete tween table is eleven families -- back bounce circular cubic elastic exponential linear quadratic quartic quintic sine -- each with -in/-out/-in-out (PropertyParserAnimation.cpp:27-77). `ease-in-out` is not in it, and an unrecognized token drops the WHOLE declaration with one generic "Syntax error parsing property declaration" (:240 misses the map, :267 fails the duration sscanf, :301-315 returns false). Use `cubic-in-out` for CSS's `ease-in-out`. Keywords must be LOWERCASE here: `transition` does not lowercase its token (:240) while `animation` does (:133). gotchas.md #3. Timing tokens MAY come from `var()`, but only because the vendored tree is patched for it (VENDORED_TAG.txt patch #4, bead VaCuus-6gj): upstream reads this property before computed values exist (ElementStyle.cpp:416) and drops the whole declaration with no diagnostic at all. gotchas.md #3b. |
 | `animation` | `none` | no | no | animation | Same tween table as `transition` (PropertyParserAnimation.cpp:27-77), but this parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently kills a `transition`. Keyframe values may contain `var()` (Element.cpp:2784-2798), and so may this property's own value -- it is read through ComputedValues::animation(), which resolves variables (ComputedValues.cpp:8-16), so unlike `transition` it never needed a patch. |
 | `decorator` | `` (empty) | no | no | decorator | Renders through the recorder; `shader(...)` values resolve builtin names then registered UMaterial style keys (see the decorators section below). |
-| `mask-image` | `` (empty) | no | no | decorator | PARSES BUT DOES NOT MASK in v1 -- masking needs the mask layer captured as a filter (ElementEffects.cpp:331 -> RenderInterface::SaveLayerAsMaskImage) and the replayer has no layer render targets. It is REFUSED, once per view, with a Warning (bead VaCuus-iuv). The element renders UNMASKED, and the mask artwork RmlUi drew for the capture is discarded with the refusal -- before that, it was drawn over the element. Substitute: bake the alpha into the image asset and use `decorator: image`/`ninepatch`, or clip with `overflow: hidden` plus `border-radius`. |
+| `mask-image` | `` (empty) | no | no | decorator | The alpha channel of a decorator masks the element and its children. Nested masks multiply coverage. See [layers](layers.md). |
 | `font-effect` | `` (empty) | yes | no | font_effect | Glyph generation for effects (glow/outline) is the measured spike class -- ~4.2 ms on the reference HUD's FIRST Record, UI thread, before first publish (perf-guide.md, Exp-GLYPH-WARMUP). Budget it at load, not per frame. |
-| `filter` | `` (empty) | no | no | filter: filter | v1 compiles `blur` only; the other nine types are refused (one Warning per type, effect dropped per element -- VaCuusRecordingRenderInterface.cpp:866-907). Per-element filter blur is not a shipped v1 surface (arch spec 5, M5 amendment): the verified blur consumer is backdrop-filter. |
+| `filter` | `` (empty) | no | no | filter: filter | Use `filter: blur(4px)` to soften the element and its contents. Other filter types produce a warning and are skipped. See [layers](layers.md). |
 | `backdrop-filter` | `` (empty) | no | no | filter | `backdrop-filter: blur(...)` is the shipped glass path -- distilled at record time and re-blurred every engine frame at composite time (arch spec 5, M5 amendment). The glass fades with the element's opacity, so a panel fading in takes its blur with it; at opacity 0 there is no glass (RmlUi patch #22). Non-blur backdrop filters are refused like element filters. |
-| `box-shadow` | `none` | no | no | box_shadow | DOES NOT RENDER in v1 -- the shadow needs the current layer captured to a texture (GeometryBoxShadow.cpp:241 -> RenderInterface::SaveLayerAsTexture) and the replayer has no layer render targets. It is REFUSED, once per view, with a Warning naming the property and the substitute; the element then renders its normal background and border with the shadow dropped (bead VaCuus-u0q; VaCuus patch #3 to the vendored RmlUi is what makes the failure harmless -- before it the element rendered as an opaque WHITE rectangle and republished every frame). The refusal also discards what RmlUi drew into the layer for the capture -- before that, the shadow flashed in the view's top-left corner once per new shadow value. Substitute: `decorator: ninepatch(...)` with a pre-blurred shadow image, or `font-effect: glow` for text. Also NOT animatable even where it renders: RmlUi refuses the key at animation start with a Warning (ElementAnimation.cpp:640-648); `vacuus lint` flags it at authoring time (Web/packages/cli/lib/lint.mjs:68-99). |
+| `box-shadow` | `none` | no | no | box_shadow | Outer and inset shadows render into a cached texture with the background and border. Use static values. RmlUi refuses shadow transitions and keyframes (ElementAnimation.cpp:640-648). See [layers](layers.md). |
 | `fill-image` | `` (empty) | no | no | string |  |
+| `grid-template-columns` | `none` | no | yes | grid: tracks | Accepts lengths, percentages, `auto`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md). |
+| `grid-template-rows` | `none` | no | yes | grid: tracks |  |
+| `grid-auto-columns` | `auto` | no | yes | grid: implicit |  |
+| `grid-auto-rows` | `auto` | no | yes | grid: implicit |  |
+| `grid-column` | `auto` | no | yes | grid: placement | Use `2`, `span 2` or `2 / span 2`. The same syntax applies to `grid-row`. |
+| `grid-row` | `auto` | no | yes | grid: placement |  |
+| `grid-auto-flow` | `row` | no | yes | keyword: row, row dense, column, column dense, dense=1 |  |
+| `justify-items` | `stretch` | no | yes | keyword: start, end, center, stretch |  |
+| `justify-self` | `auto` | no | yes | keyword: start, end, center, stretch, auto |  |
 | `align-content` | `stretch` | no | yes | keyword: flex-start, flex-end, center, space-between, space-around, space-evenly, stretch |  |
-| `align-items` | `stretch` | no | yes | keyword: flex-start, flex-end, center, baseline, stretch |  |
-| `align-self` | `auto` | no | yes | keyword: auto, flex-start, flex-end, center, baseline, stretch |  |
-| `flex-basis` | `auto` | no | yes | keyword: auto; length_percent |  |
+| `align-items` | `stretch` | no | yes | keyword: flex-start, flex-end, center, baseline, stretch, start=0, end=1 |  |
+| `align-self` | `auto` | no | yes | keyword: auto, flex-start, flex-end, center, baseline, stretch, start=1, end=2 |  |
+| `flex-basis` | `auto` | no | yes | keyword: auto; length_percent; calc |  |
 | `flex-direction` | `row` | no | yes | keyword: row, row-reverse, column, column-reverse |  |
 | `flex-grow` | `0` | no | yes | number |  |
 | `flex-shrink` | `1` | no | yes | number |  |
@@ -201,7 +211,7 @@ per-view render target. Off, a curve's outline is a hard staircase -- a
 206x206 `border-radius` disc measures exactly **0** partially covered pixels,
 because a single-sampled rasterizer produces a step function; at 4x it measures
 432, and text, axis-aligned edges and gradient fills come back byte-identical.
-The knob costs one extra multisampled target per view (`N x 7.91 MiB` at 1080p,
+The knob adds a multisampled target per view and per active layer (`N x 7.91 MiB` at 1080p,
 on top of the RT it resolves into), which is why it is off: see
 `perf-guide.md`'s cost table and `docs/research/proofs/3tg-view-msaa`.
 
@@ -232,33 +242,24 @@ and the corner stays square. Spell a circle as half its own side
 | `svg` | SVGPlugin.cpp:26 |
 | `material-box` | VaCuusMaterialBoxDecorator.cpp:387 |
 
-## Filters (10 registered names) -- blur-only in v1
+## Filters (10 registered names)
 
-RmlUi registers ten filter instancers; the VaCuus recorder compiles exactly
-ONE -- `blur`. Every other type is refused with one Warning per type and the
-effect dropped per element (VaCuusRecordingRenderInterface.cpp:866-907;
-returning handle 0 is RmlUi's own safe-refusal contract, and RmlUi then warns
-per element, ElementEffects.cpp:163-167). The shipped, verified blur consumer
-is `backdrop-filter` (glass); per-element `filter:` blur is a v1.x item (arch
-spec 5, M5 amendment).
+The renderer supports `blur`. Use `filter` for element contents and
+`backdrop-filter` for the live scene behind the panel. A box shadow's
+blur radius is twice its Gaussian sigma. For `blur()` the length is sigma.
 
-`box-shadow`'s blur never reaches this table at all: the shadow is refused a
-step earlier, at the layer capture it is built on (see the `box-shadow` row
-above and `Layer capture` below), so its CompileFilter("blur") call is never
-made.
-
-| Filter | Factory.cpp line | v1 status |
+| Filter | Factory.cpp line | Status |
 |---|---|---|
-| `hue-rotate` | :216 | refused (one Warning per type; effect dropped per element) |
-| `brightness` | :217 | refused (one Warning per type; effect dropped per element) |
-| `contrast` | :218 | refused (one Warning per type; effect dropped per element) |
-| `grayscale` | :219 | refused (one Warning per type; effect dropped per element) |
-| `invert` | :220 | refused (one Warning per type; effect dropped per element) |
-| `opacity` | :221 | refused (one Warning per type; effect dropped per element) |
-| `saturate` | :222 | refused (one Warning per type; effect dropped per element) |
-| `sepia` | :223 | refused (one Warning per type; effect dropped per element) |
-| `blur` | :225 | compiled; shipped consumer is `backdrop-filter` (glass) |
-| `drop-shadow` | :226 | refused (one Warning per type; effect dropped per element) |
+| `hue-rotate` | :216 | skipped with a warning |
+| `brightness` | :217 | skipped with a warning |
+| `contrast` | :218 | skipped with a warning |
+| `grayscale` | :219 | skipped with a warning |
+| `invert` | :220 | skipped with a warning |
+| `opacity` | :221 | skipped with a warning |
+| `saturate` | :222 | skipped with a warning |
+| `sepia` | :223 | skipped with a warning |
+| `blur` | :225 | element, shadow and backdrop blur |
+| `drop-shadow` | :226 | skipped with a warning |
 
 ## Font effects (4 registered names)
 
@@ -274,29 +275,15 @@ effect-heavy styles.
 | `outline` | :231 |
 | `shadow` | :232 |
 
-## Layer capture -- the two properties v1 refuses outright
+## Layer capture
 
-Rml::RenderInterface has 21 virtuals and the VaCuus recorder now overrides all
-21, but two of them are REFUSALS rather than recordings -- `SaveLayerAsTexture`
-and `SaveLayerAsMaskImage` (RenderInterface.h:112-116). Both mean "hand me the
-current layer back", and this renderer has no layer to hand back: PushLayer,
-CompositeLayers and PopLayer are recorded and then skipped at replay, so every
-draw between a push and a pop lands directly in the base render target -- except
-the draws RmlUi made only to be captured, which each refusal discards. Glass
-(`backdrop-filter`) does not need them -- it is distilled from the buffer and
-composited per engine frame -- which is why it ships and these do not.
-
-Each is refused with **one Warning per view**, latched, naming the property and
-its substitute. A document with two hundred shadowed elements logs one line.
-
-| Property | Reaches | v1 behaviour |
+| Property | RmlUi call | Result |
 |---|---|---|
-| `box-shadow` | `SaveLayerAsTexture` | Shadow dropped; the element renders its **normal background and border**. No per-frame cost. |
-| `mask-image` | `SaveLayerAsMaskImage` | Element renders **unmasked**; the mask artwork is not drawn. |
+| `box-shadow` | `SaveLayerAsTexture` | Cache the background, border and shadows together. |
+| `mask-image` | `SaveLayerAsMaskImage` | Apply decorator alpha to a subtree at composition. |
 
-Both are pinned by automation: `VaCuus.Render.LayerCapture.Refused`,
-`VaCuus.Render.LayerCapture.RestyleChurn` and
-`VaCuus.Render.LayerCapture.RefusedDrawsDiscarded`.
+See [layer examples and limits](layers.md) and the render test
+`VaCuus.Render.LayerCapture.ShadowsAndMasks`.
 
 ## At-rules
 
@@ -342,8 +329,7 @@ static instances, one file per weight.
 
 ## Custom properties and `var()` -- the only theming layer
 
-Fully implemented in this vendored tree, and worth knowing because **there is no
-`calc()`** (see below): `var()` is the whole of RCSS's computed-value story.
+Custom properties can supply values inside [`calc()` and grid tracks](layout.md).
 
 ```css
 body { --accent: #38BDF8; --pad: 12px; }
@@ -382,12 +368,7 @@ line to grep for (gotchas.md #14).
 
 ## What is NOT here
 
-No CSS Grid (flex-first; arch spec 1 non-goals). **No `calc()`** -- there is no
-such parser anywhere in the vendored Core, so lengths cannot be computed and
-`var()` above is the only indirection RCSS offers. No UA stylesheet -- link
-`vacuus-base.rcss` first (gotchas.md #1). `transform: scale()` on a root is the
-usual substitute for the missing `calc()`, and it DOES now clip correctly -- that
-cost every scroll container in the document until the clip-mask stencil pass
-landed, so check gotchas.md #8a for what it costs in memory before adopting it.
+There is no UA stylesheet. Link `vacuus-base.rcss` first (gotchas.md #1).
+See [Grid and calc()](layout.md) for the available layout syntax and limits.
 Selector support, `data-*` binding attributes and element tags are
 RmlUi-documented surface, not RCSS properties, and are out of this matrix's scope.

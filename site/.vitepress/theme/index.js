@@ -1,36 +1,26 @@
-// VaCuus theme: the DEFAULT VitePress theme, re-skinned, plus one landing component.
-//
-// /docs/* pages keep the stock layout on purpose — a buyer reading the docs wants the
-// sidebar, the outline and the search that come with it. The brand reaches those pages
-// through VitePress's own CSS variables (see style.css), not through a fork.
-//
-// `theme-without-fonts` is the same theme with its Inter @font-face block left out
-// (vitepress/dist/client/theme-default/index.js is just fonts.css + this). The site
-// self-hosts Archivo and IBM Plex Mono from public/fonts instead, so no font, style or
-// image on the page is fetched from anyone else. The Yandex Metrika tag wired up in
-// .vitepress/config.mjs is the page's one third-party request.
+// The product pages share a header, media dialog and footer. Documentation retains VitePress search and navigation.
 import { h, nextTick } from 'vue'
 import { useData } from 'vitepress'
 import DefaultTheme from 'vitepress/theme-without-fonts'
-import Home from './Home.vue'
+import ProductLayout from './ProductLayout.vue'
 import LicenseBox from './LicenseBox.vue'
 import PrivacyLine from './PrivacyLine.vue'
 import { METRIKA_ID } from '../analytics.js'
 import './style.css'
+import './product.css'
 
 // The privacy line rides the default Layout's `layout-bottom` slot rather than
 // themeConfig.footer: the stock footer hides itself on any page with a sidebar
 // (vitepress/dist/client/theme-default/components/VPFooter.vue sets `has-sidebar` from
 // useSidebar() and its own stylesheet makes `.VPFooter.has-sidebar { display: none }`),
 // which is every /docs/* page, i.e. the pages a visitor spends the most time on. The slot
-// renders on every page; the landing page is left out because Home.vue's own footer
+// renders on every page; the landing page is left out because ProductLayout.vue's footer
 // carries the same link, and two privacy lines on one screen reads as a mistake.
 const Layout = {
   setup() {
     const { frontmatter } = useData()
-    return () =>
-      h(DefaultTheme.Layout, null, {
-        'layout-bottom': () => (frontmatter.value.layout === 'home' ? null : h(PrivacyLine))
+    return () => frontmatter.value.product ? h(ProductLayout) : h(DefaultTheme.Layout, null, {
+        'layout-bottom': () => h(PrivacyLine)
       })
   }
 }
@@ -39,13 +29,6 @@ export default {
   extends: DefaultTheme,
   Layout,
   enhanceApp({ app, router }) {
-    // index.md is `layout: home` with no `hero`/`features` frontmatter, so VPHome renders
-    // nothing of its own and this component IS the page.
-    app.component('Home', Home)
-
-    // The Free | Commercial readout, used by license.md — a markdown page, so the component
-    // has to be global for it. Home.vue's section 08 renders the same one, which is why the
-    // price lives in commerce.js and not in either caller.
     app.component('LicenseBox', LicenseBox)
 
     // VitePress is an SPA: after the first document load nothing navigates again, so the
