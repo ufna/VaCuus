@@ -46,7 +46,7 @@ The first action packs the compass, updates its objective and changes the meter 
 
 ## Dialogue and input prompts
 
-`Typewriter`, `InputPrompt` and `useInputDevice` landed on `master` after 1.7.0. Use a matching plugin, Web package and Preview build.
+VaCuus 1.8.0 adds `Typewriter`, `InputPrompt` and `useInputDevice`. Use a matching plugin, Web package and Preview build.
 
 Open `vacuus.Feature radio` in the Unreal console. **Skip** finishes the current transmission, **Next** advances to another line and **Replay** starts the sequence again. **Instant text** reveals the current and subsequent lines in full. Switch between a keyboard and a gamepad to change the prompt without restarting the line.
 

@@ -9,6 +9,9 @@ function feature(id, name, group, description, alt, guide) {
 }
 
 export const captures = [
+  feature('radio', 'Dialogue and prompts', 'Interface',
+    'Skip a transmission or turn on instant text. Switch from keyboard to gamepad mid-line to change the prompt.',
+    'Northbound Radio Log with Mira at base camp, an Enter key prompt and an instant text option.', 'game-components#dialogue-and-input-prompts'),
   feature('hud', 'Live data binding', 'Interface',
     'A C++ model updates the speedometer, boost gauge and distance to the checkpoint.',
     'Neon Bay race HUD with a segmented gauge and a checkpoint 120 metres ahead.', 'setup'),

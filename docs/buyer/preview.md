@@ -1,23 +1,25 @@
 # Automated UI preview
 
-The current [source checkout](https://github.com/ufna/VaCuus/tree/master) includes a standalone renderer for Windows x64, macOS on Apple Silicon and Linux. The Windows and macOS instructions and device previews target `master` after 1.7.0. The engine ZIPs and Fab package omit the standalone tools and OpenGL backend.
+VaCuus Preview renders a document on Windows x64, macOS on Apple Silicon or Linux without launching Unreal. Each capture gives your agent a PNG and a JSON report.
 
-Clone with Git LFS enabled. Keep the tool, UI samples and fonts from the same commit.
+For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 1.8.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.
+
+For a source build, clone the [matching release](https://github.com/ufna/VaCuus/tree/v1.8.0) with Git LFS enabled. The engine ZIPs omit the standalone build tools and OpenGL backend.
 
 ```sh
-git clone --branch master --depth 1 https://github.com/ufna/VaCuus.git
+git clone --branch v1.8.0 --depth 1 https://github.com/ufna/VaCuus.git
 cd VaCuus
 git lfs pull
 ```
 
-Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture each required state. The command renders without starting Unreal. Read the report and compare the PNG. Apply any corrections to the source and repeat. Keep screenshots outside the document root.
+Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture each required state. Read the report and compare the PNG. Apply any corrections to the source and repeat. Keep screenshots outside the document root.
 
 ## Choose a desktop build
 
 | Host | How to get started |
 | --- | --- |
-| [Windows x64](preview-windows.md) | Extract the Windows artifact or build with MSYS2 UCRT64. Run `vacuus.exe` from PowerShell. |
-| [macOS on Apple Silicon](preview-macos.md) | Extract the arm64 archive or build with Xcode tools. Use a logged-in desktop session. |
+| [Windows x64](preview-windows.md) | [Download the Windows ZIP](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-Windows-x64.zip) or build with MSYS2 UCRT64. Run `vacuus.exe` from PowerShell. |
+| [macOS on Apple Silicon](preview-macos.md) | [Download the arm64 ZIP](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-macOS-arm64.zip) or build with Xcode tools. Use a logged-in desktop session. |
 | [Linux](#build-once-on-linux) | Build from source. Use SDL offscreen and a hardware or Mesa driver. |
 
 Keep both executables and their libraries in `Intermediate/Preview`. To use them elsewhere, set `VACUUS_DEVUI` to an absolute path to the checkout's `Content/DevUI`. It supplies shared assets such as the default font. Save a separate image baseline for each OS, driver and font set.

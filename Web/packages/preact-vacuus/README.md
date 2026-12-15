@@ -12,8 +12,8 @@ each patch is recorded in `docs/research/m5-api-notes/ep-observations.md`.
 
 ## Game components
 
-`@vacuus/preact/game` exports `Typewriter`, `InputPrompt` and `useInputDevice` on
-`master` after 1.7.0. See the [game components guide](../../../docs/buyer/game-components.md#dialogue-and-input-prompts)
+`@vacuus/preact/game` exports `Typewriter`, `InputPrompt` and `useInputDevice` in
+VaCuus 1.8.0. See the [game components guide](../../../docs/buyer/game-components.md#dialogue-and-input-prompts)
 for the radio demo, accessible dialogue, key bindings and device overrides.
 
 After installing Web dependencies, run `npm --prefix Web/packages/preact-vacuus test`

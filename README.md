@@ -49,34 +49,45 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-> **VaCuus 1.7.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v1.7.0)
+> **VaCuus 1.8.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v1.8.0)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
 > The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-## New in 1.7
+## New in 1.8
 
-**Play [Northbound](docs/buyer/game-components.md#northbound).** Open the in-game console and enter `vacuus.Northbound` to choose gear and time three
-boosts on the climb. Use `vacuus.Northbound auto` to loop the full expedition.
-[Record an MP4](docs/buyer/preview.md#record-motion) without starting Unreal.
+**Try the [Radio Log](docs/buyer/game-components.md#dialogue-and-input-prompts).**
+Run `vacuus.Feature radio` in a development build. Switch from keyboard to gamepad
+mid-sentence and the Skip prompt follows. `Typewriter` reveals text without splitting
+emoji or accented characters. Players can skip the animation or turn on instant text.
+The accessibility snapshot includes the full line from the start.
 
-**Preview UI changes without starting Unreal.** The [desktop preview](docs/buyer/preview.md)
-in the current source checkout runs on Windows x64, macOS on Apple Silicon and Linux. It takes a document and a JSON fixture,
-activates a control and returns a PNG and a structured report. Use it with
-[Preact game components](docs/buyer/game-components.md),
-[Grid and `calc()`](docs/buyer/layout.md), [layer effects](docs/buyer/layers.md)
-and [shaped text](docs/buyer/typography.md). The engine also supports
-[late world panels](docs/buyer/world-tonemap.md) and
-[accessibility snapshots](docs/buyer/accessibility.md).
+**Give your agent a [desktop preview](docs/buyer/preview.md).**
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-macOS-arm64.zip),
+or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
+`--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
+without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
+or compare against a baseline in CI.
 
-**On master after 1.7.0** you can run `vacuus.Feature radio` to try
-[animated dialogue and device prompts](docs/buyer/game-components.md#dialogue-and-input-prompts).
-Projects with a CommonUI menu can [push RML screens onto their stack](docs/buyer/common-ui.md)
-using the optional companion plugin.
+**Keep your [CommonUI stack](docs/buyer/common-ui.md).**
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-CommonUI.zip) lets a VaCuus screen share the stack
+with native widgets. Open a confirmation dialog, press Back and return to the same
+document. Install the companion alongside VaCuus in a C++ project.
+
+**Play [Northbound](docs/buyer/game-components.md#northbound).** Run `vacuus.Northbound`
+to choose gear and time three boosts on the climb. The altitude readout now keeps
+its digits and unit aligned as the score rises. Use `vacuus.Northbound auto` to loop
+the expedition.
 
 ## Features
+
+Start with the [Preact game components](docs/buyer/game-components.md).
+Arrange controls with [Grid and `calc()`](docs/buyer/layout.md), add
+[layer effects](docs/buyer/layers.md) and [shape multilingual text](docs/buyer/typography.md).
+See how [world panels stay readable as exposure changes](docs/buyer/world-tonemap.md)
+and how [accessibility snapshots](docs/buyer/accessibility.md) expose controls to Slate.
 
 Use `layout-boundary: on` on an absolute or fixed overlay so
 changes inside it can update just that subtree. Opt-in Unreal Insights scopes

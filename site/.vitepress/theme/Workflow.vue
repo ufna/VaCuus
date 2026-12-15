@@ -122,7 +122,7 @@ onUnmounted(() => clearTimeout(timer))
           </div>
         </div>
       </div>
-      <p class="caption">Reproduce this example with the <a href="/docs/preview">desktop preview</a> from the current source checkout. Save the RML in <code>site/examples/</code> and run the Capture command from the plugin root.</p>
+      <p class="caption">Run the <a href="/docs/preview#choose-a-desktop-build">desktop preview</a> on Windows, macOS or Linux. Save the RML in <code>site/examples/</code> and run the Capture command from the plugin root.</p>
     </div>
   </section>
 </template>

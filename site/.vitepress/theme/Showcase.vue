@@ -22,7 +22,7 @@ const open = inject('openMedia')
     </button>
   </section>
   <section id="features" class="wrap block gallery all-shots">
-    <div class="micro kicker">Unreal Engine 5.9 / 2560 × 1440</div>
+    <div class="micro kicker">Unreal Engine 5.9 / Feature demos</div>
     <h2>UI features <em>in Unreal</em></h2>
     <p class="lede">Open a screenshot to see it at full size. To try the feature in a <a href="/docs/game-components#feature-demos">development build</a>, run the command below the image in the game console.</p>
     <CaptureGrid/>

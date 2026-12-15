@@ -68,10 +68,10 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
   <section class="wrap block gallery">
     <div class="micro kicker">Showcase</div>
     <div class="block-head"><h2>Captured in <em>Unreal</em></h2>
-      <a class="text-btn" href="/showcase#features">All six features <Icon name="arrow"/></a>
+      <a class="text-btn" href="/showcase#features">All seven features <Icon name="arrow"/></a>
     </div>
     <CaptureGrid featured />
-    <p class="caption">Captured in Unreal Engine 5.9. <a href="/docs/game-components#feature-demos">Run these examples from source</a>.</p>
+    <p class="caption">New in VaCuus 1.8 / <a href="/docs/game-components#dialogue-and-input-prompts">Animate dialogue</a> and switch prompts as players move between keyboard, gamepad and touch. Use the <a href="/docs/common-ui">CommonUI companion</a> to push a screen onto your existing menu stack.</p>
   </section>
 
   <Workflow />
@@ -112,10 +112,10 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <p>Bind a data model to reflected Unreal properties. A document can show live values and send events back to gameplay. See <a href="/docs/setup">setup and data binding</a>.</p>
         </details>
         <details><summary>Can I use a controller or a touchscreen?</summary>
-          <p>VaCuus routes keyboard, pointer, gamepad and touch input through Slate. Use the <a href="/docs/ui-recipes">focus and layout recipes</a> to configure navigation.</p>
+          <p>VaCuus routes keyboard, pointer, gamepad and touch input through Slate. <a href="/docs/game-components#dialogue-and-input-prompts">InputPrompt</a> shows the binding you provide for the active device. Use the <a href="/docs/ui-recipes">focus and layout recipes</a> to configure navigation.</p>
         </details>
         <details><summary>Which version should I install?</summary>
-          <p>Choose the VaCuus 1.7.0 archive for your Unreal Engine version (5.6–5.9). Each archive includes Northbound. Get the <a href="/docs/preview">standalone preview</a> for Windows, macOS and Linux from the current source checkout. <a href="/docs/setup">Installation instructions</a>.</p>
+          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v1.8.0">VaCuus 1.8.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound and Radio Log. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
         </details>
       </div>
     </div>

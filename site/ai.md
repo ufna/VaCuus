@@ -9,14 +9,16 @@ next: false
 
 An agent can build a screen, exercise its controls and show you the result in a pull request.
 VaCuus keeps markup, styles and interaction code in source files. The [desktop preview](/docs/preview)
-in the current source checkout renders them on Windows, macOS and Linux without opening the editor.
+renders them on Windows, macOS and Linux without opening the editor. Test
+[device prompts](/docs/game-components#check-the-radio-demo) with `--input-device`
+to capture the same action for keyboard, gamepad and touch.
 
 [Replay three design briefs](/#agent) to see the source, preview command and report for each screen.
 
 ## Northbound in one command
 
 Give the agent a concrete task. Selecting **Power Cell** should switch the route to
-**Detour** and keep **Equip** visible. [Build the preview tool](/docs/preview#choose-a-desktop-build)
+**Detour** and keep **Equip** visible. [Get the preview tool](/docs/preview#choose-a-desktop-build)
 once, then run this from the plugin root.
 
 ```sh

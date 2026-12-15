@@ -22,9 +22,13 @@ are Epic's build of that source for your engine version.
 repository. This route goes into `<Project>/Plugins/VaCuus` and **does** compile on your
 machine, so it needs a C++ project:
 
-> Download the ZIP for your engine, such as `VaCuus-1.7.0-UE5.9.zip`.
+> Download the ZIP for your engine, such as `VaCuus-1.8.0-UE5.9.zip`.
 > Each archive contains one `VaCuus/` directory. Check it against
 > `SHA256SUMS.txt` on the same release page.
+
+The [desktop preview](preview.md) and [CommonUI companion](common-ui.md)
+are separate downloads. Both are optional. The engine ZIP already contains the
+[Radio Log and Northbound samples](game-components.md).
 
 > A Blueprint-only project has no build target and no toolchain, so nothing compiles the
 > four runtime modules and the plugin cannot load. Converting is a two-minute job and
@@ -44,7 +48,7 @@ neither of which the engine tells you about:
   packages: `bEnabledByDefault` is cleared and `bInstalled` is set to true
   (`BuildPluginCommand.Automation.cs:434-445`). So step 2 below is not optional
   housekeeping — without it the plugin sits in your `Plugins/` folder doing nothing.
-- **It is stamped with an engine version.** The [1.7.0 release](https://github.com/ufna/VaCuus/releases/tag/v1.7.0)
+- **It is stamped with an engine version.** The [1.8.0 release](https://github.com/ufna/VaCuus/releases/tag/v1.8.0)
   ships separate source ZIPs for UE 5.6, 5.7, 5.8 and 5.9. Each uses the same plugin
   source with a matching `EngineVersion` in the descriptor. The release notes and
   `PACKAGE-MANIFEST.txt` describe how each archive was produced.
