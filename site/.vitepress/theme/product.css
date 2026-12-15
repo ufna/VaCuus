@@ -222,7 +222,6 @@
 .bar-row { display: grid; grid-template-columns: 180px 1fr 100px 115px; gap:20px; align-items:center; padding:17px 0; }
 .bar-row:nth-child(1) { color:var(--gold); }
 .bar-row b { font-size: 17px; }
-.bar-row b[lang=ru] { font-size:15px; }
 .bar-row span, .bar-row strong { text-align:right; font:500 15px var(--vc-font-mono); }
 .bar-row span { color:var(--muted); font-size:13px; }
 .bar { height:16px; background:#a8bdd81a; transform:skewX(-19deg); }

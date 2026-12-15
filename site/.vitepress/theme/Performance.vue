@@ -8,12 +8,12 @@ const samples = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON
 const download = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data, null, 2))
 const motion = ref(true)
 const metric = ref('p50')
-const rows = computed(() => ['VaCuus', 'ближайшие аналоги', 'Umg', 'Empty'].flatMap(variant => {
+const rows = computed(() => ['VaCuus', 'Competing UI plugin', 'UMG', 'Empty'].flatMap(variant => {
   const values = data.runs
-    .filter(run => run.variant.toLowerCase()===variant.toLowerCase() && run.animated===motion.value)
+    .filter(run => run.variant === variant && run.animated===motion.value)
     .map(run => run[metric.value]).sort((a,b) => a-b)
   return values.length ? [{
-    variant: variant==='Umg'?'UMG':variant==='Empty'?'Empty host':variant,
+    variant: variant === 'Empty' ? 'Empty host' : variant,
     value: Math.round(values[Math.floor(values.length/2)]),
     low: Math.round(values[0]), high: Math.round(values.at(-1))
   }] : []
@@ -49,13 +49,13 @@ const max = Math.ceil(Math.max(...data.runs.map(r=>r.p95))/100)*100
       </div>
       <div aria-live="polite" class="bars">
         <div v-for="row in rows" :key="row.variant" class="bar-row">
-          <b :lang="row.variant === 'ближайшие аналоги' ? 'ru' : undefined">{{row.variant}}</b>
+          <b>{{row.variant}}</b>
           <div class="bar"><i :style="{width:row.value/max*100+'%'}"></i></div>
           <strong>{{row.value.toLocaleString('en-US')}} µs</strong>
           <span>{{row.low}}–{{row.high}} µs</span>
         </div>
       </div>
-      <p class="caption">The row labelled <span lang="ru">«ближайшие аналоги»</span> represents one comparable plugin. Bars show the middle result of three trials. Ranges give the lowest and highest results. Each trial records 600 frames after a 240-frame warmup. The static results overlap. For animated tiles, VaCuus has the lowest median and UMG the lowest P95.</p>
+      <p class="caption">VaCuus and the competing UI plugin render identical RML. UMG draws the same tiles on a canvas. Bars show the middle result of three trials. Ranges give the lowest and highest results. Each trial records 600 frames after a 240-frame warmup. The static results overlap. For animated tiles, VaCuus has the lowest median and UMG the lowest P95.</p>
       <p class="caption">UE 5.9 · Linux · Vulkan · 1280 × 720 · {{data.cpu}} · {{data.gpu}}. These results cover one machine and one layout. They exclude GPU time, input latency and work done on other threads.</p>
       <div class="buttons">
         <a class="text-btn" :href="download" download="measurements.json">Download the measurements <Icon name="down"/></a>

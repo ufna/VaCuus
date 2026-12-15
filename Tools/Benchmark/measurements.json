@@ -28,7 +28,7 @@
       "p50": 742.81,
       "p95": 1086.994,
       "tiles": 192,
-      "variant": "ближайшие аналоги",
+      "variant": "Competing UI plugin",
       "warmup": 240,
       "trial": 1
     },
@@ -39,7 +39,7 @@
       "p50": 426.6425,
       "p95": 537.747,
       "tiles": 192,
-      "variant": "ближайшие аналоги",
+      "variant": "Competing UI plugin",
       "warmup": 240,
       "trial": 1
     },
@@ -105,7 +105,7 @@
       "p50": 935.5155,
       "p95": 1516.899,
       "tiles": 192,
-      "variant": "ближайшие аналоги",
+      "variant": "Competing UI plugin",
       "warmup": 240,
       "trial": 2
     },
@@ -116,7 +116,7 @@
       "p50": 501.119,
       "p95": 1031.412,
       "tiles": 192,
-      "variant": "ближайшие аналоги",
+      "variant": "Competing UI plugin",
       "warmup": 240,
       "trial": 2
     },
@@ -182,7 +182,7 @@
       "p50": 686.9745,
       "p95": 1037.792,
       "tiles": 192,
-      "variant": "ближайшие аналоги",
+      "variant": "Competing UI plugin",
       "warmup": 240,
       "trial": 3
     },
@@ -193,7 +193,7 @@
       "p50": 525.278,
       "p95": 870.019,
       "tiles": 192,
-      "variant": "ближайшие аналоги",
+      "variant": "Competing UI plugin",
       "warmup": 240,
       "trial": 3
     },

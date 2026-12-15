@@ -11,7 +11,7 @@ Build [the CLI](../../docs/buyer/preview.md) once. Copy `Tools/Benchmark` into t
 "Plugins": [{"Name": "VaCuus", "Enabled": true}],
 ```
 
-Keep the second implementation in the other project's `Plugins` directory. Its adapter is any enabled `UWidget` with a reflected `void LoadDocument(FString)` accepting a project-relative path. Supply the class path via a private environment variable. The public label is **ближайшие аналоги**. Keep host logs private, as Unreal logs plugin names and command lines.
+Keep the second implementation in the other project's `Plugins` directory. Its adapter is any enabled `UWidget` with a reflected `void LoadDocument(FString)` accepting a project-relative path. Supply the class path via a private environment variable. The public label is **Competing UI plugin**. Keep host logs private, as Unreal logs plugin names and command lines.
 
 Use absolute paths to the engine directory containing `Engine`, two host directories and the CLI built from this checkout. Complete both builds before launching any editor.
 
@@ -54,7 +54,7 @@ Linux, UE 5.9 Development, Vulkan, Ryzen 9 7950X3D, GeForce RTX 3090 Ti. Each en
 | Variant | Static p50 (range) | Static p95 | Animated p50 (range) | Animated p95 |
 | --- | ---: | ---: | ---: | ---: |
 | VaCuus | 451 (432–498) | 654 | 572 (554–630) | 1,050 |
-| ближайшие аналоги | 501 (427–525) | 870 | 743 (687–936) | 1,087 |
+| Competing UI plugin | 501 (427–525) | 870 | 743 (687–936) | 1,087 |
 | UMG | 611 (543–626) | 943 | 637 (592–672) | 978 |
 | Empty host | 424 (412–449) | 615 | — | — |
 

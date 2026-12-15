@@ -107,7 +107,7 @@ impl Bench {
             Variant::Empty => "Empty",
             Variant::Umg => "UMG",
             Variant::Vacuus => "VaCuus",
-            Variant::Peer => "ближайшие аналоги",
+            Variant::Peer => "Competing UI plugin",
         };
         let widget = match self.variant {
             Variant::Peer => Some(self.widget.context("peer requires --widget")?),
