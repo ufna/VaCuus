@@ -277,9 +277,8 @@ struct FDomTestRig
 	}
 
 	/**
-	 * Runs Fn on the UI thread (at the next PumpFrame's top) and returns once it
-	 * HAS run. Commands enqueued before this call drain earlier in the same
-	 * frame, so a closure always sees them applied.
+	 * Runs Fn at the top of a UI pump after earlier commands and input have
+	 * drained. Returns true once the closure has run.
 	 *
 	 * THE TIMEOUT MUST NOT LEAVE Fn ARMED: callers capture their own stack by
 	 * reference (&Out, &bBound -- every call site in these tests), and the
@@ -294,6 +293,16 @@ struct FDomTestRig
 	 */
 	bool RunOnUI(TFunction<void()> Fn)
 	{
+		// The current frame may be past DrainCommands and DrainInput but still
+		// about to consume RunQueue (VaCuusUIThread.cpp:1335-1339, :1369).
+		// Cross its end BEFORE publishing Fn. Even if that frame missed the
+		// commands, every pump that can see Fn now has a fresh drain in front
+		// of it (VaCuusUIThread.cpp:1188-1189). Still wait for Fn itself below.
+		if (!PumpRealFrames(*Thread, 1))
+		{
+			return false;
+		}
+
 		struct FRunState
 		{
 			FCriticalSection Mutex;
