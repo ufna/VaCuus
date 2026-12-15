@@ -12,8 +12,10 @@
 #include "VaCuusTranslation.h"
 #include "VaCuusUIThread.h"
 
+#include "CoreGlobals.h"
 #include "Engine/World.h"
 #include "HAL/PlatformProcess.h"
+#include "Misc/CoreDelegates.h"
 
 #define LOCTEXT_NAMESPACE "FVaCuusModule"
 
@@ -65,11 +67,19 @@ void FVaCuusModule::StartupModule()
 			FVaCuusTextureRegistry::FlushPendingReleases_GameThread();
 		});
 
+	// OnExit purges UObjects (Obj.cpp:5873, Obj.cpp:5983) before module unload
+	// (LaunchEngineLoop.cpp:5123, LaunchEngineLoop.cpp:5182). Both a queued RemoveView
+	// and the worker's Exit() can still destroy model shadows through their UScriptStruct.
+	// Join in OnPreExit while those types are alive (LaunchEngineLoop.cpp:6931-6940).
+	FCoreDelegates::OnPreExit.AddRaw(this, &FVaCuusModule::StopUIThread);
+
 	UE_LOG(LogVaCuus, Log, TEXT("VaCuus runtime module started"));
 }
 
 void FVaCuusModule::ShutdownModule()
 {
+	// The module can unload before engine exit, leaving a dangling raw callback.
+	FCoreDelegates::OnPreExit.RemoveAll(this);
 	FWorldDelegates::OnWorldCleanup.Remove(WorldCleanupHandle);
 	WorldCleanupHandle.Reset();
 
@@ -122,6 +132,12 @@ FVaCuusUIThread* FVaCuusModule::GetOrStartUIThread()
 	if (UIThread.IsValid())
 	{
 		return UIThread.Get();
+	}
+
+	// A late view request could otherwise restart the worker after OnPreExit.
+	if (IsEngineExitRequested())
+	{
+		return nullptr;
 	}
 
 	if (!Engine.IsValid())
