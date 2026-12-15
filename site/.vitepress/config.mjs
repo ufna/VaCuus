@@ -81,6 +81,11 @@ export default defineConfig({
     const title = `VaCuus — ${pageData.title}`
     const description = pageData.description || 'Documentation for the VaCuus UI plugin for Unreal Engine.'
     return [
+      // Start decoding the embedded faces before first layout. Otherwise
+      // Chromium can paint empty buttons for a frame even with no font request.
+      ['script', {}, `for (const face of document.fonts || []) {
+        if (face.family.endsWith(' Screen')) face.load().catch(() => {})
+      }`],
       ['script', {}, METRIKA_TAG],
       ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:url', content: url }],
