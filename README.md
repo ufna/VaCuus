@@ -56,6 +56,26 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
 > Breaking API changes are reserved for major versions and documented in release notes.
 
+## On master
+
+Run `vacuus.Feature trail` to try the [Trail Console](docs/buyer/game-components.md#trail-console) in Unreal.
+The [game library](docs/buyer/game-components.md) now offers 30 Preact components,
+including live gauges, dialogue choices, subtitles and player preferences.
+Connect [Enhanced Input profiles](docs/buyer/game-input.md) and
+[world markers](docs/buyer/markers.md) to a screen. Enhanced Input must be enabled.
+[Grid and calc()](docs/buyer/layout.md) support named areas, automatic tracks and nested arithmetic.
+
+Build [Preview from source](docs/buyer/preview.md#build-once-on-linux) at the same revision.
+An agent can [replay inputs](docs/buyer/preview.md#replay-a-scenario), inspect styles,
+find clipping or low contrast and [compare a capture with Unreal](docs/buyer/preview.md#compare-with-unreal).
+
+```sh
+Intermediate/Preview/vacuus batch Tools/Preview/screens.json --columns 4 --out Saved/Preview/check
+```
+
+The [screen matrix](docs/buyer/preview.md#test-a-screen-matrix) produces 12 cases, a contact sheet
+and machine-readable results. The 1.8 download links below refer to the previous feature set.
+
 ## New in 1.8
 
 **Try the [Radio Log](docs/buyer/game-components.md#dialogue-and-input-prompts).**

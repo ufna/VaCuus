@@ -9,6 +9,9 @@ function feature(id, name, group, description, alt, guide) {
 }
 
 export const captures = [
+  feature('trail', 'Trail console', 'Interface',
+    'Watch altitude, power and terrain change as you climb. Switch to the crew, radio or player settings on the same screen. Available on master.',
+    'Northbound Trail Console in Unreal with a mountain waypoint, live gauges, terrain radar and an altitude profile.', 'game-components#trail-console'),
   feature('radio', 'Dialogue and prompts', 'Interface',
     'Skip a transmission or turn on instant text. Switch from keyboard to gamepad mid-line to change the prompt.',
     'Northbound Radio Log with Mira at base camp, an Enter key prompt and an instant text option.', 'game-components#dialogue-and-input-prompts'),

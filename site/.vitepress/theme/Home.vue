@@ -68,7 +68,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
   <section class="wrap block gallery">
     <div class="micro kicker">Showcase</div>
     <div class="block-head"><h2>Captured in <em>Unreal</em></h2>
-      <a class="text-btn" href="/showcase#features">All seven features <Icon name="arrow"/></a>
+      <a class="text-btn" href="/showcase#features">All eight features <Icon name="arrow"/></a>
     </div>
     <CaptureGrid featured />
     <p class="caption">New in VaCuus 1.8 / <a href="/docs/game-components#dialogue-and-input-prompts">Animate dialogue</a> and switch prompts as players move between keyboard, gamepad and touch. Use the <a href="/docs/common-ui">CommonUI companion</a> to push a screen onto your existing menu stack.</p>

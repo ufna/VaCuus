@@ -36,6 +36,19 @@ control’s text, focus state and bounds in view pixels.
 
 This Unreal Engine capture shows the corresponding state. [Record the full preview](/docs/preview#record-motion) or [try the web sample](/showcase). For input routing through Slate, materials and scene effects, check the result in Unreal.
 
+## Test an entire route
+
+With a [source build](/docs/preview#replay-a-scenario) from master, an agent can start a climb, switch input devices, share tea with a teammate and check that the button becomes disabled. It can then answer a radio call and change the player's preferences. Every assertion records what the screen showed at that tick.
+
+[![Trail Console showing the route, altitude profile and game controls in Unreal](/features/trail.webp)](/docs/game-components#trail-console)
+
+```sh
+Intermediate/Preview/vacuus batch Tools/Preview/screens.json \
+  --columns 4 --out Saved/Preview/review
+```
+
+Open `sheet.png` to review the 12 cases at a glance. Give the agent `batch.json` to locate a failing action. It can [trace a winning CSS declaration](/docs/preview#inspect-a-layout), inspect [player bindings](/docs/game-input), test [world markers](/docs/markers) and [compare the result with Unreal](/docs/preview#compare-with-unreal).
+
 ## Brief your agent
 
 Add the following to your project’s `AGENTS.md` or `CLAUDE.md`.

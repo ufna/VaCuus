@@ -117,6 +117,16 @@ Intermediate/Preview/vacuus preview Content/DevUI/FieldKit/kit.rml \
 Check the output JSON, screenshot and sibling geometry report. Use the engine for
 integration checks and for states that need its rendering or game data.
 
+For multi-step changes, save a [scenario](preview.md#replay-a-scenario) next to
+your fixtures. Assert the state before and after each interaction. Use
+`--styles` to trace a property, `--layout` to detect clipping and explicit
+`--inside` or `--no-overlap` checks for the geometry you must preserve.
+Run the [screen matrix](preview.md#test-a-screen-matrix) at your target resolutions.
+Use [Enhanced Input](game-input.md) for live player bindings and
+[world markers](markers.md) to project actors into the HUD. Verify those in a
+running game. The [engine comparison](preview.md#compare-with-unreal) checks
+a document's rendered pixels independently of those gameplay systems.
+
 **Read the log first, every time.** Every RmlUi diagnostic reaches the Unreal log in every
 configuration, including Shipping — asserts are compiled out of a shipping build, the log
 lines are not. So silence in `LogVaCuus` is real evidence rather than missing

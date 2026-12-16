@@ -31,6 +31,8 @@ const PAGES = [
   'preview-windows.md',
   'common-ui.md',
   'game-components.md',
+  'game-input.md',
+  'markers.md',
   'layout.md',
   'layers.md',
   'typography.md',

@@ -4,10 +4,10 @@ VaCuus Preview renders a document on Windows x64, macOS on Apple Silicon or Linu
 
 For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 1.8.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.
 
-For a source build, clone the [matching release](https://github.com/ufna/VaCuus/tree/v1.8.0) with Git LFS enabled. The engine ZIPs omit the standalone build tools and OpenGL backend.
+For the newest tools and samples, clone master with Git LFS enabled. To reproduce the [1.8.0 release](https://github.com/ufna/VaCuus/tree/v1.8.0), replace `master` with `v1.8.0`. Engine ZIPs omit the standalone build tools and OpenGL backend.
 
 ```sh
-git clone --branch v1.8.0 --depth 1 https://github.com/ufna/VaCuus.git
+git clone --branch master --depth 1 https://github.com/ufna/VaCuus.git
 cd VaCuus
 git lfs pull
 ```
@@ -53,9 +53,85 @@ Use a separate output per state. The last command requires the model and the cli
 - `--data` takes a UTF-8 JSON object keyed by model name. Each model is an object. Nested fields and arrays work in RML bindings. `vacuus.model('kit').get('Selected')` also reads the fixture.
 - `--size 1920x1080 --dpi 1.5 --frame 12` captures at 200 ms. The default is 1280×720, DPI 1 and frame 2. Simulation starts at tick zero with a fixed 60 Hz clock. `--font` adds a root-relative font.
 - `--click ID` dispatches a programmatic click after the initial update. `--focus ID` requests focus before capture. Check hit testing, game input and controller navigation in the engine.
-- `--input-device keyboard|gamepad|touch` selects the prompt family for the entire capture. The default is `keyboard`, including mouse controls. Try the [radio demo](game-components.md#check-the-radio-demo) with each value. The game handles live device transitions.
+- `--input-device keyboard|gamepad|touch` selects the initial prompt family. The default is `keyboard`, including mouse controls. Try the [radio demo](game-components.md#check-the-radio-demo) with each value. Scenarios can change the active device during a capture.
 - `--expect ID` requires a visible, nonempty box. Repeat it for each required ID. Inspect coordinates to check clipping and overlap. `--a11y` checks control names, tab reachability and image descriptions. Always use unique IDs.
 - `--watch` observes the document, model, baseline and loaded dependencies. It emits one JSON line per capture and stays alive after errors. Run the existing `vacuus dev` bundler alongside it for TSX changes.
+
+## Replay a scenario
+
+Build Preview from the same source revision as the plugin. The download links above point to 1.8.0. The scenario, audit, batch and engine comparison commands in this section require a newer source build.
+
+```sh
+Intermediate/Preview/vacuus preview Content/DevUI/TrailConsole/trail.rml \
+  --size 1600x900 --scenario Web/apps/trail-console/scenario.json \
+  --strict --a11y --styles --out Saved/Preview/trail.png
+```
+
+The example changes device, climbs the route, shares supplies, answers a radio call and changes player preferences. A smaller scenario can test just one interaction. Save this JSON array and pass its path to `--scenario`.
+
+```json
+[
+  { "wait": 3 },
+  { "device": "gamepad" },
+  { "wait": 2 },
+  { "expect": { "id": "climb-prompt", "class": "vc-device-gamepad" } },
+  { "click": "pages-crew" },
+  { "wait": 2 },
+  { "click": "share-tea" },
+  { "wait": 2 },
+  { "expect": { "id": "share-tea", "disabled": true } }
+]
+```
+
+Each step takes one operation. Steps run in order at the same tick until `wait` advances the 60 Hz clock. The final image uses the later of `--frame` and the last wait. The report's `steps` array records actions with the original zero-based step number and tick. A failed assertion includes the expected state and the actual values. Keep scenarios within 512 steps, 3,600 ticks and 1 MiB. Put clicks and focus requests in the scenario when using it.
+
+| Operation | Argument and effect |
+| --- | --- |
+| `hover`, `click` | Move to the center of the transformed box. A covered target fails the hit test. A click also sends mouse down and up. |
+| `activate`, `focus` | Activate a control programmatically or request keyboard focus by ID. |
+| `text` | Insert a string through the focused control's text input path. |
+| `key` | Press and release `tab`, `shift+tab`, `enter`, `escape`, `space`, `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown`, `left`, `right`, `up` or `down`. |
+| `device` | Change to `keyboard`, `gamepad` or `touch` and notify subscribed scripts. |
+| `expect` | Give an `id` and optionally `text`, `contains`, `value`, `class`, `visible`, `focused` or `disabled`. Visibility defaults to true. A sole `visible: false` also matches a missing element. |
+
+## Inspect a layout
+
+Add `--styles` to trace a property's winning declaration back to its selector, source and line in `elements[].styles`. Inline and generated values may lack a file position. Use `--layout` to flag viewport overflow, hidden content and overlap between focusable siblings. Intentional overlap can opt out with `data-layout-ignore` on a subtree. Scroll containers allow content to extend along their scroll axis. Repeat `--inside label,card` and `--no-overlap score,unit` to enforce specific relationships independently. These checks use projected rectangles. Inspect a screenshot for rotated or irregular shapes.
+
+| Option | What to check |
+| --- | --- |
+| `--pseudo` | Expands resolved text by about one third and adds brackets before the final layout. It skips inputs, textareas and `data-noloc` subtrees. Pair it with `--layout`. |
+| `--contrast 4.5` | Flags text below the chosen ratio on known solid backgrounds. Inspect `contrast.unknown` separately for text over images, effects or uncertain opacity. |
+| `--simulate gray` | Transforms the PNG before baseline comparison. Use `protan`, `deutan` or `tritan` for a full-severity [Machado simulation](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html) in linear RGB. |
+| `--flash-check` | Samples every tick through `--frame`. The heuristic flags more than six alternating brightness steps within 60 ticks, each changing at least one quarter of the frame by 48 or more levels out of 255. Inspect `flashTransitions` and `flashPeakTick`. |
+
+These diagnostics help find regressions. They cannot certify accessibility or flash safety. Run pseudo-localization separately from video and flash detection. Color simulation produces still images only.
+
+## Test a screen matrix
+
+```sh
+V=Intermediate/Preview/vacuus
+"$V" batch Tools/Preview/screens.json --columns 4 --jobs 2 --out Saved/Preview/before
+"$V" batch Tools/Preview/screens.json --columns 4 --baseline Saved/Preview/before --out Saved/Preview/after
+```
+
+Paths inside the manifest are relative to that file. Specify `sizes`, optional `devices` and a `screens` array. Give each screen a unique `name` and a `document`. Optional fields are `root`, `data`, `scenario`, `frame`, `dpi`, `expect` (an ID array), `strict`, `styles`, `a11y`, `layout`, `contrast`, `pseudo` and `simulate`. The sample covers two resolutions and two initial devices for three screens. A scenario can switch devices during a run. Keep the matrix to 128 captures or fewer with one to four parallel workers.
+
+Use an empty output directory. Inspect `sheet.png` in manifest order and read `batch.json` for every result, including failures. Each case has a stable name derived from screen, dimensions and initial device. Baselines use those names. The same `--tolerance` and `--max-changed` settings apply to each case.
+
+## Compare with Unreal
+
+Install the plugin in `Plugins/VaCuus` in a C++ host project. Build its Development Editor target with automation tests and close any running editor. Set `UE_PROJECT` to the absolute path of the host's `.uproject` and `UE_EDITOR` to the matching `UnrealEditor-Cmd` executable. Run from that plugin checkout.
+
+```sh
+Intermediate/Preview/vacuus verify-engine Content/DevUI/Tests/preview_parity.rml \
+  --editor "$UE_EDITOR" --project "$UE_PROJECT" --size 320x180 \
+  --out Saved/Preview/grid-check
+```
+
+The command runs `VaCuus.Render.PreviewParity` in a fresh offscreen editor with a rendering RHI. It compares a GPU readback of the view against Preview, before Slate composition. Both clocks start at zero. `--pulses 45` captures tick 44 at 60 Hz. The default is eight pulses and the maximum is 120. The document must resolve to the same installed file in both hosts. Use a self-contained document with deterministic data. Live input, gameplay and scenario replay are outside this comparison.
+
+Open `unreal.png`, `preview.png` and `diff.png` together. Pink marks pixels above the channel tolerance. Read `comparison.json` for the count and `editor.log` for engine diagnostics. The default permits zero changed pixels. Keep exact checks on simple fixtures. Font rasterization, edge sampling, GPU drivers and rendering backends can all affect a full scene. Review differences before setting a per-scene budget.
 
 ## Record motion
 

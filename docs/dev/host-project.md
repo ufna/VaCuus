@@ -76,6 +76,24 @@ to run the full suite with these roots. It requires an existing editor build and
 `CLAUDE.md` carries the rest of the dev-loop hazards; this page is the part about the
 tree layout itself.
 
+## Linux validation and GitHub Actions
+
+Run the same checks as the Unreal job from a real checkout at `<project>/Plugins/VaCuus`. Set `UE_ROOT` to the directory containing `Engine` and `UE_PROJECT` to the host's absolute `.uproject` path. The file name must match the game target, with an `Editor` suffix for the editor target.
+
+```bash
+Tools/ci_unreal.sh
+```
+
+The script builds both Development targets and runs the VaCuus suite on NullRHI. It checks the number of discovered tests, the individual outcomes, selected test names and the final automation exit status. For a Vulkan host, [build Preview](../buyer/preview.md#build-once-on-linux) first, then run `UE_VULKAN=1 Tools/ci_unreal.sh`. This adds the GPU suite and an exact pixel comparison on the rounded Grid fixture. Logs and images go into a new directory under `Saved/UnrealCI` or `UE_REPORTS`.
+
+The Game UI workflow runs the component tests and Linux Preview on GitHub runners. Its separate Unreal job requires an isolated, ephemeral Linux x64 runner with the `vacuus-ue` label, Git LFS, a licensed Unreal installation and the Linux toolchain. Restrict its runner group to the trusted workflow on master. Never attach a personal workstation to a public pull request workflow. The job accepts pushes to master and manual runs on master. It uses the project in `Tools/Benchmark` as a host with benchmarking disabled.
+
+| Repository variable | Value |
+| --- | --- |
+| `VACUUS_UNREAL_CI` | `1` enables the Unreal job on a configured runner. Otherwise it is skipped. |
+| `VACUUS_UE_ROOT` | Path to the Unreal installation on that runner. |
+| `VACUUS_UE_VULKAN` | `1` also requires a working Vulkan device and the Preview build dependencies. |
+
 ## The two-working-trees hazard
 
 **Read this before concluding that live reload is broken.** The canonical checkout and the

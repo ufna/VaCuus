@@ -164,6 +164,8 @@ export default defineConfig({
             { text: 'AI Guide', link: '/docs/ai-guide' },
             { text: 'Automated Preview', link: '/docs/preview' },
             { text: 'Game Components', link: '/docs/game-components' },
+            { text: 'Enhanced Input', link: '/docs/game-input' },
+            { text: 'World Markers', link: '/docs/markers' },
             { text: 'CommonUI', link: '/docs/common-ui' },
             { text: 'Grid and calc()', link: '/docs/layout' },
             { text: 'Shadows and Masks', link: '/docs/layers' },
