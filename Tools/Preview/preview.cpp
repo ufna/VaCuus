@@ -236,6 +236,8 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     renderer.SetViewport(width, height);
 
     PreviewProbe probe(report);
+    const char* motionFrom = std::getenv("VACUUS_MOTION_FROM");
+    const int first = motionFrom ? std::stoi(motionFrom) : 0;
     const char* localeFile=std::getenv("VACUUS_LOCALE");
     Json locale(localeFile ? json_object_from_file(localeFile) : json_object_new_object(),json_object_put);
     if (!locale) throw std::runtime_error("Invalid locale");
@@ -332,7 +334,7 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
         const auto start = std::chrono::steady_clock::now();
         paint();
         probe.paintMs+=PreviewProbe::Since(start);
-        if (probe.active) probe.Sample(*document);
+        if (probe.active && tick >= first) probe.Sample(*document);
         if (flash || (video && tick % 2 == 0))
         {
             glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
@@ -411,7 +413,7 @@ int main(int argc, char** argv)
         if (!dimensions.empty() && dimensions != size) return 2;
         dimensions = size;
         for (const char* key : {"VACUUS_INPUT_DEVICE","VACUUS_SCENARIO","VACUUS_AUDIT","VACUUS_FLASH",
-                 "VACUUS_STYLES","VACUUS_PSEUDO","VACUUS_PROFILE","VACUUS_MOTION","VACUUS_DEBUG","VACUUS_LOCALE"})
+                 "VACUUS_STYLES","VACUUS_PSEUDO","VACUUS_PROFILE","VACUUS_MOTION","VACUUS_DEBUG","VACUUS_LOCALE","VACUUS_MOTION_FROM","VACUUS_INSETS"})
         {
             const char* value = json_object_get_string(Scenario::Get(env, key));
 #ifdef _WIN32

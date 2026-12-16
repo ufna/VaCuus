@@ -429,7 +429,7 @@ namespace Style {
 			return default_value;
 		}
 
-		const Property* GetLocalPropertyWithResolvedVariables(PropertyId id) const;
+		RMLUICORE_API const Property* GetLocalPropertyWithResolvedVariables(PropertyId id) const;
 
 		// Most elements have no mixed lengths. Keep their packed layout values and
 		// allocate the pixel offsets only for elements that actually need them.
@@ -440,8 +440,8 @@ namespace Style {
 			float left, top, right, bottom, row_gap, column_gap, flex_basis;
 			CornerSizes radius_percent{}, radius_offset{};
 		};
-		void SetBorderRadius(int index, int16_t& fixed, LengthPercentage length);
-		void ResolveBorderRadii(CornerSizes& result, const Vector2f* border_size) const;
+		RMLUICORE_API void SetBorderRadius(int index, int16_t& fixed, LengthPercentage length);
+		RMLUICORE_API void ResolveBorderRadii(CornerSizes& result, const Vector2f* border_size) const;
 		void SetOffset(float Offsets::*member, float value)
 		{
 			if (!offsets && value != 0.f)

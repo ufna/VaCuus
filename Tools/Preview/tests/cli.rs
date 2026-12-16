@@ -833,6 +833,11 @@ fn motion_catches_transient_sibling_jitter_even_at_identical_endpoints() {
         ],
         1,
     );
+    scene.run(
+        "settled.png",
+        &["--frame", "4", "--stable", "unit", "--motion-from", "2"],
+        0,
+    );
     let issues = report["issues"].as_array().unwrap();
     assert_eq!(issues.len(), 2, "{report}");
     assert_eq!(issues[0]["range"][2], 22.0);
@@ -921,4 +926,17 @@ fn mcp_negotiates_and_rejects_access_outside_its_asset_root() {
     assert_eq!(out[3]["result"]["content"][1]["mimeType"], "image/png");
     assert_eq!(out[4]["result"]["isError"], true);
     assert!(!scene.0.path().join("untrusted.png").exists());
+}
+
+#[test]
+fn safe_area_reaches_the_preview_facade_and_rejects_empty_viewports() {
+    let scene = Scene::new(
+        r#"<rml><head><script>
+    const {left,top,right,bottom}=vacuus.view.safeArea;
+    console.log([left,top,right,bottom].join('/'));
+    </script></head><body/></rml>"#,
+    );
+    let status = scene.run("edges.png", &["--debug", "--insets", "5,12,9,24"], 0);
+    assert_eq!(status["debug"][0]["message"], "5/12/9/24");
+    scene.run("bad.png", &["--insets", "200,1,130,0"], 2);
 }

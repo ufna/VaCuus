@@ -83,6 +83,12 @@ struct Preview {
     /// Record per-ID position and size ranges across all ticks
     #[arg(long)]
     motion: bool,
+    /// First tick to measure after any entrance animation
+    #[arg(long,default_value_t=0,value_parser=clap::value_parser!(u32).range(0..=3600))]
+    motion_from: u32,
+    /// Simulate physical safe-area insets in left,top,right,bottom order
+    #[arg(long, value_delimiter = ',')]
+    insets: Vec<u32>,
     /// Assert an element remains visible and stationary (repeatable)
     #[arg(long)]
     stable: Vec<String>,
@@ -295,6 +301,15 @@ impl Capture {
             args.max_shift.is_finite() && args.max_shift >= 0.0,
             "invalid motion threshold"
         );
+        if !args.insets.is_empty() {
+            ensure!(
+                args.insets.len() == 4
+                    && args.insets.iter().all(|n| *n <= 8192)
+                    && args.insets[0] + args.insets[2] < args.size.0
+                    && args.insets[1] + args.insets[3] < args.size.1,
+                "invalid safe area"
+            );
+        }
         args.layout |= args.locale.is_some();
         ensure!(
             !args.video || (args.size.0.is_multiple_of(2) && args.size.1.is_multiple_of(2)),
@@ -422,6 +437,13 @@ impl Capture {
         } else {
             None
         };
+        ensure!(
+            a.motion_from <= frame,
+            "motion window starts after the last tick"
+        );
+        renderer
+            .env("VACUUS_MOTION_FROM", a.motion_from.to_string())
+            .env("VACUUS_INSETS", json!(a.insets).to_string());
         // A portable installation lives below a checkout. Only trust its own plugin tree
         // or an explicit override when rendering a document from another directory.
         if std::env::var_os("VACUUS_DEVUI").is_none()

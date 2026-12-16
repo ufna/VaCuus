@@ -118,9 +118,9 @@ pub fn analyze(
             issues.push(json!({"code":"missing-motion-target","id":id}));
             continue;
         };
-        if row["samples"].as_f64() != Some(f64::from(frame + 1)) {
+        if row["samples"].as_f64() != Some(f64::from(frame + 1 - a.motion_from)) {
             issues.push(
-                json!({"code":"motion-hidden","id":id,"samples":row["samples"],"expected":frame+1}),
+                json!({"code":"motion-hidden","id":id,"samples":row["samples"],"expected":frame+1-a.motion_from}),
             );
         }
         if row["range"]
@@ -132,7 +132,7 @@ pub fn analyze(
             issues.push(json!({"code":"layout-shift","id":id,"range":row["range"],"peakTick":row["peakTick"],"allowed":a.max_shift}));
         }
     }
-    let mut summary = json!({"tracked":rows.len(),"moving":moved,"ticks":frame+1});
+    let mut summary = json!({"tracked":rows.len(),"moving":moved,"ticks":frame+1-a.motion_from,"start":a.motion_from});
     if a.profile {
         for field in [
             "writes",

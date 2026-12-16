@@ -298,10 +298,13 @@ PreviewScript::PreviewScript(FVaCuusScriptDocument& doc, const char* data, int w
     auto bootstrap = std::string("globalThis.__init = ") + Facade;
     state->Check(JS_Eval(ctx, bootstrap.c_str(), bootstrap.size(), "preview.js", JS_EVAL_TYPE_GLOBAL));
     const auto* device = std::getenv("VACUUS_INPUT_DEVICE");
+    const auto* edges = std::getenv("VACUUS_INSETS");
+    if (!edges) edges = "[]";
     JSValue args[] = {JS_NewCFunction(ctx, State::Op, "op", 2), JS_ParseJSON(ctx, data, std::strlen(data), "models"),
                       JS_NewInt32(ctx, width), JS_NewInt32(ctx, height), JS_NewString(ctx, device ? device : "keyboard"),
-                      JS_NewBool(ctx,probe.debug),JS_ParseJSON(ctx,locale,std::strlen(locale),"locale")};
-    state->Call("__init", 7, args);
+                      JS_NewBool(ctx,probe.debug),JS_ParseJSON(ctx,locale,std::strlen(locale),"locale"),
+                      JS_ParseJSON(ctx,edges,std::strlen(edges),"insets")};
+    state->Call("__init", 8, args);
     for (const auto& source : doc.GetCapturedScripts())
     {
         Rml::String code = source.Content;
