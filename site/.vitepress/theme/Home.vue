@@ -36,8 +36,8 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <strong>Unreal Engine <span>5</span></strong>
           UI plugin
         </div>
-        <h1><span>Game UI in</span> <em>HTML &amp; CSS</em></h1>
-        <p>Build HUDs, menus and world panels with your AI agent. VaCuus runs layout and JavaScript off the game thread.</p>
+        <h1><em>AI-first</em> <span>Game UI</span></h1>
+        <p>Describe a HUD or menu. Your agent writes the <strong>HTML &amp; CSS</strong>, previews the result and <a href="/docs/agent-tools#replay-in-unreal">tests it in Unreal</a>.</p>
         <div class="buttons">
           <a class="cta" href="#license">Get started <Icon name="arrow"/></a>
           <button type="button" class="cta ghost" @click="open('movie')"><Icon name="play" :size="16" />Watch demo <span>0:18</span></button>

@@ -45,7 +45,7 @@ function card(file, alt) {
   const version = createHash('sha256').update(image).digest('hex').slice(0, 12)
   return { url: 'https://vacuus.ufna.dev/' + file + '?v=' + version, alt }
 }
-const productCard = card('og.jpg', 'VaCuus game UI in HTML and CSS for Unreal Engine 5, with the Northbound climber and inventory.')
+const productCard = card('og.jpg', 'VaCuus AI-first game UI for Unreal Engine 5, with the Northbound climber and inventory.')
 const showcaseCard = card('northbound/share.jpg', 'Play Northbound, the VaCuus demo where a cable car climbs through snow-covered peaks.')
 
 export default defineConfig({

@@ -101,12 +101,15 @@
   font-size: 1.15em; font-weight: 900; color: var(--night); background: var(--gold); border-radius: 2px;
 }
 .product .pitch h1 {
-  font-size: clamp(96px,8.85vw,140px); line-height: .89; letter-spacing: -.018em;
+  font-size: clamp(108px,10.15vw,159px); line-height: .85; letter-spacing: 0;
   margin: 24px 0 27px -4px; white-space: nowrap; filter: drop-shadow(0 5px 0 #020d264a);
 }
 .pitch h1 > * { display: block; }
 .pitch h1 em { font-style: inherit; }
-.pitch > p { font-size: clamp(18px,1.35vw,22px); line-height: 1.53; color: #e0e9fb; max-width: 25em; text-wrap: pretty; }
+.pitch > p { font-size: clamp(18px,1.35vw,22px); line-height: 1.53; color: #e0e9fb; max-width: 25em; text-wrap: balance; }
+.pitch > p strong { white-space: nowrap; color: var(--white); font-weight: 750; }
+.pitch > p:not(.terms) a { white-space: nowrap; text-decoration: underline; text-underline-offset: .2em; text-decoration-color: #ffda2399; }
+.pitch > p:not(.terms) a:hover { color: var(--gold); }
 .pitch .buttons { margin-top: 32px; }
 .pitch .terms { color: #b8c8df; font-size: 14px; margin-top: 18px; max-width: none; }
 .pitch .terms a:hover { color: var(--gold); text-decoration: underline; }
@@ -292,7 +295,7 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .opening { min-height:560px; }
   .portrait { width:62%; top:9%; right:-6%; }
   .pitch { padding-block:62px 76px; }
-  .product .pitch h1 { font-size:9.1vw; }
+  .product .pitch h1 { font-size:10.4vw; }
   .pitch>p { font-size:17px; max-width:23em; }
   .pitch .terms { font-size:13px; max-width:none; }
   .belt { right:5%; width:42%; }
@@ -357,7 +360,7 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .pitch .eyebrow, .pitch .buttons { justify-content:center; }
   .pitch .eyebrow { font-size:11px; gap:min(2.3vw,10px); }
   .eyebrow strong { font-size:clamp(15px,4.4vw,19px); }
-  .product .pitch h1 { font-size:clamp(72px,14vw,94px); margin:16px auto 19px; }
+  .product .pitch h1 { font-size:clamp(82px,16vw,105px); margin:16px auto 19px; }
   .pitch > p { font-size:16px; margin:auto; max-width:410px; line-height:1.45; }
   .pitch .buttons { margin-top:23px; }
   .pitch .terms { margin-top:13px; font-size:12px; }
@@ -418,7 +421,7 @@ html:has(.lightbox[open]) { overflow:hidden; }
 }
 @media (max-width:400px) {
   .product .cta { font-size:14px; padding-inline:13px; }
-  .product .pitch h1 { font-size:18.5vw; }
+  .product .pitch h1 { font-size:21vw; }
   .pitch>p { font-size:15px; }
   .pitch .terms { text-wrap:balance; }
   .mast-in { gap:6px; }

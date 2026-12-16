@@ -28,8 +28,8 @@
   .scene .peaks { scale:1.04; animation:dawn 1.4s cubic-bezier(.2,.8,.22,1) both; }
   .scene .portrait { animation:approach 1.15s cubic-bezier(.12,.75,.19,1) both; }
   .pitch h1 > *, .scene .eyebrow { animation:race .65s cubic-bezier(.16,.76,.22,1) backwards; }
-  .pitch h1 span { animation-delay:.08s; }
-  .pitch h1 em { animation-delay:.19s; }
+  .pitch h1 > :first-child { animation-delay:.08s; }
+  .pitch h1 > :last-child { animation-delay:.19s; }
   .pitch > p, .pitch .buttons, .scene .launch, .scene .item-info {
     animation:lift .55s .31s cubic-bezier(.18,.84,.21,1) backwards;
   }

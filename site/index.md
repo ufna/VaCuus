@@ -1,8 +1,8 @@
 ---
 layout: false
 product: true
-title: Game UI in HTML and CSS for Unreal Engine 5
-description: Build menus, HUDs and world panels for Unreal Engine 5 with VaCuus. See the Northbound demo, explore real captures and learn how AI agents can build and check your UI.
+title: AI-first game UI for Unreal Engine 5
+description: Build HUDs and menus in HTML and CSS with your AI agent. Preview each screen, replay player actions and check the result in Unreal Engine 5 with VaCuus.
 head:
   - - link
     - rel: preload
