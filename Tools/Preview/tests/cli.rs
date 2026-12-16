@@ -345,6 +345,44 @@ fn northbound_climb_keeps_altitude_columns_in_place() {
     assert_eq!(capture("95", "2485M"), capture("141", "2637M"));
 }
 
+// The hosted Apple GL renderer produced 17 one-level RGB differences when
+// entering the identical screen by two routes (Actions run 49759466396).
+// Repeats of one route and every other backend still require exact pixels.
+fn field_kit_matches(path: &std::path::Path, max_rounding: usize) -> bool {
+    let report =
+        |name| -> Value { serde_json::from_slice(&fs::read(path.join(name)).unwrap()).unwrap() };
+    let click = report("selected.json");
+    let model = report("model.json");
+    if click["elements"] != model["elements"] || !click["elements"].is_array() {
+        return false;
+    }
+    let pixels = |name| {
+        let file = BufReader::new(fs::File::open(path.join(name)).unwrap());
+        let mut reader = png::Decoder::new(file).read_info().unwrap();
+        let mut rgba = vec![0; reader.output_buffer_size().unwrap()];
+        let frame = reader.next_frame(&mut rgba).unwrap();
+        assert_eq!(frame.color_type, png::ColorType::Rgba);
+        assert_eq!(frame.bit_depth, png::BitDepth::Eight);
+        assert_eq!((frame.width, frame.height), (1280, 720));
+        rgba
+    };
+    let a = pixels("selected.png");
+    let b = pixels("model.png");
+    let mut count = 0;
+    for (a, b) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0) {
+        if a != b {
+            count += 1;
+            if count > max_rounding
+                || a[3] != b[3]
+                || a.iter().zip(b).any(|(&u, &v)| u.abs_diff(v) > 1)
+            {
+                return false;
+            }
+        }
+    }
+    model["changedPixels"] == count
+}
+
 #[test]
 fn field_kit_selection_matches_a_model_fixture() {
     let scene = Scene::new("");
@@ -372,18 +410,33 @@ fn field_kit_selection_matches_a_model_fixture() {
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
     render(&["--click", "gear-cell", "--out", "selected.png"], 0);
-    let by_data = render(
+    let repeat = render(
+        &[
+            "--click",
+            "gear-cell",
+            "--baseline",
+            "selected.png",
+            "--out",
+            "repeat.png",
+        ],
+        0,
+    );
+    assert_eq!(repeat["changedPixels"], 0);
+    let max_rounding = if cfg!(target_os = "macos") { 17 } else { 0 };
+    render(
         &[
             "--data",
             "state.json",
             "--baseline",
             "selected.png",
+            "--max-changed",
+            &max_rounding.to_string(),
             "--out",
             "model.png",
         ],
         0,
     );
-    assert_eq!(by_data["changedPixels"], 0);
+    assert!(field_kit_matches(scene.0.path(), max_rounding));
     let wrong = render(&["--baseline", "selected.png", "--out", "initial.png"], 1);
     assert!(wrong["changedPixels"].as_u64().unwrap() > 5_000);
 }

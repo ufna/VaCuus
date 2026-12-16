@@ -50,7 +50,7 @@ The first action packs the compass, updates its objective and changes the meter 
 
 Open `vacuus.Feature trail` in a game viewport. **Begin climb** starts a three-stage ascent. The marker follows the route while altitude, power and elevation history change. **Crew** shows tied ranks and a shared supply bar. **Radio** offers a branching conversation with timed captions. **Settings** changes motion, dialogue speed, contrast and text size for this view. Switching pages resets the demonstration on the page you left. Settings persist until you close the view.
 
-The sample uses a 1600×900 canvas. The commands below run the full interaction and a separate player profile fixture without opening Unreal. Install the Web workspace dependencies and [Preview](preview.md) first. Run from the plugin root.
+The Unreal test `VaCuus.Js.Preact.TrailConsole` checks initial focus, spending a supply, switching tabs and reaching the summit with reduced motion. The sample uses a 1600×900 canvas. The commands below run the full interaction and a separate player profile fixture without opening Unreal. Install the Web workspace dependencies and [Preview](preview.md) first. Run from the plugin root.
 
 ```sh
 node Web/packages/cli/bin/vacuus.mjs build --app Web/apps/trail-console

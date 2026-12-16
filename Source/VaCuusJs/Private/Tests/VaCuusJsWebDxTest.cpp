@@ -46,6 +46,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactConformanceTest, "VaCuus.Js.Prea
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsPreactAdapterContractTest, "VaCuus.Js.Preact.AdapterContract",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsTrailConsoleTest, "VaCuus.Js.Preact.TrailConsole",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsRadioLogTest, "VaCuus.Js.Preact.RadioLog",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsNorthboundTest, "VaCuus.Js.Preact.Northbound",
@@ -208,6 +210,23 @@ static const TCHAR* GMountDocument = TEXT(R"(<rml>
 <head><style>body { display: block; font-family: LatoLatin; font-size: 14px; } div { display: block; } button { display: inline-block; } h1 { display: block; } span { display: inline; }</style></head>
 <body><div id="mount"/></body>
 </rml>)");
+
+static bool ClickAndPump(FAutomationTestBase& Test, FDomTestRig& Rig, FJsDocProbeHost* Probe, const char* Id)
+{
+	bool bFound = false;
+	Rig.RunOnUI([&]()
+	{
+		if (auto* Document = Probe->GetDocument())
+		{
+			if (auto* Target = Document->GetElementById(Id))
+			{
+				bFound = true;
+				Target->Click();
+			}
+		}
+	});
+	return Test.TestTrue(FString::Printf(TEXT("Button %s exists"), UTF8_TO_TCHAR(Id)), bFound) && PumpRealFrames(*Rig.Thread, 2);
+}
 }	 // namespace VaCuusJsWebDxTest
 
 /**
@@ -515,6 +534,54 @@ bool FVaCuusJsNorthboundTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+bool FVaCuusJsTrailConsoleTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusJsWebDxTest;
+	FDomTestRig Rig;
+	const auto Boot = Rig.Boot(*this);
+	if (Boot != FDomTestRig::EBoot::Ok) return Boot == FDomTestRig::EBoot::Skip;
+
+	FJsDocProbeHost* Probe = nullptr;
+	const uint32 View = AddSeamView(Rig, Probe, TEXT("vacuus_js_trail"));
+	Rig.Thread->EnqueueLoadDocumentFile(View, TEXT("TrailConsole/trail.rml"), 1, FIntPoint(1280, 720));
+	if (!TestTrue(TEXT("Trail mounted"), PumpRealFrames(*Rig.Thread, 4))) return false;
+
+	bool bClimbFocused = false;
+	Rig.RunOnUI([&]()
+	{
+		auto* Document = Probe->GetDocument();
+		if (auto* Climb = Document ? Document->GetElementById("climb") : nullptr)
+		{
+			bClimbFocused = Probe->GetContext()->GetFocusElement() == Climb;
+		}
+	});
+	TestTrue(TEXT("Climb receives focus after initial layout"), bClimbFocused);
+	const char* Station = "document.getElementById('station').innerRML";
+	TestEqual(TEXT("Start at camp"), Rig.Eval(View, Station), FString(TEXT("Base camp")));
+	if (!ClickAndPump(*this, Rig, Probe, "pages-crew") || !ClickAndPump(*this, Rig, Probe, "share-tea")) return false;
+	bool bSpent = false;
+	Rig.RunOnUI([&]()
+	{
+		auto* Document = Probe->GetDocument();
+		if (auto* Tea = Document ? Document->GetElementById("share-tea") : nullptr)
+		{
+			bSpent = Tea->HasAttribute("disabled");
+		}
+	});
+	TestTrue(TEXT("Sharing tea disables the depleted item"), bSpent);
+
+	if (!ClickAndPump(*this, Rig, Probe, "pages-settings")
+		|| !ClickAndPump(*this, Rig, Probe, "prefs-reducedMotion")
+		|| !ClickAndPump(*this, Rig, Probe, "pages-route")
+		|| !ClickAndPump(*this, Rig, Probe, "climb")) return false;
+	TestEqual(TEXT("Reduced motion reaches the summit without waiting for the timeline"),
+		Rig.Eval(View, Station), FString(TEXT("Summit")));
+	TestEqual(TEXT("Altitude gauge follows the final state"),
+		Rig.Eval(View, "document.getElementById('height').getAttribute('aria-label')"), FString(TEXT("Altitude 3120 / 3120 m")));
+	TestEqual(TEXT("No script errors"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
+	return true;
+}
+
 bool FVaCuusJsGameComponentsTest::RunTest(const FString& Parameters)
 {
 	using namespace VaCuusJsWebDxTest;
@@ -532,23 +599,7 @@ bool FVaCuusJsGameComponentsTest::RunTest(const FString& Parameters)
 	const uint32 ViewId = AddSeamView(Rig, Probe, TEXT("vacuus_js_kit"));
 	Rig.Thread->EnqueueLoadDocumentFile(ViewId, TEXT("FieldKit/kit.rml"), 1, FIntPoint(1280, 720));
 	if (!TestTrue(TEXT("frames pumped"), PumpRealFrames(*Rig.Thread, 3))) return false;
-	auto Click = [&](const char* Id)
-	{
-		bool bFound = false;
-		Rig.RunOnUI([&]()
-		{
-			if (auto* Document = Probe->GetDocument())
-			{
-				if (auto* Target = Document->GetElementById(Id))
-				{
-					bFound = true;
-					Target->Click();
-				}
-			}
-		});
-		return TestTrue(TEXT("button exists"), bFound) && PumpRealFrames(*Rig.Thread, 2);
-	};
-	if (!Click("gear-cell") || !Click("pack")) return false;
+	if (!ClickAndPump(*this, Rig, Probe, "gear-cell") || !ClickAndPump(*this, Rig, Probe, "pack")) return false;
 	FString Result;
 	Rig.RunOnUI([&]()
 	{

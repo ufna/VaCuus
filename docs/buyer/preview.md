@@ -47,7 +47,7 @@ printf '%s\n' '{"kit":{"Selected":"cell"}}' > Saved/Preview/model.json
 "$V" preview "$doc" --data Saved/Preview/model.json --focus pack --baseline Saved/Preview/cell.png --out Saved/Preview/from-data.png
 ```
 
-Use a separate output per state. The last command requires the model and the click to produce the same image. Both captures focus the same button. A baseline must be an RGBA8 PNG with matching dimensions. Pin fonts, GPU driver, DPI, renderer and capture frame for reproducibility. `--tolerance 2 --max-changed 12` allows up to 12 pixels with a difference greater than 2 in any channel, including alpha.
+Use a separate output per state. The last command requires the model and the click to produce the same image. Both captures focus the same button. On virtual macOS GPUs, two routes to the same state can differ by one level of RGB rounding. Check the element reports first. Use `--tolerance 1` only when that difference is acceptable for this scene. The default comparison remains exact. A baseline must be an RGBA8 PNG with matching dimensions. Pin fonts, GPU driver, DPI, renderer and capture frame for reproducibility. `--tolerance 2 --max-changed 12` allows up to 12 pixels with a difference greater than 2 in any channel, including alpha.
 
 - `--root` sets the asset root. The default is the closest `DevUI` directory or the document's parent. Files resolve inside this root, then the checkout's `Content/DevUI`. Use unique names for project files. The engine resolves plugin content first.
 - `--data` takes a UTF-8 JSON object keyed by model name. Each model is an object. Nested fields and arrays work in RML bindings. `vacuus.model('kit').get('Selected')` also reads the fixture.
