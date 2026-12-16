@@ -532,7 +532,13 @@ RenderBox Element::GetRenderBox(BoxArea fill_area, int index)
 	case BoxArea::Auto: RMLUI_ERROR;
 	}
 
-	return RenderBox{inner_size, box.offset, edge_sizes, meta->computed_values.border_radius()};
+	const auto& style = meta->computed_values;
+	if (style.has_relative_radius())
+	{
+		const Vector2f size = (fill_area == BoxArea::Border ? inner_size : box.padding_size + box.box.GetFrameSize(BoxArea::Border));
+		return RenderBox{inner_size, box.offset, edge_sizes, style.border_radius(&size)};
+	}
+	return RenderBox{inner_size, box.offset, edge_sizes, style.border_radius()};
 }
 
 int Element::GetNumBoxes()

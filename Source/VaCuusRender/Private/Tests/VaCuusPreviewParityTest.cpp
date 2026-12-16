@@ -10,7 +10,9 @@
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#include "Serialization/JsonSerializer.h"
+
+#if WITH_DEV_AUTOMATION_TESTS && !UE_BUILD_SHIPPING && !UE_BUILD_TEST
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusPreviewParityTest, "VaCuus.Render.PreviewParity",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -40,9 +42,26 @@ bool FVaCuusPreviewParityTest::RunTest(const FString& Parameters)
 			!Path.EndsWith(TEXT(".rml")) || !FPaths::IsRelative(Path) || Path.Contains(TEXT("..")) ||
 			!FParse::Value(Args,TEXT("VaCuusWidth="), Size.X) || !FParse::Value(Args,TEXT("VaCuusHeight="), Size.Y) ||
 			Size.X < 1 || Size.Y < 1 || Size.X > 8192 || Size.Y > 8192 || int64(Size.X) * Size.Y > 16777216 ||
-			!FParse::Value(Args,TEXT("VaCuusPulses="), Frames) || Frames < 1 || Frames > 120)
+			!FParse::Value(Args,TEXT("VaCuusPulses="), Frames) || Frames < 1 || Frames > 3601)
 		{
 			AddError(TEXT("Invalid Preview parity request"));
+			return false;
+		}
+	}
+	const FString Dir = FPaths::ProjectSavedDir() / TEXT("Automation/VaCuus");
+	const bool bReplay = bExport && FParse::Param(Args, TEXT("VaCuusReplay"));
+	TArray<TSharedPtr<FJsonValue>> Actions;
+	TArray<TSharedPtr<FJsonValue>> Trace;
+	int32 Cursor = 0;
+	if (bReplay)
+	{
+		const FString File = Dir / (Capture + TEXT(".actions"));
+		FString Raw;
+		if (IFileManager::Get().FileSize(*File) > 2 * 1024 * 1024 ||
+			!FFileHelper::LoadFileToString(Raw, *File) ||
+			!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw), Actions) || Actions.Num() > 512)
+		{
+			AddError(TEXT("Invalid replay input"));
 			return false;
 		}
 	}
@@ -61,7 +80,43 @@ bool FVaCuusPreviewParityTest::RunTest(const FString& Parameters)
 	for (int32 Tick = 0; Tick < Frames; ++Tick)
 	{
 		if (bExport) VaCuusTestClock::SetPreviewTick(Tick);
+		TArray<TSharedRef<FVaCuusAgentQuery>> Pending;
+		while (Cursor < Actions.Num())
+		{
+			const TSharedPtr<FJsonObject>* Step = nullptr;
+			int32 Frame = 0;
+			if (!Actions[Cursor]->TryGetObject(Step) || !(*Step)->TryGetNumberField(TEXT("tick"), Frame) || Frame < Tick)
+			{
+				AddError(TEXT("Invalid scenario timeline"));
+				return false;
+			}
+			if (Frame != Tick) break;
+			auto Action = MakeShared<FVaCuusAgentQuery>();
+			FJsonSerializer::Serialize(Step->ToSharedRef(), TJsonWriterFactory<>::Create(&Action->Request));
+			Thread->EnqueueAgent(Id, Action);
+			Pending.Add(Action);
+			++Cursor;
+		}
 		if (!TestTrue(TEXT("Capture pulse"), RunFrames(*Thread, 1))) return false;
+		for (const auto& Entry : Pending)
+		{
+			TSharedPtr<FJsonObject> Response;
+			if (!Entry->Ready.load(std::memory_order_acquire) ||
+				!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Entry->Response), Response))
+			{
+				AddError(FString::Printf(TEXT("Replay action incomplete at tick %d"), Tick));
+				return false;
+			}
+			Trace.Add(MakeShared<FJsonValueObject>(Response));
+		}
+	}
+	if (bReplay)
+	{
+		FString Raw;
+		FJsonSerializer::Serialize(Trace, TJsonWriterFactory<>::Create(&Raw));
+		if (!TestEqual(TEXT("All steps reached"), Cursor, Actions.Num()) ||
+			!TestTrue(TEXT("Trace written"), FFileHelper::SaveStringToFile(Raw, *(Dir / (Capture + TEXT(".trace"))),
+				FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))) return false;
 	}
 	FlushRenderingCommands();
 	if (!TestTrue(TEXT("Document loaded"), Status->LoadCompletedSerial.load() == 1 &&
@@ -88,7 +143,6 @@ bool FVaCuusPreviewParityTest::RunTest(const FString& Parameters)
 	}
 	TArray64<uint8> Encoded;
 	FImageUtils::PNGCompressImageArray(Size.X, Size.Y, Pixels, Encoded);
-	const FString Dir = FPaths::ProjectSavedDir() / TEXT("Automation/VaCuus");
 	IFileManager::Get().MakeDirectory(*Dir, true);
 	return TestTrue(TEXT("Capture written"), !Encoded.IsEmpty() &&
 		FFileHelper::SaveArrayToFile(Encoded, *(Dir / (Capture + TEXT(".png")))));

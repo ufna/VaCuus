@@ -151,6 +151,8 @@ const TCHAR* AlphaName(EVaCuusTextureAlpha Alpha)
 	{
 	case EVaCuusTextureAlpha::Opaque:
 		return TEXT("Opaque");
+	case EVaCuusTextureAlpha::SceneCapture:
+		return TEXT("SceneCapture");
 	case EVaCuusTextureAlpha::Premultiplied:
 		return TEXT("Premultiplied");
 	default:
@@ -352,6 +354,15 @@ bool FVaCuusTextureRegistry::RegisterTexture(
 		*Key, *Texture->GetPathName(), Entry->Size.X, Entry->Size.Y, bLive ? TEXT("live") : TEXT("static"),
 		VcTexReg::EncodingName(Encoding), VcTexReg::AlphaName(Alpha), StableId, VcTexReg::GVersion, VcTexReg::GEntries.Num());
 	return true;
+}
+
+bool FVaCuusTextureRegistry::IsRegisteredTexture(const FString& Key, const UTexture* Texture)
+{
+	check(IsInGameThread());
+	return VcTexReg::GEntries.ContainsByPredicate([&](const VcTexReg::FVaCuusTextureEntry& Entry)
+	{
+		return Entry.Texture.Get() == Texture && Entry.Key == Key;
+	});
 }
 
 void FVaCuusTextureRegistry::UnregisterTexture(const FString& Key)

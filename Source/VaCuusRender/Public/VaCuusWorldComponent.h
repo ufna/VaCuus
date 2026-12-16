@@ -16,6 +16,37 @@ class UMaterialInterface;
 class UTextureRenderTarget2D;
 class UVaCuusSubsystem;
 class UVaCuusView;
+struct FVaCuusPanelBudget;
+
+/** Off by default. This controls UI layout, snapshot and draw work independently of scene rendering. */
+USTRUCT(BlueprintType)
+struct VACUUSRENDER_API FVaCuusPanelUpdatePolicy
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus")
+	bool bEnabled = false;
+
+	/** Hold the last published image even if the panel is in view. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus")
+	bool bPaused = false;
+
+	/** Pause when none of the local players can see the panel bounds. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus")
+	bool bPauseOutsideFrustum = true;
+
+	/** Distance in world units to the closest point of the panel bounds. Zero disables the far tier. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus", meta = (ClampMin = "0"))
+	float FarDistance = 2500.f;
+
+	/** Zero keeps full UI cadence. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus", meta = (ClampMin = "0", ClampMax = "240"))
+	int32 NearFramesPerSecond = 0;
+
+	/** Zero keeps full UI cadence. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus", meta = (ClampMin = "0", ClampMax = "240"))
+	int32 FarFramesPerSecond = 10;
+};
 
 /**
  * A VaCuus view on a quad in the world (M5 spec 3.4): DrawSize pixels rendered by
@@ -77,6 +108,24 @@ class VACUUSRENDER_API UVaCuusWorldComponent : public UMeshComponent
 
 public:
 	UVaCuusWorldComponent();
+
+	/** Opt into shared visibility checks and update-rate limits. Hidden panels retain their last image. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Performance")
+	FVaCuusPanelUpdatePolicy UpdatePolicy;
+
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Performance")
+	void SetPanelUpdatePolicy(const FVaCuusPanelUpdatePolicy& Policy);
+
+	/** Current target in Hz, zero for full rate and -1 for paused. */
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Performance")
+	int32 GetPanelUpdateRate() const;
+
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Performance")
+	int64 GetPanelFramesSkipped() const;
+
+	/** Temporarily bypass rate limiting for interaction. Paused panels remain paused. */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Performance")
+	void RequestPanelFrame();
 
 	/**
 	 * The panel's pixel size -- the view's layout size, the render target's extent
@@ -208,6 +257,8 @@ public:
 	//~ End UMeshComponent
 
 private:
+	friend class UVaCuusPanelScheduler;
+	TSharedPtr<FVaCuusPanelBudget> PanelBudget;
 	TSharedPtr<FVaCuusWorldTonemap> TonemapExtension;
 
 	/** Creates the sink + host + view (DrawSize up front) or refuses. Game worlds only. */

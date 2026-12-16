@@ -92,7 +92,10 @@ ANNOTATIONS = {
     "parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently "
     "kills a `transition`. Keyframe values may contain `var()` (Element.cpp:2784-2798), and so may "
     "this property's own value -- it is read through ComputedValues::animation(), which resolves "
-    "variables (ComputedValues.cpp:8-16), so unlike `transition` it never needed a patch.",
+    "variables (ComputedValues.cpp:33-41), so unlike `transition` it never needed a patch.",
+    "border": "Optional `solid` and width/color in either order. `none` clears the width. [Scope and examples](rendering-2.md).",
+    "border-radius": "Percentages and mixed `calc()` use the shorter border-box side. [Analytic edges](rendering-2.md).",
+    "place-content": "Flex content distribution on the cross axis followed by the main axis. One value sets both.",
     "display": "For `grid` and `inline-grid`, see [Grid and calc()](layout.md).",
     "grid-template-columns": "Accepts lengths, percentages, `auto`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md).",
     "grid-template-areas": "Each quoted row has the same number of cells. Names must fill rectangles. See [named regions](layout.md#named-regions).",
@@ -205,6 +208,9 @@ def main():
     w.append("are the RCSS value parsers registered in RegisterDefaultParsers (same file).")
     w.append("A property with multiple parsers accepts any of them, tried in order.")
     w.append("")
+    w.append('Load `.css` and `.rcss` with `<link rel="stylesheet" href="theme.css"/>`.')
+    w.append("Both file types use this parser. [See CSS compatibility and rounded shapes](rendering-2.md).")
+    w.append("")
     w.append(f"## Properties ({len(props)})")
     w.append("")
     w.append("| Property | Default | Inherited | Affects layout | Accepted values | Notes |")
@@ -272,26 +278,12 @@ def main():
     w.append("and once its bands shrink past about two pixels it fades to the period's mean")
     w.append("colour rather than aliasing (VaCuusGradient.usf).")
     w.append("")
-    # Restored into the GENERATOR on 2026-08-06 (bead VaCuus-6gj): commit 00497b7 wrote
-    # these two paragraphs into docs/buyer/rcss-matrix.md by hand, and the next
-    # regeneration -- this one -- silently reverted them, which is the failure mode this
-    # whole script exists to prevent. Edit here, never the markdown.
-    w.append("This covers the gradient FILL only. Element outlines -- notably `border-radius`")
-    w.append("arcs -- are tessellated geometry, and geometry is antialiased by a separate,")
-    w.append("OPT-IN knob: `vacuus.ViewSampleCount` (1 by default, 2/4/8) multisamples the")
-    w.append("per-view render target. Off, a curve's outline is a hard staircase -- a")
-    w.append("206x206 `border-radius` disc measures exactly **0** partially covered pixels,")
-    w.append("because a single-sampled rasterizer produces a step function; at 4x it measures")
-    w.append("432, and text, axis-aligned edges and gradient fills come back byte-identical.")
-    w.append("The knob adds a multisampled target per view and per active layer (`N x 7.91 MiB` at 1080p,")
-    w.append("on top of the RT it resolves into), which is why it is off: see")
-    w.append("`perf-guide.md`'s cost table and `docs/research/proofs/3tg-view-msaa`.")
-    w.append("")
-    w.append("`border-radius` takes a LENGTH ONLY, not a percentage -- all four longhands")
-    w.append("register the `\"length\"` parser and nothing else")
-    w.append("(StyleSheetSpecification.cpp:300-303), so `border-radius: 50%` does not parse")
-    w.append("and the corner stays square. Spell a circle as half its own side")
-    w.append("(`width: 64px; border-radius: 32px`).")
+    w.append("A rounded background with a uniform border draws as a single quad with")
+    w.append("analytic coverage at one sample in Unreal and Preview. A square with")
+    w.append("`border-radius: 50%` draws a disk. A wider box draws a capsule.")
+    w.append("Mixed border widths or colors retain the mesh path. For those shapes and")
+    w.append("other polygon edges, Unreal also offers `vacuus.ViewSampleCount`.")
+    w.append("See [rounded shapes](rendering-2.md) and [MSAA costs](perf-guide.md).")
     w.append("")
     w.append("| Decorator | Registration |")
     w.append("|---|---|")
@@ -405,7 +397,7 @@ def main():
     w.append("  (ElementStyle.cpp:416) saw the unresolved string and dropped the entire declaration")
     w.append("  with no warning, no error and no log line, so a theme that put its durations in")
     w.append("  custom properties -- the obvious thing to do, and what this section recommends --")
-    w.append("  simply never animated. `animation` was never affected (ComputedValues.cpp:8-16).")
+    w.append("  simply never animated. `animation` was never affected (ComputedValues.cpp:33-41).")
     w.append("  VENDORED_TAG.txt patch #4, bead VaCuus-6gj, pinned by")
     w.append("  VaCuus.Core.Style.TransitionVariable; gotchas.md #3b.")
     w.append("")

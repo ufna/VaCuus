@@ -1466,3 +1466,23 @@ other em lengths. ComputedValues inherits resolved letter spacing, including thr
 PropertyParserCalc rejects percentage terms in length-only properties before simplifying them.
 
 Tests: VaCuus.Core.Layout.GridCalc and Tools/Preview/tests/styles.rs. See docs/buyer/layout.md.
+
+Patch #33 -- analytic coverage for rounded boxes (2026-12-16).
+
+GeometryBackgroundBorder::TryAnalytic submits one quad for single-box rounded fills
+and uniform strokes. ElementBackgroundBorder and the cached shadow callback retain
+the compiled shader alongside its geometry. A renderer without rounded-box support
+falls back to the original mesh. Keep the GL3 and Unreal implementations of the
+distance field and projected pixel area in sync.
+
+Tests: VaCuus.Render.RoundedBox and Tools/Preview/tests/analytic.rs.
+
+Patch #34 -- CSS links, circular percentage radii, solid borders and flex alignment (2026-12-16).
+
+XMLNodeHandlerHead accepts rel=stylesheet. PropertySpecification parses native
+and CSS solid borders atomically. ComputedValues defers percentage radii until
+the border box is available. Register place-content alongside its ShorthandId
+and preserve the keyword indices for start/end in the two content longhands.
+
+Tests: VaCuus.Core.Layout.GridCalc and Tools/Preview/tests/analytic.rs.
+See docs/buyer/rendering-2.md for syntax and scope.

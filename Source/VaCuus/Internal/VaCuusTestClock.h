@@ -9,5 +9,6 @@
 namespace VaCuusTestClock
 {
 	VACUUS_API void SetPreviewTick(int32 Tick);
+	bool IsStepping();
 }
 #endif

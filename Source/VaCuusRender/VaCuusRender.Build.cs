@@ -156,7 +156,14 @@ public class VaCuusRender : ModuleRules
 			"InputCore"
 		});
 
+		// The feature demo generates a faceted crystal at runtime in development builds.
+		if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
+		}
+
 		PrivateDependencyModuleNames.AddRange(new string[] {
+			"Json",
 			// FPlatformApplicationMisc::RequiresVirtualKeyboard, the runtime signal
 			// SVaCuusWidget::TickVirtualKeyboard arbitrates the IME and the on-screen
 			// keyboard with (the same one SlateEditableTextLayout.cpp:879 uses). Engine

@@ -589,6 +589,14 @@ JSValue FVaCuusJsViewContext::ViewGetterThunk(
 	JS_SetPropertyStr(Ctx, View, "id", JS_NewUint32(Ctx, Self->ViewId));
 	JS_SetPropertyStr(Ctx, View, "width", JS_NewInt32(Ctx, Width));
 	JS_SetPropertyStr(Ctx, View, "height", JS_NewInt32(Ctx, Height));
+	JSValue Area = JS_NewObject(Ctx);
+	Rml::Context* Current = Self->CurrentDocument ? Self->CurrentDocument->GetContext() : nullptr;
+	for (const char* Side : {"left", "top", "right", "bottom"})
+	{
+		const int32 Pixels = Current ? Current->GetRootElement()->GetAttribute<int>(Rml::String("safe-") + Side, 0) : 0;
+		JS_SetPropertyStr(Ctx, Area, Side, JS_NewInt32(Ctx, Pixels));
+	}
+	JS_SetPropertyStr(Ctx, View, "safeArea", Area);
 	return View;
 }
 

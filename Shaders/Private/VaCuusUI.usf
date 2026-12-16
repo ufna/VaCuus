@@ -34,7 +34,7 @@ uint bUseTexture;
  * collapsed into one multiply.
  */
 uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear, 2 = MSDF
-uint TextureAlphaMode; // 0 = Premultiplied, 1 = Opaque, 2 = Straight
+uint TextureAlphaMode; // 0 = Premultiplied, 1 = Opaque, 2 = Straight, 3 = SceneCapture
 
 void MainPS(
 	FVaCuusUIInterpolants In,
@@ -55,11 +55,12 @@ void MainPS(
 	}
 	else if (bUseTexture && (TextureEncoding != 0 || TextureAlphaMode != 0))
 	{
-		// Straight colour and coverage, whatever the source convention was.
-		float Alpha = (TextureAlphaMode == 1) ? 1.0f : Tex.a;
-		// max() guards the a=0 un-premultiply; premultiplied content has rgb <= a, so the
-		// result stays in [0,1] (MainCompositePS makes the same guard for the same reason).
-		float3 Straight = (TextureAlphaMode == 0) ? (Tex.rgb / max(Tex.a, 1e-6f)) : Tex.rgb;
+		// SceneCapturePixelShader.usf:37-42 leaves the inverse opacity in A. An
+		// additive particle may contribute light even where coverage is zero.
+		bool Capture = TextureAlphaMode == 3;
+		float Alpha = (TextureAlphaMode == 1) ? 1.0f : (Capture ? saturate(1.0f - Tex.a) : Tex.a);
+		float Weight = (Capture && Alpha < 1e-6f) ? 1.0f : Alpha;
+		float3 Straight = (TextureAlphaMode == 0 || Capture) ? (Tex.rgb / max(Weight, 1e-6f)) : Tex.rgb;
 
 		if (TextureEncoding != 0)
 		{
@@ -70,7 +71,7 @@ void MainPS(
 			Straight = LinearToSrgb(Straight);
 		}
 
-		Tex = float4(Straight * Alpha, Alpha);
+		Tex = float4(Straight * Weight, Alpha);
 	}
 
 	OutColor = In.Color * Tex; // premultiplied * premultiplied
@@ -103,10 +104,10 @@ void MainCompositePS(
 {
 	float4 UI = CompositeTexture.Sample(CompositeSampler, UVAndScreenPos.xy);
 #if VACUUS_LINEAR_OUTPUT
-	// max() guards the a=0 un-premultiply; premultiplied content has rgb <= a
-	// (bilinear interpolation preserves the bound), so Straight stays in [0,1].
-	float3 Straight = UI.rgb / max(UI.a, 1e-6f);
-	UI.rgb = sRGBToLinear(Straight) * UI.a;
+	// Additive particles may have color without coverage. Decode their light
+	// directly while preserving coverage for the destination blend.
+	float Weight = any(UI.rgb > UI.a) ? 1.0f : UI.a;
+	UI.rgb = sRGBToLinear(UI.rgb / max(Weight, 1e-6f)) * Weight;
 #endif
 	OutColor = UI;
 }

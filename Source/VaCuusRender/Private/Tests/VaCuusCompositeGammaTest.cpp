@@ -161,7 +161,8 @@ bool FVaCuusCompositeLinearGPUTest::RunTest(const FString& Parameters)
 	const FLinearColor OpaqueRaw(128.0f / 255.0f, 64.0f / 255.0f, 32.0f / 255.0f, 1.0f);
 	const FLinearColor HalfRaw(64.0f / 255.0f, 32.0f / 255.0f, 16.0f / 255.0f, 128.0f / 255.0f);
 
-	FCaseResult PassOpaque, PassHalf, LinearOpaque, LinearHalf;
+	const FLinearColor AdditiveRaw(OpaqueRaw.R, OpaqueRaw.G, OpaqueRaw.B, 0.f);
+	FCaseResult PassOpaque, PassHalf, LinearOpaque, LinearHalf, LinearAdditive;
 	ENQUEUE_RENDER_COMMAND(VaCuusCompositeGammaGPUCases)
 	([&](FRHICommandListImmediate& RHICmdList)
 		{
@@ -169,11 +170,12 @@ bool FVaCuusCompositeLinearGPUTest::RunTest(const FString& Parameters)
 			PassHalf = RunCase(RHICmdList, HalfRaw, /*bLinearOutput=*/false);
 			LinearOpaque = RunCase(RHICmdList, OpaqueRaw, /*bLinearOutput=*/true);
 			LinearHalf = RunCase(RHICmdList, HalfRaw, /*bLinearOutput=*/true);
+			LinearAdditive = RunCase(RHICmdList, AdditiveRaw, /*bLinearOutput=*/true);
 		});
 	FlushRenderingCommands();
 
-	if (!TestTrue(TEXT("All four readbacks completed"),
-			PassOpaque.bRead && PassHalf.bRead && LinearOpaque.bRead && LinearHalf.bRead))
+	if (!TestTrue(TEXT("All five readbacks completed"),
+			PassOpaque.bRead && PassHalf.bRead && LinearOpaque.bRead && LinearHalf.bRead && LinearAdditive.bRead))
 	{
 		return false;
 	}
@@ -204,6 +206,9 @@ bool FVaCuusCompositeLinearGPUTest::RunTest(const FString& Parameters)
 	};
 	TestClose(TEXT("LinearOutput decodes opaque rgb to sRGBToLinear"), LinearOpaque.Output, ExpectedLinear(OpaqueRaw));
 	TestClose(TEXT("LinearOutput un-premultiplies before the decode (a=0.5)"), LinearHalf.Output, ExpectedLinear(HalfRaw));
+	FLinearColor ExpectedAdditive = ExpectedLinear(OpaqueRaw);
+	ExpectedAdditive.A = 0.f;
+	TestClose(TEXT("LinearOutput keeps additive light with zero coverage"), LinearAdditive.Output, ExpectedAdditive);
 
 	return true;
 }

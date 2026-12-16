@@ -618,4 +618,77 @@ bool FVaCuusDecoratorUnknownKeyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusRoundedBoxRecordingTest, "VaCuus.Render.RoundedBox.Recording",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusRoundedBoxRecordingTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusDecoratorTest;
+
+	if (!TestFalse(TEXT("RmlUi is down before the test"), FVaCuusEngine::Get().IsInitialized()))
+	{
+		return false;
+	}
+
+	FVaCuusEngine& Engine = FVaCuusEngine::Get();
+	if (!TestTrue(TEXT("Initialized"), Engine.Initialize()))
+	{
+		return false;
+	}
+	ON_SCOPE_EXIT
+	{
+		Engine.Shutdown();
+	};
+
+	FVaCuusRecordingRenderInterface Recorder;
+	const Rml::String ContextName("vacuus_rounded_box_test");
+	Rml::Context* Context = Rml::CreateContext(ContextName, Rml::Vector2i(GViewSize.X, GViewSize.Y), &Recorder);
+	if (!TestNotNull(TEXT("Context"), Context))
+	{
+		return false;
+	}
+	ON_SCOPE_EXIT
+	{
+		Rml::RemoveContext(ContextName);
+	};
+
+	Rml::ElementDocument* Document = Context->LoadDocumentFromMemory(
+		"<rml><head><style>div{display:block;width:64px;height:64px;box-sizing:border-box;background-color:#fff;}"
+		"#ring{border-radius:32px;border:3px #f00;}</style></head>"
+		"<body><div/><div id='ring'/></body></rml>", "vacuus://rounded-box.rml");
+	if (!TestNotNull(TEXT("Document"), Document))
+	{
+		return false;
+	}
+	Document->Show();
+	const TUniquePtr<FVaCuusCommandBuffer> Frame = RecordContextFrame(Recorder, Context);
+	if (!TestNotNull(TEXT("First frame"), Frame.Get()))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Sharp box retains one plain geometry draw"), CountOf(*Frame, EVaCuusCommandType::DrawGeometry), 1);
+	TestEqual(TEXT("Fill and border share one draw"), CountOf(*Frame, EVaCuusCommandType::DrawShader), 1);
+	TestEqual(TEXT("No shader for the sharp box"), Frame->NewShaders.Num(), 1);
+	FVaCuusShaderHandle Handle = 0;
+	const FVaCuusShaderDesc* Desc = FindDescOfKind(*Frame, EVaCuusShaderKind::RoundedBox, &Handle);
+	if (!TestNotNull(TEXT("Rounded box shader"), Desc))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Dimensions include border"), Desc->Dimensions == FVector2f(64.f, 64.f));
+	TestTrue(TEXT("Outer radii"), Desc->BoxRadii == FVector4f(32.f, 32.f, 32.f, 32.f));
+	TestTrue(TEXT("Red stroke"), Desc->BoxStroke == FVector4f(1.f, 0.f, 0.f, 1.f));
+	TestEqual(TEXT("Width"), Desc->BoxThickness, 3.f);
+	const FVaCuusCommand* Draw = FindDrawOfShader(*Frame, Handle);
+	const FVaCuusGeometryData* Quad = Draw ? Frame->NewGeometry.Find(Draw->Geometry) : nullptr;
+	if (!TestNotNull(TEXT("Rounded geometry"), Quad))
+	{
+		return false;
+	}
+	TestEqual(TEXT("One quad"), Quad->Vertices.Num(), 4);
+	TestEqual(TEXT("Two triangles"), Quad->Indices.Num(), 6);
+	TestNull(TEXT("An identical frame publishes no resources"), RecordContextFrame(Recorder, Context).Get());
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

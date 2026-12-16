@@ -337,7 +337,7 @@ interface VaCuusHost {
 	/** Every cached file texture in THIS view. See releaseTexture. */
 	releaseTextures(): void;
 	/** Getter, computed per read: width/height track the context through resizes. 0x0 before a document binds. */
-	readonly view: { id: number; width: number; height: number };
+	readonly view: { id: number; width: number; height: number; safeArea: { left: number; top: number; right: number; bottom: number } };
 	/**
 	 * Assign a function; invoked at document close/replace/view removal, before
 	 * the tree dies — the place to serialize transient state via emit. Null until

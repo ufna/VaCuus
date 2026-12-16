@@ -39,6 +39,7 @@ enum class ShorthandId : uint8_t {
 	Grid,
 	PlaceItems,
 	PlaceSelf,
+	PlaceContent,
 
 	NumDefinedIds,
 	FirstCustomId = NumDefinedIds,

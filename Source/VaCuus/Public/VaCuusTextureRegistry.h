@@ -60,7 +60,10 @@ enum class EVaCuusTextureAlpha : uint8
 	Premultiplied,
 
 	/** RGB is straight colour; multiply by A before blending. */
-	Straight
+	Straight,
+
+	/** SCS_SceneColorHDR. RGB is premultiplied and A stores inverse opacity. */
+	SceneCapture
 };
 
 /**
@@ -200,6 +203,9 @@ public:
 	 * (RHITextureReference.h:59-63) and counts itself — the named refusal, not a crash.
 	 */
 	static void UnregisterTexture(const FString& Key);
+
+	/** Game thread. A producer can check ownership before marking dirty or releasing a shared key. */
+	static bool IsRegisteredTexture(const FString& Key, const UTexture* Texture);
 
 	/**
 	 * GAME THREAD. "The pixels behind this key changed once" — costs the views that

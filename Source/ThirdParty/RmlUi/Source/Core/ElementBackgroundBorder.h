@@ -22,7 +22,7 @@ private:
 	enum class BackgroundType { BackgroundBorder, BoxShadowAndBackgroundBorder, ClipBorder, ClipPadding, ClipContent, Count };
 	struct Background {
 		Geometry geometry;
-		Texture texture;
+		CompiledShader shader;
 		SharedPtr<BoxShadowRenderable> box_shadow_and_background_border;
 	};
 

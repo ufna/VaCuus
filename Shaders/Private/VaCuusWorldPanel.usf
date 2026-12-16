@@ -34,7 +34,9 @@ float4 MainPS(float4 Position : SV_POSITION, float2 UV : TEXCOORD0) : SV_Target0
 	float4 UI = PanelTexture.Sample(PanelSampler, UV);
 	if (DecodeToLinear != 0)
 	{
-		UI.rgb = sRGBToLinear(UI.rgb / max(UI.a, 1.e-6f)) * UI.a;
+		// Match the Slate composite for uncovered additive light.
+		float Weight = any(UI.rgb > UI.a) ? 1.0f : UI.a;
+		UI.rgb = sRGBToLinear(UI.rgb / max(Weight, 1.e-6f)) * Weight;
 	}
 	return UI;
 }

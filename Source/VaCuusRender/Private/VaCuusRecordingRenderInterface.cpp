@@ -1189,7 +1189,7 @@ Rml::CompiledShaderHandle FVaCuusRecordingRenderInterface::CompileShader(const R
 			bLoggedStopOverflow = true;
 			UE_LOG(LogVaCuus, Warning,
 				TEXT("CompileShader: a gradient carries %d color stops; only the first %d are kept (the RmlUi reference ")
-				TEXT("backends' cap, RmlUi_Renderer_GL3.cpp:40,1635)"),
+				TEXT("backends' cap, RmlUi_Renderer_GL3.cpp:40,1708)"),
 				int32(Stops.size()), VaCuusMaxGradientStops);
 		}
 
@@ -1205,9 +1205,18 @@ Rml::CompiledShaderHandle FVaCuusRecordingRenderInterface::CompileShader(const R
 		}
 	};
 
-	// The four names RmlUi 6 sends, each dictionary opened at its compile site
-	// (material-decorators.md §1's table): everything is recorded verbatim.
-	if (Name == "linear-gradient")
+	if (Name == "rounded-box")
+	{
+		Desc.Kind = EVaCuusShaderKind::RoundedBox;
+		const Rml::Vector2f Dimensions = Rml::Get(Parameters, "dimensions", Rml::Vector2f(0.f));
+		const Rml::Vector4f Radii = Rml::Get(Parameters, "radii", Rml::Vector4f(0.f));
+		const Rml::Vector4f Stroke = Rml::Get(Parameters, "stroke", Rml::Vector4f(0.f));
+		Desc.Dimensions = FVector2f(Dimensions.x, Dimensions.y);
+		Desc.BoxRadii = FVector4f(Radii.x, Radii.y, Radii.z, Radii.w);
+		Desc.BoxStroke = FVector4f(Stroke.x, Stroke.y, Stroke.z, Stroke.w);
+		Desc.BoxThickness = Rml::Get(Parameters, "thickness", 0.f);
+	}
+	else if (Name == "linear-gradient")
 	{
 		// DecoratorGradient.cpp:252-259.
 		Desc.Kind = EVaCuusShaderKind::LinearGradient;
@@ -1297,8 +1306,7 @@ Rml::CompiledShaderHandle FVaCuusRecordingRenderInterface::CompileShader(const R
 	}
 	else
 	{
-		// Unreachable from vendored RmlUi 6 (the four names above are the compile sites'
-		// complete set), so this is a version-bump tripwire, refused like an unknown key.
+		// A new compile site in vendored RmlUi must also define its replay contract.
 		return RefuseKey(TEXT("shader name"), FString(UTF8_TO_TCHAR(Name.c_str())));
 	}
 

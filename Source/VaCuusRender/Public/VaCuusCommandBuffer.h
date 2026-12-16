@@ -302,8 +302,8 @@ struct FVaCuusExternalTextureDesc
 };
 
 /**
- * Which of the four CompileShader names a desc records (M5 spec §2(e)). RmlUi 6 sends
- * exactly four: "linear-gradient" (DecoratorGradient.cpp:252-259), "radial-gradient"
+ * VaCuus adds the rounded-box primitive to the four upstream CompileShader names
+ * in RmlUi 6 (M5 spec §2(e)) — "linear-gradient" (DecoratorGradient.cpp:252-259), "radial-gradient"
  * (:422-428), "conic-gradient" (:619-625) and "shader" (DecoratorShader.cpp:35). The
  * recorder refuses any other name — and any "shader" whose value is neither a builtin
  * nor a registered style-set key — with handle 0, which suppresses exactly ONE
@@ -327,7 +327,10 @@ enum class EVaCuusShaderKind : uint8
 	 * diagnostics. Kind is fixed at compile time: builtins win over style keys, so a
 	 * key can never mean both.
 	 */
-	Material
+	Material,
+
+	/** Single quad shared by a rounded fill and a uniform border. */
+	RoundedBox
 };
 
 /**
@@ -351,7 +354,7 @@ struct FVaCuusColorStop
  * The most stops one compiled gradient carries — the gradient PS's uniform-array size.
  * 16 matches RmlUi's own reference backends (MAX_NUM_STOPS,
  * Backends/RmlUi_Renderer_GL3.cpp:40), whose CompileShader truncates the same way
- * (Math::Min at :1635): RmlUi core does NOT cap the list (ResolveColorStops keeps every
+ * (Math::Min at :1708): RmlUi core does NOT cap the list (ResolveColorStops keeps every
  * stop), so the recorder truncates to the first 16 — the reference behavior — and,
  * unlike the reference, says so once in the log.
  */
@@ -399,7 +402,12 @@ struct FVaCuusShaderDesc
 	/** Builtin + Material: the shader(<key>) registry key ("value"), known-valid — unknown keys never mint a desc. */
 	FString BuiltinKey;
 
-	/** Builtin + Material: paint-box size in px ("dimensions") — the tex_coord normalization factor. */
+	/** RoundedBox: outer radii from top left clockwise, premultiplied border, inset in pixels. */
+	FVector4f BoxRadii = FVector4f(0.f, 0.f, 0.f, 0.f);
+	FVector4f BoxStroke = FVector4f(0.f, 0.f, 0.f, 0.f);
+	float BoxThickness = 0.f;
+
+	/** Paint-box size in px. Builtin + Material use normalized UV, RoundedBox uses local pixels. */
 	FVector2f Dimensions = FVector2f::ZeroVector;
 
 	/** Material: paint-box origin, px ("paint_offset"); own-mesh decorators only. Slot 4 then comes from position. */

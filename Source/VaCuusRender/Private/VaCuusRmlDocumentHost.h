@@ -10,6 +10,7 @@
 
 class FVaCuusRecordingRenderInterface;
 class IVaCuusFrameSink;
+struct FVaCuusPanelBudget;
 
 namespace Rml
 {
@@ -105,7 +106,7 @@ class FVaCuusRmlDocumentHost final : public IVaCuusDocumentHost
 {
 public:
 	/** Built on the owner's thread and handed to UVaCuusSubsystem::CreateView(). */
-	explicit FVaCuusRmlDocumentHost(const TSharedRef<IVaCuusFrameSink>& InSink);
+	explicit FVaCuusRmlDocumentHost(const TSharedRef<IVaCuusFrameSink>& InSink, TSharedPtr<FVaCuusPanelBudget> InBudget = nullptr);
 
 	/** Safety net only; normal teardown runs Shutdown() from the UI thread. */
 	virtual ~FVaCuusRmlDocumentHost() override;
@@ -168,6 +169,8 @@ private:
 
 	/** Frame sink the published buffers are enqueued to (thread-safe SP). Dropped by Shutdown(). */
 	TSharedPtr<IVaCuusFrameSink> Sink;
+	TSharedPtr<FVaCuusPanelBudget> PanelBudget;
+	bool bPanelNeedsFrame = true;
 
 	/**
 	 * This view's Rml::RenderInterface, handed to Rml::CreateContext().

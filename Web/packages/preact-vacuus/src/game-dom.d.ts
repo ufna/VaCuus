@@ -1,0 +1,21 @@
+// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+import 'preact';
+
+// The facade exposes RmlUi events and loads SVG files via src. Lowercase
+// props opt into the host event shape without changing Preact's browser types.
+declare module 'preact' {
+	interface SVGAttributes<Target extends EventTarget = SVGElement> {
+		src?: string;
+	}
+	interface PreactDOMAttributes {
+		onkeydown?: (event: VaCuusEvent) => void;
+		onvacuusback?: (event: VaCuusEvent) => void;
+		onmousemove?: (event: VaCuusEvent) => void;
+		onmousedown?: (event: VaCuusEvent) => void;
+		onmouseup?: (event: VaCuusEvent) => void;
+		onmouseout?: (event: VaCuusEvent) => void;
+		onmousescroll?: (event: VaCuusEvent) => void;
+		ondragout?: (event: VaCuusEvent) => void;
+		ondragdrop?: (event: VaCuusEvent) => void;
+	}
+}

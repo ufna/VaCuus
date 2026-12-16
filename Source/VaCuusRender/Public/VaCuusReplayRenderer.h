@@ -67,7 +67,7 @@ struct FVaCuusClipMaskStep
  * "pop one level" operation.
  *
  * THE REFERENCE BACKEND CLEARS THE WHOLE STENCIL ON EVERY `Set`
- * (RmlUi_Renderer_GL3.cpp:1135-1137, with its own `@performance Increment the reference value
+ * (RmlUi_Renderer_GL3.cpp:1211-1213, with its own `@performance Increment the reference value
  * instead of clearing each time` sitting right above it). We take the note's advice, because a
  * full-target clear is the one cost here that scales with RESOLUTION rather than with content:
  * at 1080x1920x4 samples a stencil clear touches 8.3M samples, and a document with a dozen

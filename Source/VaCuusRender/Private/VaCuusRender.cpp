@@ -64,10 +64,12 @@ void TearDownM5HudQuad();
 
 namespace VaCuusM1HUD
 {
+AActor* SpawnSceneDemo(UWorld* World, UVaCuusView* View);
 /**
  * The demo documents this toggle can bring up. FVaCuusFileInterface resolves relative
  * paths against the ordered DevUI roots (plugin's Content/DevUI first -- D19).
  */
+static constexpr const TCHAR* GFeatureScene = TEXT("Features/scene.rml");
 static constexpr const TCHAR* GFeatureHud = TEXT("Features/hud.rml");
 static constexpr const TCHAR* GFeatureMaterials = TEXT("Features/materials.rml");
 static const TCHAR* GM1HudVfsPath = TEXT("m1_hud.rml");
@@ -1169,6 +1171,17 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 	if (FCString::Strcmp(GDocumentVfsPath, GTexDemoVfsPath) == 0)
 	{
 		StartTexDemo(View, World);
+	}
+	if (FCString::Strcmp(GDocumentVfsPath, GFeatureScene) == 0)
+	{
+		if (AActor* Preview = SpawnSceneDemo(World, View))
+		{
+			GState->FeaturePanels.Add(Preview);
+		}
+		else
+		{
+			UE_LOG(LogVaCuus, Warning, TEXT("vacuus.Feature scene: unable to start the preview"));
+		}
 	}
 
 	// The M5 glass demo pans the camera instead of driving a model: the DOCUMENT stays
@@ -2937,7 +2950,7 @@ static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal
 
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
-	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors, radio, trail."),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors, scene, radio, trail, ops."),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
 		static const TPair<const TCHAR*, const TCHAR*> Scenes[] = {
@@ -2947,8 +2960,10 @@ static FAutoConsoleCommand GFeatureCommand(
 			{TEXT("glass"), TEXT("Features/glass.rml")},
 			{TEXT("materials"), GFeatureMaterials},
 			{TEXT("vectors"), TEXT("Features/vectors.rml")},
+			{TEXT("scene"), GFeatureScene},
 			{TEXT("radio"), TEXT("RadioLog/radio.rml")},
-			{TEXT("trail"), TEXT("TrailConsole/trail.rml")}
+			{TEXT("trail"), TEXT("TrailConsole/trail.rml")},
+			{TEXT("ops"), TEXT("SummitOps/ops.rml")}
 		};
 		for (const auto& Scene : Scenes)
 		{
@@ -2970,7 +2985,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			}
 			return;
 		}
-		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors|radio|trail"));
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors|scene|radio|trail|ops"));
 	}));
 
 static FAutoConsoleCommand GNorthboundCommand(

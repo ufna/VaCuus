@@ -18,6 +18,7 @@
 #include "VaCuusTranslation.h"
 #include "VaCuusTranslationVariable.h"
 #include "VaCuusUIQueues.h"
+#include "VaCuusTestClock.h"
 #include "VaCuusWriteRouter.h"
 
 #include "HAL/IConsoleManager.h"
@@ -313,10 +314,15 @@ void DispatchInputEvent(Rml::Context& Context, const FVaCuusInputEvent& Event)
 
 		case EVaCuusInputEventKind::NavigateBack:
 		{
-			// The pad's Back button (controller decision D13). Not a key: RmlUi has no
-			// identifier and no default action for "cancel", so this is handled here
-			// rather than dispatched.
+			// Custom events bubble and are interruptible (EventSpecification.cpp:125-132).
+			// A router may dismiss a modal, removing the original target during dispatch.
+			Rml::Element* const Target = Context.GetFocusElement();
+			if (Target && Target != Context.GetRootElement() && !Target->DispatchEvent("vacuusback", {}))
+			{
+				break;
+			}
 			Rml::Element* const Focus = Context.GetFocusElement();
+			if (Focus != Target) break;
 
 			// The same "is this a REAL focus" rule the snapshot uses (D9): the context
 			// root and a document element both hold focus routinely -- Show() focuses the
@@ -700,12 +706,13 @@ void FVaCuusUIThread::EnqueueCloseDocument(uint32 ViewId)
 	Enqueue(MoveTemp(Command));
 }
 
-void FVaCuusUIThread::EnqueueResize(uint32 ViewId, FIntPoint ViewSize, float DpRatio)
+void FVaCuusUIThread::EnqueueResize(uint32 ViewId, FIntPoint ViewSize, float DpRatio, FIntVector4 SafeArea)
 {
 	FVaCuusUICommand Command;
 	Command.Kind = EVaCuusCommandKind::Resize;
 	Command.ViewId = ViewId;
 	Command.ViewSize = ViewSize;
+	Command.SafeArea = SafeArea;
 	Command.DpRatio = DpRatio;
 	Enqueue(MoveTemp(Command));
 }
@@ -986,7 +993,15 @@ void FVaCuusUIThread::Enqueue(FVaCuusUICommand&& Command)
 		return;
 	}
 
+#if WITH_DEV_AUTOMATION_TESTS
+	// A fixed tick may contain several input actions. Waking here lets PumpFrame race
+	// the next enqueue and advances animations twice. Shutdown owns its own wake.
+	const bool bBatch = Command.Kind != EVaCuusCommandKind::Shutdown && VaCuusTestClock::IsStepping();
+#endif
 	Queues->Commands.Enqueue(MoveTemp(Command));
+#if WITH_DEV_AUTOMATION_TESTS
+	if (bBatch) return;
+#endif
 	Trigger();
 }
 
@@ -1420,6 +1435,13 @@ void FVaCuusUIThread::RunFrame()
 
 	// AFTER every view recorded, so each answer reads the tree this frame laid out. An empty
 	// array test on every frame nobody asked anything, which is all of them in a game.
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	for (const auto& Entry : AgentRequests)
+	{
+		AnswerAgent(Entry.Key, Entry.Value.Get());
+	}
+	AgentRequests.Reset();
+#endif
 	if (!PendingBoundsQueries.IsEmpty())
 	{
 		AnswerBoundsQueries(/*bShuttingDown=*/false);
@@ -1685,6 +1707,13 @@ bool FVaCuusUIThread::DrainCommands()
 			continue;
 		}
 
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+		if (Command->Kind == EVaCuusCommandKind::Agent)
+		{
+			AgentRequests.Emplace(Command->ViewId, Command->AgentQuery.ToSharedRef());
+			continue;
+		}
+#endif
 		if (Command->Kind == EVaCuusCommandKind::QueryElementBounds)
 		{
 			// Ahead of the host lookup, which drops an unknown view's command at Verbose: a
@@ -1744,6 +1773,30 @@ bool FVaCuusUIThread::DrainCommands()
 		// commands costs exactly one relayout -- that is the coalescing.
 		if (Command->ViewSize.X > 0 && Command->ViewSize.Y > 0)
 		{
+			if (Command->Kind == EVaCuusCommandKind::Resize && Host->GetContext())
+			{
+				Rml::Context& Context = *Host->GetContext();
+				Rml::Element* Root = Context.GetRootElement();
+				bool bChanged = false;
+				int32 Index = 0;
+				for (const char* Side : {"safe-left", "safe-top", "safe-right", "safe-bottom"})
+				{
+					const int32 Margin = Command->SafeArea[Index++];
+					if (Root->GetAttribute<int>(Side, 0) != Margin)
+					{
+						Root->SetAttribute(Side, Margin);
+						bChanged = true;
+					}
+				}
+				const auto Size = Context.GetDimensions();
+				if (bChanged && Size.x == Command->ViewSize.X && Size.y == Command->ViewSize.Y)
+				{
+					for (int32 I = 0; I < Context.GetNumDocuments(); ++I)
+					{
+						Context.GetDocument(I)->DispatchEvent("resize", {});
+					}
+				}
+			}
 			Host->SetViewSize(Command->ViewSize);
 		}
 

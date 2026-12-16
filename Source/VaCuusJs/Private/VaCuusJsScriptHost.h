@@ -175,6 +175,9 @@ public:
 	virtual void OnInputDevice(uint32 ViewId, EVaCuusInputDevice Device) override;
 	virtual void OnModelChanged(uint32 ViewId, FName Model) override;
 	virtual void PumpFrame(double NowSeconds) override;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	virtual void FlushAgentJobs(uint32 ViewId) override;
+#endif
 	// Unscripted documents stay lazy until the first evaluation (VaCuusJsScriptHost.cpp:277-291).
 	virtual bool RequiresDocumentUpdate(uint32 ViewId) const override { return FindViewContext(ViewId) != nullptr; }
 	virtual void CollectGarbage(const TCHAR* Reason) override;

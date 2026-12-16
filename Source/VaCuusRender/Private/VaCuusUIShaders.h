@@ -37,7 +37,7 @@ BEGIN_SHADER_PARAMETER_STRUCT(FVaCuusUIShaderParameters, )
 	 *
 	 * TextureAlphaMode: 0 = Premultiplied (the RmlUi contract), 1 = Opaque (force A to 1 --
 	 * a SceneCapture render target usually carries A = 0, which the premultiplied blend
-	 * would render fully invisible), 2 = Straight (an imported texture asset's alpha).
+	 * would render fully invisible), 2 = Straight, 3 = SceneCapture (inverse opacity).
 	 */
 	SHADER_PARAMETER(uint32, TextureEncoding)
 	SHADER_PARAMETER(uint32, TextureAlphaMode)
@@ -255,6 +255,9 @@ public:
 		SHADER_PARAMETER(FVector2f, GradientP)
 		SHADER_PARAMETER(FVector2f, GradientV)
 		SHADER_PARAMETER(FVector2f, BuiltinDimensions)
+		SHADER_PARAMETER(FVector4f, BoxRadii)
+		SHADER_PARAMETER(FVector4f, BoxStroke)
+		SHADER_PARAMETER(float, BoxThickness)
 		SHADER_PARAMETER(int32, NumStops)
 		SHADER_PARAMETER_ARRAY(FVector4f, StopColors, [16])
 		SHADER_PARAMETER_ARRAY(FVector4f, StopPositions, [4])

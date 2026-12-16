@@ -378,8 +378,16 @@ void SVaCuusWidget::Tick(const FGeometry& AllottedGeometry, const double InCurre
 		// Resize is a command, not a direct call: Context::SetDimensions belongs to the
 		// UI thread. The view itself drops unchanged sizes, so the steady state costs
 		// nothing and a burst of resizes coalesces into one relayout.
-		ViewPtr->Resize(ComputeWindowRect(AllottedGeometry).Size(),
-			CVarVaCuusDpFollowsDpiScale.GetValueOnGameThread() != 0 ? AllottedGeometry.Scale : 1.0f);
+		const FIntPoint Pixels = ComputeWindowRect(AllottedGeometry).Size();
+		FMargin Insets(0.0f);
+		FSlateApplication::Get().GetSafeZoneSize(Insets, FVector2D(Pixels));
+		const auto Inset = [](float Value, int32 Extent)
+		{
+			return FMath::IsFinite(Value) ? FMath::RoundToInt(FMath::Clamp(Value, 0.f, Extent * 0.5f)) : 0;
+		};
+		ViewPtr->Resize(Pixels, CVarVaCuusDpFollowsDpiScale.GetValueOnGameThread() != 0 ? AllottedGeometry.Scale : 1.0f,
+			FIntVector4(Inset(Insets.Left, Pixels.X), Inset(Insets.Top, Pixels.Y),
+				Inset(Insets.Right, Pixels.X), Inset(Insets.Bottom, Pixels.Y)));
 
 		// No trigger here: UVaCuusSubsystem::Tick is the once-per-frame pulse, which is
 		// a better slot than a widget's Tick (and the only one that works for views

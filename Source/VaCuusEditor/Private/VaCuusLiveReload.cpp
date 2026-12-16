@@ -36,6 +36,7 @@ static bool IsWatchedExtension(const FString& Extension)
 	// nothing at all -- the extension whitelist was the only gate.
 	return Extension.Equals(TEXT("rml"), ESearchCase::IgnoreCase) ||
 		   Extension.Equals(TEXT("rcss"), ESearchCase::IgnoreCase) ||
+		   Extension.Equals(TEXT("css"), ESearchCase::IgnoreCase) ||
 		   Extension.Equals(TEXT("js"), ESearchCase::IgnoreCase) ||
 		   Extension.Equals(TEXT("mjs"), ESearchCase::IgnoreCase) ||
 		   Extension.Equals(TEXT("svg"), ESearchCase::IgnoreCase) ||
@@ -350,7 +351,7 @@ bool FVaCuusLiveReload::ShouldTrackChange(FFileChangeData::EFileChangeAction Act
 	// is the LAST dot-suffix: 'm1_hud.rcss~' has extension 'rcss~', '.m1_hud.rcss.swp' has
 	// 'swp', 'm1_hud.rcss.tmp' has 'tmp'. A trailing-tilde test was here too and was
 	// provably dead for the same reason -- a name ending in '~' can never have extension
-	// 'rml' or 'rcss'.
+	// 'rml', 'rcss' or 'css'.
 	if (BaseFilename.StartsWith(TEXT("."), ESearchCase::CaseSensitive))
 	{
 		return false;

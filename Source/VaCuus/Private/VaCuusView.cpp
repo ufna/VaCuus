@@ -329,7 +329,7 @@ bool UVaCuusView::IsViewValid() const
 	return GetUIThread() != nullptr;
 }
 
-void UVaCuusView::Resize(FIntPoint ViewSize, float DpRatio)
+void UVaCuusView::Resize(FIntPoint ViewSize, float DpRatio, FIntVector4 SafeArea)
 {
 	check(IsInGameThread());
 
@@ -337,7 +337,7 @@ void UVaCuusView::Resize(FIntPoint ViewSize, float DpRatio)
 	// keeps its pixel size and changes only this. Compared exactly -- it is Slate's geometry
 	// scale, copied, not computed here -- so a steady state sends nothing.
 	const bool bRatioChanged = DpRatio > 0.0f && DpRatio != LastDpRatio;
-	if ((ViewSize == LastViewSize && !bRatioChanged) || ViewSize.X <= 0 || ViewSize.Y <= 0)
+	if ((ViewSize == LastViewSize && LastSafeArea == SafeArea && !bRatioChanged) || ViewSize.X <= 0 || ViewSize.Y <= 0)
 	{
 		return;
 	}
@@ -351,11 +351,12 @@ void UVaCuusView::Resize(FIntPoint ViewSize, float DpRatio)
 	// Remembered even though the command may be dropped mid-teardown: the next
 	// load carries this size, so a view that comes back up lays out correctly.
 	LastViewSize = ViewSize;
+	LastSafeArea = SafeArea;
 	if (bRatioChanged)
 	{
 		LastDpRatio = DpRatio;
 	}
-	UIThread->EnqueueResize(ViewId, ViewSize, bRatioChanged ? DpRatio : 0.0f);
+	UIThread->EnqueueResize(ViewId, ViewSize, bRatioChanged ? DpRatio : 0.0f, SafeArea);
 
 	UE_LOG(LogVaCuus, Verbose, TEXT("View %u: queued resize to %dx%d, dp ratio %g"), ViewId, ViewSize.X, ViewSize.Y,
 		LastDpRatio > 0.0f ? LastDpRatio : 1.0f);

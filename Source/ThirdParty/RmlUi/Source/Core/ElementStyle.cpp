@@ -1193,16 +1193,16 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 		break;
 
 	case PropertyId::BorderTopLeftRadius:
-		values.border_top_left_radius(Math::Clamp(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions).value, 0.f, 32767.f));
+		values.border_top_left_radius(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 	case PropertyId::BorderTopRightRadius:
-		values.border_top_right_radius(Math::Clamp(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions).value, 0.f, 32767.f));
+		values.border_top_right_radius(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 	case PropertyId::BorderBottomRightRadius:
-		values.border_bottom_right_radius(Math::Clamp(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions).value, 0.f, 32767.f));
+		values.border_bottom_right_radius(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 	case PropertyId::BorderBottomLeftRadius:
-		values.border_bottom_left_radius(Math::Clamp(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions).value, 0.f, 32767.f));
+		values.border_bottom_left_radius(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 
 	case PropertyId::Display:

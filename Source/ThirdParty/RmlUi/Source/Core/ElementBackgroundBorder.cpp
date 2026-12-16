@@ -10,6 +10,7 @@
 #include "../../Include/RmlUi/Core/Texture.h" // VaCuus patch #3: Texture::GetDimensions, the box-shadow capture probe in GenerateGeometry
 #include "BoxShadowCache.h"
 #include "GeometryBoxShadow.h"
+#include "GeometryBackgroundBorder.h"
 
 namespace Rml {
 
@@ -39,7 +40,7 @@ void ElementBackgroundBorder::Render(Element* element)
 	else if (Background* background = GetBackground(BackgroundType::BackgroundBorder))
 	{
 		const Vector2f offset = element->GetAbsoluteOffset(BoxArea::Border);
-		background->geometry.Render(offset);
+		background->geometry.Render(offset, {}, background->shader);
 	}
 }
 
@@ -181,8 +182,16 @@ void ElementBackgroundBorder::GenerateGeometry(Element* element)
 	Geometry& geometry = background.geometry;
 	Mesh mesh = geometry.Release(Geometry::ReleaseMode::ClearMesh);
 
-	for (int i = 0; i < element->GetNumBoxes(); i++)
-		MeshUtilities::GenerateBackgroundBorder(mesh, element->GetRenderBox(BoxArea::Padding, i), background_color, border_colors.data());
+	background.shader.Release();
+	const int num_boxes = element->GetNumBoxes();
+	for (int i = 0; i < num_boxes; i++)
+	{
+		const auto box = element->GetRenderBox(BoxArea::Padding, i);
+		if (num_boxes == 1)
+			background.shader = GeometryBackgroundBorder::TryAnalytic(mesh, *render_manager, box, background_color, border_colors.data());
+		if (!background.shader)
+			MeshUtilities::GenerateBackgroundBorder(mesh, box, background_color, border_colors.data());
+	}
 
 	geometry = render_manager->MakeGeometry(std::move(mesh));
 }

@@ -467,4 +467,56 @@ bool FVaCuusGradientRepeatingWrapTest::RunTest(const FString& Parameters_)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusRoundedBoxPixelsTest, "VaCuus.Render.RoundedBox.CoverageGPU",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusRoundedBoxPixelsTest::RunTest(const FString& Parameters_)
+{
+	using namespace VaCuusGradientAATest;
+	if (SkippedUnderNullRHI(TEXT("VaCuus.Render.RoundedBox.CoverageGPU")))
+	{
+		return true;
+	}
+	constexpr int32 Size = 64;
+	FVaCuusGradientPS::FParameters Parameters = MakeParameters();
+	Parameters.GradientMode = 4;
+	Parameters.BuiltinDimensions = FVector2f(64.f, 64.f);
+	Parameters.BoxRadii = FVector4f(32.f, 32.f, 32.f, 32.f);
+	Parameters.BoxStroke = Red;
+	Parameters.BoxThickness = 3.f;
+	TArray<FColor> Pixels;
+	if (!TestTrue(TEXT("Single-sample readback"), RenderGradient(Size, Parameters, Pixels)))
+	{
+		return false;
+	}
+	// The production quad here has a white fill. Red measures coverage of
+	// the outer disk and green measures the inner disk, including the seam.
+	int32 MaxError = 0;
+	for (int32 Y = 0; Y < Size; ++Y)
+	{
+		for (int32 X = 0; X < Size; ++X)
+		{
+			int32 Outer = 0;
+			int32 Inner = 0;
+			constexpr int32 N = 16;
+			for (int32 V = 0; V < N; ++V)
+			{
+				for (int32 U = 0; U < N; ++U)
+				{
+					const float Dx = X + (U + 0.5f) / N - 32.f;
+					const float Dy = Y + (V + 0.5f) / N - 32.f;
+					const float D2 = Dx * Dx + Dy * Dy;
+					Outer += D2 < 32.f * 32.f;
+					Inner += D2 < 29.f * 29.f;
+				}
+			}
+			const FColor Pixel = Pixels[Y * Size + X];
+			MaxError = FMath::Max(MaxError, FMath::Abs(Pixel.R - (255 * Outer / (N * N))));
+			MaxError = FMath::Max(MaxError, FMath::Abs(Pixel.G - (255 * Inner / (N * N))));
+		}
+	}
+	TestTrue(FString::Printf(TEXT("Worst coverage error %d/255 across both arcs"), MaxError), MaxError <= 6);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

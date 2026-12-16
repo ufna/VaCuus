@@ -33,6 +33,7 @@ inline bool operator!=(const BoxShadowGeometryInfo& a, const BoxShadowGeometryIn
 }
 
 class Geometry;
+class CompiledShader;
 class CallbackTexture;
 class RenderManager;
 
@@ -53,7 +54,8 @@ public:
 	/// @param[in] render_manager The render manager to generate the shadow for.
 	/// @param[in] shadow_geometry_info The resolved box shadow geometry of a given element.
 	///	@see GeometryBoxShadow::Resolve()
-	static void GenerateTexture(CallbackTexture& out_shadow_texture, Geometry& out_background_border_geometry, RenderManager& render_manager,
+	static void GenerateTexture(CallbackTexture& out_shadow_texture, Geometry& out_background_border_geometry,
+		CompiledShader& out_shader, RenderManager& render_manager,
 		const BoxShadowGeometryInfo& shadow_geometry_info);
 };
 

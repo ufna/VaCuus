@@ -364,7 +364,7 @@ private:
 	/**
 	 * Latched once per recorder: a gradient whose stop list exceeded
 	 * VaCuusMaxGradientStops was truncated to the reference-backend cap. The truncation
-	 * itself is RmlUi's own backends' behavior (RmlUi_Renderer_GL3.cpp:1635) — the latch
+	 * itself is RmlUi's own backends' behavior (RmlUi_Renderer_GL3.cpp:1708) — the latch
 	 * exists because they do it silently and we do not.
 	 */
 	bool bLoggedStopOverflow = false;

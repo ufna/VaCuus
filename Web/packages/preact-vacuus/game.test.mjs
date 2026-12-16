@@ -25,11 +25,14 @@ class Node {
 		this.nodeType = tag ? 1 : 3;
 		this.data = text;
 		this.attrs = {};
-		this.style = {};
+		this.style = {setProperty(name, value) {this[name] = value;}};
+		this.scrollTop = 0;
 		this.events = {};
 		this.childNodes = [];
 	}
 	get text() { return this.nodeType === 3 ? this.data : this.childNodes.map(n => n.text).join(''); }
+	get id() { return this.attrs.id ?? ""; }
+	set id(value) { this.attrs.id = value; }
 	get firstChild() { return this.childNodes[0] ?? null; }
 	get nextSibling() {
 		const siblings = this.parentNode?.childNodes ?? [];
@@ -45,6 +48,31 @@ class Node {
 	addEventListener(type, handler) { this.events[type] = handler; }
 	removeEventListener(type) { delete this.events[type]; }
 	click() { this.events.click?.call(this, {type:'click',target:this}); }
+	getAttribute(key) { return this.attrs[key] ?? null; }
+	focus() {
+		if ('disabled' in this.attrs || this.attrs.hidden || !this.parentNode) return false;
+		let root = this;
+		while (root.parentNode) root = root.parentNode;
+		root.focused = this;
+		return true;
+	}
+	querySelectorAll(selector) {
+		let root = this;
+		while (root.parentNode) root = root.parentNode;
+		const found = [];
+		function visit(node) {
+			if (selector === ':focus' ? node === root.focused : node.localName === 'button') found.push(node);
+			node.childNodes.forEach(visit);
+		}
+		this.childNodes.forEach(visit);
+		return found;
+	}
+	event(type, properties = {}) {
+		const event = {type, target:this, currentTarget:this, params:{}, stopped:false,
+			preventDefault(){ this.stopped = true; }, ...properties};
+		this.events[type]?.call(this,event);
+		return event;
+	}
 	setAttribute(key, value) { this.attrs[key] = String(value); }
 	removeAttribute(key) { delete this.attrs[key]; }
 	insertBefore(node, anchor) {
@@ -63,9 +91,13 @@ class Node {
 function fixture(host) {
 	const frames = new Map();
 	const root = new Node('div');
+	const listeners = new Map();
 	let serial = 0;
 	const context = {
 		document: {
+			getElementById: id => root.find(id) ?? null,
+			addEventListener: (name, fn) => listeners.set(name, fn),
+			removeEventListener: name => listeners.delete(name),
 			createElement: tag => new Node(tag),
 			createElementNS: (_, tag) => new Node(tag),
 			createTextNode: text => new Node(null, text),
@@ -78,7 +110,7 @@ function fixture(host) {
 	runInNewContext(code, context);
 	const {h, render, Typewriter, InputPrompt} = context.api;
 	return {
-		root, frames, api: context.api,
+		root, frames, listeners, api: context.api,
 		show(name, props, children, preferences) {
 			const view = h(context.api[name], props, children);
 			render(preferences ? h(context.api.PlayerUI, {id:'player', settings:preferences}, view) : view, root);
@@ -196,9 +228,9 @@ test('an unrelated game component omits both implementations and the Unicode tab
 	assert.match(code, /UNICODE LICENSE/);
 });
 
-test('the public library exports 30 components and tree-shakes text out of a vector-only bundle', () => {
+test('the public library exports 41 components and tree-shakes text out of a vector-only bundle', () => {
 	const components = Object.keys(fixture().api).filter(key => /^[A-Z]/.test(key));
-	assert.equal(components.length, 30, components.join(', '));
+	assert.equal(components.length, 41, components.join(', '));
 	assert.doesNotMatch(bundle('ArcMeter'), /UNICODE LICENSE|Grapheme_Extend|Gamepad_FaceButton|vc-typewriter/);
 });
 
@@ -516,4 +548,317 @@ test('world markers handle hidden targets, invalid frames, view scaling, angles 
 	assert.equal(f.get('overlay'), undefined);
 	f.close();
 	assert.equal(source.listeners.size,0);
+});
+
+test('10,000 rows mount only the visible subset and keep a valid range on shrink', async () => {
+	const f = fixture();
+	const rendered = [];
+	const intervals = [];
+	const list = (overrides = {}) => f.show('VirtualList', {
+		id:'rows',label:'Log',count:10000,height:400,rowHeight:40,overscan:2,
+		onRange:r=>intervals.push(r), ...overrides,
+	}, i => { rendered.push(i); return 'Site ' + i; });
+	list();
+	assert.equal(rendered.length,12);
+	assert.equal(f.get('rows').firstChild.style.height,'400000px');
+	assert.equal(f.get('rows-12'),undefined);
+	await f.frame(0);
+	await f.frame(16);
+	const viewport = f.get('rows');
+	viewport.scrollTop=12015;
+	viewport.event('scroll');
+	await Promise.resolve();
+	assert.equal(viewport.firstChild.childNodes.length,15);
+	assert.equal(f.get('rows-298').text,'Site 298');
+	assert.equal(f.get('rows-297'),undefined);
+	assert.equal(intervals.at(-1).firstVisible,300);
+	list({scrollToIndex:9999});
+	await Promise.resolve();
+	assert.equal(viewport.scrollTop,399600);
+	assert.equal(viewport.firstChild.childNodes.length,12);
+	assert.equal(f.get('rows-9999').attrs['aria-posinset'],'10000');
+	assert.equal(f.get('rows-0'),undefined);
+	list({count:3,scrollToIndex:9999});
+	assert.equal(f.get('rows-2').text,'Site 2');
+	assert.equal(viewport.scrollTop,0);
+	list({count:0});
+	assert.equal(viewport.firstChild.childNodes.length,0);
+	assert.equal(intervals.at(-1).lastVisible,-1);
+	f.close();
+	assert.equal(f.frames.size,0);
+});
+
+test('virtual grid keeps partial final row, accepts End and cancels pending focus on unmount', async () => {
+	const f=fixture(), picked=[];
+	f.show('VirtualGrid',{id:'grid',label:'Pack',count:10000,height:480,rowHeight:120,columns:6,
+		onSelect:i=>picked.push(i)}, String);
+	const grid=f.get('grid');
+	assert.equal(grid.firstChild.childNodes.length,36);
+	const key=(i,keyIdentifier)=>grid.event('keydown',{target:f.get('grid-'+i),keyIdentifier});
+	assert.equal(key(0,88).stopped,true);
+	await Promise.resolve();
+	await f.frame(10);
+	await f.frame(30);
+	assert.equal(f.root.focused?.attrs.id,'grid-9999');
+	assert.equal(grid.firstChild.childNodes.length,34);
+	assert.equal(f.get('grid-10000'),undefined);
+	assert.equal(key(9999,92).stopped,false);
+	assert.equal(key(9999,91).stopped,true);
+	assert.equal(f.root.focused?.attrs.id,'grid-9993');
+	await f.click('grid-9993');
+	assert.deepEqual(picked,[9993]);
+	key(9993,89);
+	f.close();
+	assert.equal(f.frames.size,0);
+});
+
+test('directional focus skips disabled targets, follows explicit links and terminates cycles', async () => {
+	const f=fixture(), {h}=f.api;
+	const ids=['a','b','blocked','c'];
+	f.show('FocusGroup',{id:'nav',ids,columns:4,initial:'a',wrap:true,
+		links:{a:{down:'c',up:'b'},b:{up:'a'}}}, ids.map(id=>h('button',{id,disabled:id==='b','aria-disabled':id==='blocked'},id)));
+	await f.frame(0);
+	await f.frame(16);
+	const move=keyIdentifier=>f.get('nav').event('keydown',{target:f.root.focused,keyIdentifier});
+	assert.equal(f.root.focused.attrs.id,'a');
+	assert.equal(move(92).stopped,true);
+	assert.equal(f.root.focused.attrs.id,'c');
+	move(92);
+	assert.equal(f.root.focused.attrs.id,'a');
+	assert.equal(move(91).stopped,false);
+	move(93);
+	assert.equal(f.root.focused.attrs.id,'c');
+});
+
+test('router keeps the screen mounted, traps modal Tab and restores the actual invoking control', async () => {
+	const f=fixture(), {h}=f.api;
+	let router;
+	const screens={
+		map:{focus:'first',render:r=>{router=r; return h('div',null,h('button',{id:'first'}),h('button',{id:'second'}));}},
+		confirm:{focus:'accept',modal:true,render:()=>h('div',null,h('button',{id:'accept'}),h('button',{id:'cancel'}))},
+	};
+	f.show('ScreenRouter',{id:'router',initial:'map',screens});
+	await f.frame(0); await f.frame(16);
+	assert.equal(f.root.focused.attrs.id,'first');
+	const second=f.get('second');
+	second.focus();
+	assert.equal(router.push('__proto__'),false);
+	assert.equal(router.push('confirm'),true);
+	assert.equal(router.push('confirm'),false);
+	await Promise.resolve();
+	await f.frame(32); await f.frame(48);
+	assert.equal(f.root.focused.attrs.id,'accept');
+	assert.equal(f.get('router-map').attrs['aria-hidden'],'true');
+	assert.equal(f.get('router-confirm').attrs['aria-modal'],'true');
+	let key=f.get('router').event('keydown',{target:f.root.focused,keyIdentifier:70,shiftKey:true});
+	assert.equal(key.stopped,true);
+	assert.equal(f.root.focused.attrs.id,'cancel');
+	assert.equal(f.get('router').event('vacuusback').stopped,true);
+	await Promise.resolve();
+	await f.frame(64); await f.frame(80);
+	assert.equal(f.root.focused,second);
+	assert.equal(f.get('router-confirm'),undefined);
+	assert.equal(f.get('router').event('vacuusback').stopped,false);
+	router.push('confirm');
+	await Promise.resolve();
+	f.close();
+	assert.equal(f.frames.size,0);
+});
+
+test('moveStack splits, merges and swaps atomically with capacity and slot type checks', () => {
+	const {moveStack}=fixture().api;
+	const stone={item:'stone',label:'Stone',count:6,max:8};
+	const oil={item:'oil',label:'Oil',count:2,max:8};
+	const slots=[{id:'a',label:'A',stack:stone},{id:'b',label:'B'}];
+	const move=(list,amount)=>moveStack(list,{from:'a',to:'b',amount});
+	const split=move(slots,3);
+	assert.equal(split.kind,'split');
+	assert.deepEqual(split.slots.map(s=>s.stack.count),[3,3]);
+	const merge=move(split.slots);
+	assert.equal(merge.kind,'merge');
+	assert.equal(merge.slots[0].stack,undefined);
+	assert.equal(merge.slots[1].stack.count,6);
+	const pair=[slots[0],{...slots[1],stack:oil}];
+	const swap=move(pair);
+	assert.equal(swap.kind,'swap');
+	assert.equal(swap.slots[0].stack.item,'oil');
+	assert.equal(move(pair,2).reason,'type');
+	assert.equal(move([{...slots[0],accepts:['stone']},pair[1]]).reason,'type');
+	assert.equal(move([slots[0],{...slots[1],stack:stone}]).reason,'full');
+	assert.equal(move([slots[0],{...slots[1],locked:true}]).reason,'locked');
+	assert.equal(move([slots[0],{...slots[1],accepts:['oil']}]).reason,'type');
+	for (const amount of [0,-1,.1,7,NaN]) assert.equal(move(slots,amount).reason,'quantity');
+	assert.equal(slots[0].stack.count,6);
+	assert.equal(slots[1].stack,undefined);
+});
+
+test('drag never commits before dragend, aborts on a miss and refuses stale source counts', async () => {
+	const f=fixture(), moves=[], rejects=[];
+	const draw=count=>f.show('InventorySlots',{id:'bag',quantity:'half',
+		slots:[{id:'a',label:'A',stack:{item:'stone',label:'Stone',count,max:12}},{id:'b',label:'B'}],
+		onChange:(next,move)=>moves.push(move),onReject:reason=>rejects.push(reason)});
+	draw(7);
+	const source=f.get('bag-a').childNodes[1], destination=f.get('bag-b');
+	source.event('dragstart');
+	source.event('dragend');
+	assert.equal(moves.length,0);
+	source.event('dragstart');
+	destination.event('dragover');
+	await Promise.resolve();
+	assert.match(destination.attrs.class,/vc-drop/);
+	destination.event('dragdrop');
+	assert.equal(moves.length,0);
+	source.event('dragend');
+	assert.equal(moves[0].amount,4);
+	source.event('dragstart');
+	draw(6);
+	destination.event('dragdrop');
+	source.event('dragend');
+	assert.deepEqual(rejects,['stale']);
+	await Promise.resolve();
+	assert.equal(moves.length,1);
+	await f.click('bag-a'); await f.click('bag-b');
+	assert.equal(moves[1].amount,3);
+});
+
+test('safe areas combine host insets, dynamic resize, breakpoints, aspect cap and tokens', async () => {
+	const host={view:{width:2560,height:1080,safeArea:{left:60,right:20,top:40,bottom:40}}};
+	const f=fixture(host);
+	const settings={id:'canvas',maxAspect:2,tokens:{accent:'#22f'}};
+	f.show('SafeArea',settings,layout=>String(layout.width));
+	const node=f.get('canvas');
+	assert.equal(node.style.left,'300px');
+	assert.equal(node.style.top,'40px');
+	assert.equal(node.style.width,'2000px');
+	assert.equal(node.style.height,'1000px');
+	assert.equal(node.style['--vc-accent'],'#22f');
+	assert.match(node.attrs.class,/vc-ultrawide/);
+	host.view={width:800,height:640,safeArea:{top:80}};
+	f.listeners.get('resize')();
+	await Promise.resolve();
+	assert.match(node.attrs.class,/vc-compact/);
+	assert.equal(node.style.height,'560px');
+	assert.equal(node.text,'800');
+	f.show('SafeArea',{...settings,view:{width:800,height:440},insets:{left:-20,right:950}},'X');
+	assert.equal(node.style.width,'0px');
+	assert.equal(f.listeners.size,0);
+	f.show('SafeArea',settings,'Y',{highContrast:true});
+	assert.equal(f.get('canvas').style['--vc-accent'],'#ff0');
+	f.close();
+	assert.equal(f.listeners.size,0);
+});
+
+test('shared transitions preserve their subtree, reverse from the current frame and bypass reduced motion', async () => {
+	const f=fixture();
+	const draw=(x,reduce=false)=>f.show('SharedElement',{id:'hero',bounds:{left:x,top:10,width:50+x,height:80},duration:100},
+		f.api.h('div',{id:'art'}),{reducedMotion:reduce});
+	draw(0);
+	const art=f.get('art');
+	draw(200);
+	await f.frame(0); await f.frame(50);
+	assert.equal(f.get('hero').style.left,'100px');
+	assert.equal(f.get('hero').style.width,'150px');
+	draw(0);
+	await f.frame(60); await f.frame(110);
+	assert.equal(f.get('hero').style.left,'50px');
+	assert.equal(f.get('art'),art);
+	draw(200,true);
+	assert.equal(f.get('hero').style.left,'200px');
+	assert.equal(f.frames.size,0);
+	draw(0);
+	f.close();
+	assert.equal(f.frames.size,0);
+});
+
+test('particle bursts are seeded, bounded, short-lived and honour player preferences', async () => {
+	const f=fixture();
+	let ended=0;
+	const draw=(seed,reduce=false)=>f.show('ParticleBurst',{id:'burst',count:9999,duration:500,seed,onComplete:()=>ended++},
+		undefined,{reducedMotion:reduce});
+	draw(9);
+	assert.equal(f.get('burst').childNodes.length,96);
+	const a=f.get('burst').firstChild.style.transform;
+	await f.frame(0); await f.frame(200);
+	assert.notEqual(f.get('burst').firstChild.style.left,'0px');
+	await f.frame(800);
+	assert.equal(f.get('burst'),undefined);
+	assert.equal(ended,1);
+	assert.equal(f.frames.size,0);
+	draw(8);
+	assert.notEqual(f.get('burst').firstChild.style.transform,a);
+	draw(9);
+	assert.equal(f.get('burst').firstChild.style.transform,a);
+	draw(10,true);
+	assert.equal(f.get('burst'),undefined);
+	assert.equal(f.frames.size,0);
+});
+
+test('minimap and tactical map share projection, clamp zoom and pan in local coordinates', async () => {
+	const f=fixture(), changes=[], picks=[];
+	const props={id:'map',label:'Map',image:'tiles.svg',width:400,height:200,worldWidth:800,worldHeight:400,
+		camera:{x:400,y:200,zoom:2}, pins:[{id:'p',label:'Peak',x:420,y:205},{id:'off',label:'Cliff',x:32,y:0},
+			{id:'x',label:'Hidden',x:400,y:200,hidden:true}]};
+	f.show('MiniMap',props);
+	assert.equal(f.get('map-p').style.left,'220px');
+	assert.equal(f.get('map-p').style.top,'105px');
+	assert.equal(f.get('map-off'),undefined);
+	assert.equal(f.get('map-x'),undefined);
+	assert.equal(f.get('map-in'),undefined);
+	f.show('TacticalMap',{...props,onChange:cam=>changes.push({...cam}),onSelect:id=>picks.push(id),pointerScale:2});
+	await f.click('map-p');
+	assert.deepEqual(picks,['p']);
+	const node=f.get('map');
+	node.event('mousedown',{button:0,mouseX:150,mouseY:50});
+	node.event('mousemove',{mouseX:190,mouseY:40});
+	node.event('mouseup');
+	node.event('mousemove',{mouseX:300,mouseY:40});
+	assert.deepEqual(changes,[{x:380,y:205,zoom:2}]);
+	node.event('mousescroll',{params:{wheel_delta_y:-1}});
+	assert.equal(changes.at(-1).zoom,2.5);
+	node.event('keydown',{keyIdentifier:92});
+	assert.equal(changes.at(-1).x,480);
+	await f.click('map-in');
+	assert.equal(changes.at(-1).zoom,4);
+	const projection=f.api.mapProjection(props,{x:-100,y:10000,zoom:90});
+	assert.equal(projection.camera.zoom,8);
+	assert.equal(projection.camera.x,50);
+	assert.equal(projection.camera.y,375);
+});
+
+test('skill unlocks require every parent and an affordable cost, with no silent point spend', async () => {
+	const f=fixture(), earned=[], inspected=[];
+	const skills=[{id:'a',label:'A',x:30,y:20,cost:1},{id:'b',label:'B',x:80,y:60,cost:1},
+		{id:'c',label:'C',x:150,y:80,cost:2,requires:['a','b']}];
+	const draw=(owned,points)=>f.show('SkillTree',{id:'tree',width:200,height:200,skills,owned,points,
+		onUnlock:(id,cost)=>earned.push([id,cost]),onInspect:(id,state)=>inspected.push(state)});
+	draw(['a'],3);
+	await f.click('tree-c');
+	assert.match(f.get('tree-links').innerRML,/M80 60L150 80/);
+	draw(['a','b'],1);
+	await f.click('tree-c');
+	draw(['a','b'],2);
+	await f.click('tree-c');
+	draw(['a','b','c'],2);
+	await f.click('tree-c');
+	assert.deepEqual(earned,[['c',2]]);
+	assert.deepEqual(inspected,['locked','unaffordable','owned']);
+});
+
+test('removing a drag source without dragend releases the next keyboard selection', async () => {
+	const f=fixture(), failures=[], transfers=[];
+	const stack={item:'coin',label:'Coin',count:3,max:9};
+	const draw=active=>f.show('InventorySlots',{id:'belt',
+		slots:[{id:'a',label:'A',stack:active ? stack : undefined},{id:'b',label:'B',stack}],
+		onChange:(_,move)=>transfers.push(move.from),onReject:r=>failures.push(r)});
+	draw(true);
+	f.get('belt-a').childNodes[1].event('dragstart');
+	await Promise.resolve();
+	draw(false);
+	await Promise.resolve();
+	assert.deepEqual(failures,['stale']);
+	await f.click('belt-b');
+	assert.equal(f.get('belt').firstChild.event('vacuusback').stopped,true);
+	await Promise.resolve();
+	await f.click('belt-b'); await f.click('belt-a');
+	assert.deepEqual(transfers,['b']);
 });

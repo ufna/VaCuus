@@ -123,12 +123,15 @@ bool FVaCuusBundlePluginDemosTest::RunTest(const FString& Parameters)
 	FFixtureTree Project(TEXT("project_root"));
 	if (!TestTrue(TEXT("Fixtures written"),
 			Plugin.Write(TEXT("Base/vacuus-base.rcss"), TEXT("body { display: block; }")) &&
+			Plugin.Write(TEXT("Base/palette.css"), TEXT("body { opacity: 1; }")) &&
 			Plugin.Write(TEXT("fonts/Face.ttf"), TEXT("not really a font")) &&
 			Plugin.Write(TEXT("demo.rml"), TEXT("<rml>demo</rml>")) &&
 			Plugin.Write(TEXT("demo.js"), TEXT("let demo = 1;")) &&
 			Plugin.Write(TEXT("img/demo.png"), TEXT("not really a png")) &&
 			Plugin.Write(TEXT("shared.rml"), TEXT("PLUGIN DEMO")) &&
 			Project.Write(TEXT("shared.rml"), TEXT("PROJECT DOCUMENT")) &&
+			Project.Write(TEXT("theme.css"), TEXT("body { color: red; }")) &&
+			Project.Write(TEXT("theme.css.tmp"), TEXT("backup")) &&
 			Project.Write(TEXT("mine.rml"), TEXT("<rml>mine</rml>"))))
 	{
 		return false;
@@ -147,7 +150,7 @@ bool FVaCuusBundlePluginDemosTest::RunTest(const FString& Parameters)
 
 	// Control: no restriction, the historical walk.
 	const TArray<VaCuusBundlePack::FSourceFile> Everything = VaCuusBundlePack::EnumerateTree({Plugin.Root, Project.Root});
-	TestEqual(TEXT("unrestricted, both roots contribute everything (shared.rml once)"), Everything.Num(), 7);
+	TestEqual(TEXT("unrestricted, both roots contribute everything (shared.rml once)"), Everything.Num(), 9);
 
 	int32 NumShadowed = 0;
 	int32 NumTestsExcluded = 0;
@@ -155,8 +158,9 @@ bool FVaCuusBundlePluginDemosTest::RunTest(const FString& Parameters)
 	const TArray<VaCuusBundlePack::FSourceFile> Shipped = VaCuusBundlePack::EnumerateTree(
 		{Plugin.Root, Project.Root}, &NumShadowed, &NumTestsExcluded, Plugin.Root, &NumDemosExcluded);
 
-	const TArray<FString> Expected = {TEXT("base/vacuus-base.rcss"), TEXT("fonts/face.ttf"), TEXT("mine.rml"), TEXT("shared.rml")};
-	TestTrue(FString::Printf(TEXT("the plugin root gives only its stylesheet and font; got [%s]"),
+	const TArray<FString> Expected = {TEXT("base/palette.css"), TEXT("base/vacuus-base.rcss"), TEXT("fonts/face.ttf"),
+		TEXT("mine.rml"), TEXT("shared.rml"), TEXT("theme.css")};
+	TestTrue(FString::Printf(TEXT("the plugin root gives only its stylesheets and font, got [%s]"),
 				 *FString::Join(Paths(Shipped), TEXT(", "))),
 		Paths(Shipped) == Expected);
 	TestEqual(TEXT("four plugin files were left out as demos (rml, js, png, and the shared rml)"), NumDemosExcluded, 4);

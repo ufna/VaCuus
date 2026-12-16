@@ -1,12 +1,54 @@
 #include "GeometryBackgroundBorder.h"
 #include "../../Include/RmlUi/Core/Box.h"
 #include "../../Include/RmlUi/Core/Math.h"
+#include "../../Include/RmlUi/Core/Variant.h"
+#include "../../Include/RmlUi/Core/Geometry.h"
+#include "../../Include/RmlUi/Core/MeshUtilities.h"
+#include "../../Include/RmlUi/Core/RenderManager.h"
 #include <algorithm>
 #include <float.h>
 
 namespace Rml {
 
 GeometryBackgroundBorder::GeometryBackgroundBorder(Vector<Vertex>& vertices, Vector<int>& indices) : vertices(vertices), indices(indices) {}
+
+CompiledShader GeometryBackgroundBorder::TryAnalytic(Mesh& mesh, RenderManager& manager, const RenderBox& box,
+	ColourbPremultiplied fill, const ColourbPremultiplied colors[4])
+{
+	const auto r = box.GetBorderRadius();
+	if (r == CornerSizes{})
+		return {};
+
+	const auto widths = box.GetBorderWidths();
+	const float width = widths[0];
+	// A uniform inset shares the outer signed distance field. Unequal widths need
+	// elliptical inner arcs, and mixed edge colors use the original corner interpolation.
+	for (int i = 1; i < 4; ++i)
+		if (width != widths[i] || (width > 0.f && colors[i] != colors[0]))
+			return {};
+	const auto stroke = colors[0];
+	const Vector2f size = box.GetFillSize() + Vector2f(2.f * width);
+	if (size.x <= 0.f || size.y <= 0.f || (!fill.alpha && (!stroke.alpha || width == 0.f)))
+		return {};
+
+	// The outer contour defines the radius. A circular frame stays circular even
+	// when its padding box is substantially smaller than its border box.
+	const float horizontal = Math::Max(r[0] + r[1], r[2] + r[3]);
+	const float vertical = Math::Max(r[0] + r[3], r[1] + r[2]);
+	const float scale = Math::Min(1.f, Math::Min(size.x / horizontal, size.y / vertical));
+	const Vector4f radii(r[0] * scale, r[1] * scale, r[2] * scale, r[3] * scale);
+	const Vector4f border(float(stroke.red) / 255.f, float(stroke.green) / 255.f, float(stroke.blue) / 255.f, float(stroke.alpha) / 255.f);
+	CompiledShader shader = manager.CompileShader("rounded-box",
+		{{"dimensions", Variant(size)}, {"radii", Variant(radii)}, {"thickness", Variant(width)}, {"stroke", Variant(border)}});
+	if (shader)
+	{
+		// Rasterize beyond the contour for partially covered pixels after a
+		// transform. UV stays in local pixels, independent of the screen transform.
+		const Vector2f fringe(1.f);
+		MeshUtilities::GenerateQuad(mesh, box.GetBorderOffset() - fringe, size + 2.f * fringe, fill, -fringe, size + fringe);
+	}
+	return shader;
+}
 
 BorderMetrics GeometryBackgroundBorder::ComputeBorderMetrics(Vector2f outer_position, EdgeSizes edge_sizes, Vector2f inner_size,
 	CornerSizes outer_radii_def)

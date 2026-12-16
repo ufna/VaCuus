@@ -951,7 +951,10 @@ bool FVaCuusJsDomTwoViewIsolationTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("vacuus.view reports the initial bounds"), Rig.Eval(ViewAlpha, ReadView),
 		FString::Printf(TEXT("%u|400|300"), ViewAlpha));
 
-	Rig.Thread->EnqueueResize(ViewAlpha, FIntPoint(640, 360));
+	Rig.Thread->EnqueueResize(ViewAlpha, FIntPoint(640, 360), 1.f, FIntVector4(4, 12, 8, 24));
+	const char* ReadArea = "(({left,top,right,bottom}) => [left,top,right,bottom].join('|'))(vacuus.view.safeArea)";
+	TestEqual(TEXT("Physical safe insets travel with this resize"), Rig.Eval(ViewAlpha, ReadArea), FString(TEXT("4|12|8|24")));
+	TestEqual(TEXT("Insets stay local to their view"), Rig.Eval(ViewBeta, ReadArea), FString(TEXT("0|0|0|0")));
 	TestEqual(TEXT("vacuus.view reports the resized bounds on the next read"), Rig.Eval(ViewAlpha, ReadView),
 		FString::Printf(TEXT("%u|640|360"), ViewAlpha));
 	TestEqual(TEXT("the other view keeps its own id and bounds"), Rig.Eval(ViewBeta, ReadView),

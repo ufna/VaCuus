@@ -54,6 +54,8 @@ Element* XMLNodeHandlerHead::ElementStart(XMLParser* parser, const String& name,
 		// Lookup the type and href
 		String type = StringUtilities::ToLower(Get<String>(attributes, "type", ""));
 		String href = Get<String>(attributes, "href", "");
+		if (type.empty() && StringUtilities::ToLower(Get<String>(attributes, "rel", "")) == "stylesheet")
+			type = "text/css";
 
 		if (!type.empty() && !href.empty())
 		{
@@ -76,7 +78,7 @@ Element* XMLNodeHandlerHead::ElementStart(XMLParser* parser, const String& name,
 		}
 		else
 		{
-			Log::ParseError(parser->GetSourceURL().GetURL(), parser->GetLineNumber(), "Link tag requires type and href attributes");
+			Log::ParseError(parser->GetSourceURL().GetURL(), parser->GetLineNumber(), "Link tag requires href and either type or rel=stylesheet");
 		}
 	}
 

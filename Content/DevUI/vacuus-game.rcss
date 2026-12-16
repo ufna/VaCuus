@@ -119,3 +119,66 @@
 .vc-contrast button:disabled, .vc-contrast button[disabled] { background-color:#222; color:#bbb; border-color:#999; }
 .vc-contrast button:focus, .vc-contrast button:hover { border:3dp #00ffff; }
 .vc-player button[disabled] { tab-index:none; cursor:default; }
+
+/* Advanced game UI. All public controls also work outside SafeArea. */
+.vc-safe { display:block; position:absolute; box-sizing:border-box; color:var(--vc-text, #fff); overflow:hidden; }
+.vc-focus-group, .vc-router, .vc-screen { display:block; }
+.vc-router { position:relative; width:100%; height:100%; }
+.vc-screen { position:absolute; left:0; top:0; width:100%; height:100%; }
+.vc-suspended { display:none; }
+.vc-underlay { pointer-events:none; focus:none; }
+.vc-modal { background-color:#020619c4; }
+.vc-shared { display:block; position:absolute; pointer-events:none; }
+.vc-burst { display:block; position:absolute; left:50%; top:50%; width:1px; height:1px; pointer-events:none; }
+.vc-particle { display:block; position:absolute; border-radius:1dp; pointer-events:none; }
+.vc-virtual { position:relative; display:block; overflow-x:hidden; overflow-y:auto; }
+.vc-virtual scrollbarvertical, .vc-virtual slidertrack, .vc-virtual sliderbar { display:block; width:11dp; background-color:var(--vc-panel, #10243e); }
+.vc-virtual sliderbar { min-height:24dp; background-color:var(--vc-accent, #72e5e9); border-radius:5dp; }
+.vc-virtual-space { display:block; position:relative; width:100%; }
+.vc-virtual-cell {
+    display:block; position:absolute; box-sizing:border-box; overflow:hidden;
+    padding:0; background-color:var(--vc-panel, #10243e); color:var(--vc-text, #fff);
+    border:2dp var(--vc-border, #345674); text-align:left;
+}
+button.vc-virtual-cell { tab-index:auto; cursor:pointer; }
+.vc-slots { display:grid; gap:var(--vc-gap, 8dp); grid-auto-rows:8em; }
+.vc-slot, .vc-skill, .vc-pin, .vc-zoom button {
+    display:block; box-sizing:border-box; padding:.35em; tab-index:auto; cursor:pointer;
+    color:var(--vc-text,#fff); background-color:var(--vc-panel,#10243e); border:2dp var(--vc-border,#345674);
+    border-radius:var(--vc-radius,6dp); text-align:center;
+}
+.vc-slot:disabled, .vc-slot[disabled], .vc-zoom button[disabled] { opacity:.5; cursor:default; tab-index:none; }
+.vc-slot-label { display:block; font-size:.8em; color:var(--vc-accent,#72e5e9); }
+.vc-stack { display:block; width:100%; margin-top:.4em; height:5em; }
+.vc-stack-icon { display:block; width:3em; height:3em; margin:0 auto .25em; pointer-events:none; }
+.vc-stack-count { display:block; pointer-events:none; }
+.vc-draggable { drag:clone; cursor:move; }
+.vc-slot.vc-selected, .vc-virtual-cell.vc-selected, .vc-skill.vc-owned, .vc-pin.vc-selected {
+    background-color:var(--vc-accent,#72e5e9); color:#031834;
+}
+.vc-slot.vc-selected .vc-slot-label { color:#031834; }
+.vc-slot.vc-drop { background-color:#11635b; }
+.vc-slot.vc-invalid { background-color:#8e3048; }
+.vc-tree, .vc-map { display:block; position:relative; box-sizing:border-box; }
+.vc-skill, .vc-tree-links, .vc-tree-links .vc-graphic, .vc-pin, .vc-heading, .vc-map-image { display:block; position:absolute; }
+.vc-tree-links, .vc-tree-links .vc-graphic { left:0; top:0; pointer-events:none; }
+.vc-skill, .vc-pin { transform:translate(-50%, -50%); }
+.vc-skill { width:7.5em; }
+.vc-skill-icon { display:block; pointer-events:none; margin:0 auto; width:2.4em; height:2.4em; }
+.vc-skill .vc-cost { display:block; font-size:.9em; }
+.vc-skill.vc-available { border-color:var(--vc-accent,#72e5e9); }
+.vc-skill.vc-locked { color:#adbccd; }
+.vc-skill.vc-unaffordable { color:#ffb48c; }
+.vc-map { background-color:var(--vc-panel,#10243e); overflow:hidden; border-radius:var(--vc-radius,6dp); }
+.vc-tactical { tab-index:auto; cursor:move; }
+.vc-map-image, .vc-heading, .vc-pin-icon { pointer-events:none; }
+.vc-pin { white-space:nowrap; padding:.35em .65em; }
+span.vc-pin { tab-index:none; pointer-events:none; }
+.vc-pin-icon { display:block; width:2em; height:2em; }
+.vc-heading { color:var(--vc-focus,#ffdc36); font-size:1.75em; font-effect:shadow(1dp 2dp #061327); }
+.vc-zoom { display:flex; position:absolute; bottom:.75em; right:.75em; gap:.3em; }
+.vc-zoom button { width:2.25em; height:2.25em; }
+.vc-slot:hover, .vc-virtual-cell:hover, .vc-skill:hover, .vc-pin:hover, .vc-zoom button:hover { border-color:var(--vc-accent,#72e5e9); }
+.vc-slot:focus, .vc-virtual-cell:focus, .vc-skill:focus, .vc-pin:focus, .vc-zoom button:focus {
+    border:3dp var(--vc-focus,#ffdc36);
+}

@@ -1,0 +1,57 @@
+<rml>
+<head>
+    <title>Northbound / The Blue Hour</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+#sky { decorator:radial-gradient(circle at 69% 46%,#116092 0%,#0a2652 27%,#060d23 58%,#070917 92%); }
+#lattice {
+    decorator:repeating-linear-gradient(90deg,#9af9ff0e 0px,#9af9ff0e 1px,#14225100 1px,#14225100 56px),
+        repeating-linear-gradient(0deg,#9af9ff0e 0px,#9af9ff0e 1px,#14225100 1px,#14225100 56px);
+}
+#mark { left:90px; top:77px; width:72px; height:72px; }
+#brand { left:186px; top:95px; color:#baddff; }
+#number { right:96px; top:95px; color:#ffd77c; }
+#rank { left:101px; top:248px; color:#ffd77c; }
+#title { left:86px; top:254px; font-size:136px; line-height:128px; }
+#story { left:103px; top:559px; font-family:LatoLatin; font-weight:400; font-size:29px; line-height:42px; color:#b5cfe3; }
+#divider { left:102px; top:687px; width:450px; height:2px; background-color:#82bada55; }
+#origin { left:102px; top:717px; color:#70f5fb; }
+#place { left:100px; top:755px; font-size:40px; }
+#light { left:756px; top:42px; width:704px; height:704px; decorator:radial-gradient(circle,#3bffff8c 0%,#39eaff00 64%); }
+#orbit { left:809px; top:95px; width:598px; height:598px; opacity:0.65; }
+#crystal, #drag { left:788px; top:74px; width:640px; height:640px; }
+#drag { background-color:#ffffff00; tab-index:none; }
+#help { left:766px; top:687px; width:684px; text-align:center; font-size:18px; color:#c8efff; }
+.control { top:742px; height:74px; padding-top:16px; width:122px; background-color:#142f52; border:2px #4cccf0; border-radius:12px; color:#77edff; font-size:30px; text-align:center; }
+#left { left:813px; }
+#right { left:1281px; }
+#spin { left:955px; width:306px; color:#081331; background-color:#64efff; }
+.control:hover, .control:focus, #spin:hover, #spin:focus { background-color:#ffcd6c; border-color:#ffcd6c; color:#081331; }
+    </style>
+    <script src="stage.js"></script>
+    <script src="scene.js"></script>
+</head>
+<body>
+<div id="stage">
+    <div id="sky" class="fill"/>
+    <div id="lattice" class="fill"/>
+    <svg id="mark" src="crest.svg"/>
+    <div id="brand" class="label">NORTHBOUND    /    RELIC ARCHIVE</div>
+    <div id="number" class="label">FIELD SAMPLE   07</div>
+    <div id="rank" class="label">LEGENDARY    +    CRYSTAL</div>
+    <div id="title">THE BLUE<br/>HOUR</div>
+    <div id="story">A minute of twilight, frozen solid.<br/>Hold it to the sky at the summit.</div>
+    <div id="divider"/>
+    <div id="origin" class="label">RECOVERED AT</div>
+    <div id="place">GLACIER PASS    /    4,672 M</div>
+    <div id="light"/>
+    <svg id="orbit" src="orbit.svg"/>
+    <img id="crystal" vacuus-measure="42" src="unreal://vacuus-crystal" alt="Rotating blue crystal"/>
+    <button id="drag" aria-label="Drag to rotate"/>
+    <div id="help" class="label">DRAG TO ROTATE</div>
+    <button id="left" class="control">LEFT</button>
+    <button id="spin" class="control">PAUSE ROTATION</button>
+    <button id="right" class="control">RIGHT</button>
+</div>
+</body>
+</rml>

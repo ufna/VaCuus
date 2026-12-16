@@ -9,6 +9,7 @@
 #include "../../Include/RmlUi/Core/Profiling.h"
 #include "../../Include/RmlUi/Core/RenderManager.h"
 #include "ElementStyle.h"
+#include "GeometryBackgroundBorder.h"
 
 namespace Rml {
 
@@ -91,19 +92,23 @@ BoxShadowGeometryInfo GeometryBoxShadow::Resolve(Element* element, const CornerS
 	return geometry_info;
 }
 
-void GeometryBoxShadow::GenerateTexture(CallbackTexture& out_shadow_texture, Geometry& out_background_border_geometry, RenderManager& render_manager,
+void GeometryBoxShadow::GenerateTexture(CallbackTexture& out_shadow_texture, Geometry& out_background_border_geometry,
+	CompiledShader& out_shader, RenderManager& render_manager,
 	const BoxShadowGeometryInfo& info)
 {
 	RMLUI_ZoneScoped;
 
 	Mesh mesh = out_background_border_geometry.Release(Geometry::ReleaseMode::ClearMesh);
-	for (size_t i = 0; i < info.padding_render_boxes.size(); i++)
-		MeshUtilities::GenerateBackgroundBorder(mesh, info.padding_render_boxes[i], info.background_color, info.border_colors.data());
+	if (info.padding_render_boxes.size() == 1)
+		out_shader = GeometryBackgroundBorder::TryAnalytic(mesh, render_manager, info.padding_render_boxes.front(), info.background_color, info.border_colors.data());
+	if (!out_shader)
+		for (const auto& box : info.padding_render_boxes)
+			MeshUtilities::GenerateBackgroundBorder(mesh, box, info.background_color, info.border_colors.data());
 	out_background_border_geometry = render_manager.MakeGeometry(std::move(mesh));
 
 	// Callback for generating the box-shadow texture. Using a callback ensures that the texture can be regenerated at any time, for example if the
 	// device loses its GPU context and the client calls Rml::ReleaseTextures().
-	auto texture_callback = [&info, &out_background_border_geometry](const CallbackTextureInterface& texture_interface) -> bool {
+	auto texture_callback = [&info, &out_background_border_geometry, &out_shader](const CallbackTextureInterface& texture_interface) -> bool {
 		RMLUI_ASSERT(info.border_render_boxes.size() == info.padding_render_boxes.size());
 		RMLUI_ZoneScopedN("BoxShadow::GenerateTexture::Callback");
 		size_t num_boxes = info.border_render_boxes.size();
@@ -155,7 +160,7 @@ void GeometryBoxShadow::GenerateTexture(CallbackTexture& out_shadow_texture, Geo
 		}
 
 		render_manager.PushLayer();
-		out_background_border_geometry.Render(info.element_offset_in_texture);
+		out_background_border_geometry.Render(info.element_offset_in_texture, {}, out_shader);
 
 		for (int shadow_index = (int)info.shadow_list.size() - 1; shadow_index >= 0; shadow_index--)
 		{

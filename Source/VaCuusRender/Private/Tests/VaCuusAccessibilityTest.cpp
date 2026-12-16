@@ -103,7 +103,7 @@ div, button, input, label {display:block;width:200px;height:28px;}
 
 	auto* Action = Check->AsActivatable();
 	if (!TestTrue(TEXT("Label connected to checkbox"), Check->GetWidgetName() == TEXT("Sound") &&
-		Action && Action->IsCheckable() && !Action->GetCheckedState())) return false;
+		Check->AsProperty() && Action && Action->IsCheckable() && !Action->GetCheckedState())) return false;
 	const auto Old = Nodes[2];
 	Action->Activate();
 	if (!Pulse(2)) return false;

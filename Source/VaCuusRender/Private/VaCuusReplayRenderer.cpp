@@ -132,7 +132,7 @@ FVaCuusClipMaskStep FVaCuusClipMaskState::Step(EVaCuusClipMaskOp Op)
 			// The wrap. Nothing bounds the number of mask changes in a frame, so the 8-bit
 			// counter has to come back round somewhere, and the only way back is a clear --
 			// which is exactly what the reference backend pays on EVERY Set
-			// (RmlUi_Renderer_GL3.cpp:1135-1137). Here it is amortised over 224 of them.
+			// (RmlUi_Renderer_GL3.cpp:1211-1213). Here it is amortised over 224 of them.
 			if (NextFreeValue > HighWaterValue)
 			{
 				Result.bNeedsClear = true;
@@ -1168,7 +1168,8 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 								TextureEncoding = Binding.Encoding == EVaCuusTextureEncoding::EncodeFromLinear ? 1u : 0u;
 								TextureAlphaMode = Binding.Alpha == EVaCuusTextureAlpha::Opaque
 									? 1u
-									: (Binding.Alpha == EVaCuusTextureAlpha::Straight ? 2u : 0u);
+									: Binding.Alpha == EVaCuusTextureAlpha::SceneCapture ? 3u
+									: Binding.Alpha == EVaCuusTextureAlpha::Straight ? 2u : 0u;
 							}
 							else
 							{
@@ -1284,7 +1285,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 					}
 
 					// The dictionary -> uniform conversion is the reference backend's
-					// (RmlUi_Renderer_GL3.cpp:1646-1674): P/V per kind, stops as resolved.
+					// (RmlUi_Renderer_GL3.cpp:1731-1758): P/V per kind, stops as resolved.
 					// The three Max/IsNearlyZero guards are ours — the reference divides by
 					// whatever arrives, and a degenerate paint box would put NaN in the RT.
 					// Memzero, not member-by-member: a shader parameter struct's default
@@ -1298,6 +1299,12 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 
 					switch (Desc->Kind)
 					{
+						case EVaCuusShaderKind::RoundedBox:
+							PSParameters.GradientMode = 4;
+							PSParameters.BoxRadii = Desc->BoxRadii;
+							PSParameters.BoxStroke = Desc->BoxStroke;
+							PSParameters.BoxThickness = Desc->BoxThickness;
+							break;
 						case EVaCuusShaderKind::LinearGradient:
 							PSParameters.GradientMode = 0;
 							PSParameters.GradientP = Desc->P0;

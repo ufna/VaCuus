@@ -198,6 +198,12 @@ bool FVaCuusLiveReloadFilterTest::RunTest(const FString& Parameters)
 	using EAction = FFileChangeData::EFileChangeAction;
 
 	//~ Actions: only Added and Modified are reloadable events.
+	TestTrue(TEXT("Modified .css is tracked"),
+		FVaCuusLiveReload::ShouldTrackChange(EAction::FCA_Modified, TEXT("DevUI/theme.css")));
+	TestTrue(TEXT("Added .CSS is tracked"),
+		FVaCuusLiveReload::ShouldTrackChange(EAction::FCA_Added, TEXT("DevUI/theme.CSS")));
+	TestFalse(TEXT("CSS backup files are ignored"),
+		FVaCuusLiveReload::ShouldTrackChange(EAction::FCA_Modified, TEXT("DevUI/theme.css.tmp")));
 	TestTrue(TEXT("Modified .rcss is tracked"),
 		FVaCuusLiveReload::ShouldTrackChange(EAction::FCA_Modified, TEXT("DevUI/m1_hud.rcss")));
 	TestTrue(TEXT("Added .rml is tracked (write-then-rename arrives as IN_MOVED_TO -> FCA_Added)"),

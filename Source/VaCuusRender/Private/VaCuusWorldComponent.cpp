@@ -3,6 +3,7 @@
 #include "VaCuusWorldComponent.h"
 
 #include "VaCuusDefines.h"
+#include "VaCuusPanelScheduler.h"
 #include "VaCuusRmlDocumentHost.h"
 #include "VaCuusSubsystem.h"
 #include "VaCuusView.h"
@@ -216,6 +217,7 @@ void UVaCuusWorldComponent::OnRegister()
 		return;
 	}
 
+	SetPanelUpdatePolicy(UpdatePolicy);
 	if (bAfterTonemap)
 	{
 		TonemapExtension = FVaCuusWorldTonemap::Acquire_GameThread();
@@ -258,7 +260,15 @@ void UVaCuusWorldComponent::OnUnregister()
 		}
 	}
 
+	if (PanelBudget && GetWorld())
+	{
+		if (auto* Scheduler = GetWorld()->GetSubsystem<UVaCuusPanelScheduler>())
+		{
+			Scheduler->Configure(this, false);
+		}
+	}
 	RetireView();
+	PanelBudget.Reset();
 
 	// Dropped so a re-register rebuilds all three from scratch: a NEW sink starts with
 	// an empty destination slot, and only UpdateRenderTarget's create path enqueues
@@ -291,7 +301,8 @@ void UVaCuusWorldComponent::CreateView()
 	// DrawSize UP FRONT, unlike the UMG widget's deliberate zero (its size is a layout
 	// fact it does not have yet, VaCuusUMGWidget.cpp:69-76); ours is a property. The
 	// context is laid out at the real size before the first recorded frame.
-	UVaCuusView* NewView = Subsystem->CreateView(MakeUnique<FVaCuusRmlDocumentHost>(NewSink), CurrentDrawSize);
+	auto Budget = MakeShared<FVaCuusPanelBudget>(GetUniqueID());
+	UVaCuusView* NewView = Subsystem->CreateView(MakeUnique<FVaCuusRmlDocumentHost>(NewSink, Budget), CurrentDrawSize);
 	if (!NewView)
 	{
 		// Logged in detail by the subsystem/module. The sink never touched the RHI.
@@ -301,6 +312,7 @@ void UVaCuusWorldComponent::CreateView()
 	View = NewView;
 	OwningSubsystem = Subsystem;
 	Sink = NewSink;
+	PanelBudget = Budget;
 }
 
 void UVaCuusWorldComponent::RetireView()
@@ -322,6 +334,42 @@ void UVaCuusWorldComponent::RetireView()
 		Subsystem->DestroyView(ViewPtr);
 	}
 	OwningSubsystem = nullptr;
+}
+
+void UVaCuusWorldComponent::SetPanelUpdatePolicy(const FVaCuusPanelUpdatePolicy& Policy)
+{
+	check(IsInGameThread());
+	UpdatePolicy = Policy;
+	if (PanelBudget && GetWorld())
+	{
+		if (auto* Scheduler = GetWorld()->GetSubsystem<UVaCuusPanelScheduler>())
+		{
+			Scheduler->Configure(this, Policy.bEnabled);
+		}
+		const bool bVisible = IsVisible() && !bHiddenInGame && (!GetOwner() || !GetOwner()->IsHidden());
+		PanelBudget->Rate.store(UVaCuusPanelScheduler::SelectRate(Policy, bVisible, Bounds, {}), std::memory_order_relaxed);
+	}
+}
+
+int32 UVaCuusWorldComponent::GetPanelUpdateRate() const
+{
+	return PanelBudget ? PanelBudget->Rate.load(std::memory_order_relaxed) : 0;
+}
+
+int64 UVaCuusWorldComponent::GetPanelFramesSkipped() const
+{
+	return PanelBudget ? PanelBudget->Skipped.load(std::memory_order_relaxed) : 0;
+}
+
+void UVaCuusWorldComponent::RequestPanelFrame()
+{
+	check(IsInGameThread());
+	if (GetPanelUpdateRate() > 0)
+	{
+		// The UI thread might have drained input already on this pulse. Keep
+		// the next one too so the pointer command and its paint travel together.
+		PanelBudget->BoostFrames.store(2, std::memory_order_relaxed);
+	}
 }
 
 void UVaCuusWorldComponent::SetDrawSize(FIntPoint NewDrawSize)

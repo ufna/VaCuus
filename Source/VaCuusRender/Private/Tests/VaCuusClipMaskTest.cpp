@@ -449,7 +449,7 @@ bool FVaCuusClipMaskValueProtocolTest::RunTest(const FString& Parameters_)
 
 		// The clears are the cost this scheme exists to avoid. Logged as a NUMBER because that is
 		// the claim: the reference backend would have paid one full-target clear per Set
-		// (RmlUi_Renderer_GL3.cpp:1135-1137), i.e. ~360 of them for this run.
+		// (RmlUi_Renderer_GL3.cpp:1211-1213), i.e. ~360 of them for this run.
 		AddInfo(FString::Printf(TEXT("600 mixed operations needed %d full-target clears; the reference backend's ")
 								TEXT("clear-on-every-Set would have needed one per Set"),
 			NumClears));

@@ -8,7 +8,7 @@ export function Toggle({id, label, disabled, checked, onChange}: Control & {
 	checked: boolean; onChange: (checked: boolean) => void;
 }) {
 	return <button class={'vc-toggle' + (checked ? ' vc-on' : '')} id={id} role="switch"
-		aria-label={label} aria-checked={String(checked)} disabled={disabled || undefined}
+		aria-label={label} aria-checked={checked} disabled={disabled || undefined}
 		onClick={disabled ? undefined : () => onChange(!checked)}>
 		<span class="vc-switch" aria-hidden="true"><span class="vc-knob"/></span>
 		<span>{label}</span>
@@ -69,7 +69,7 @@ export function TabBar({id, items, selected, onSelect}: {
 	return <div class="vc-tabs" id={id} role="group">
 		{items.map(item => <button key={item.id} id={id + '-' + item.id}
 			class={item.id === selected ? 'vc-tab vc-selected' : 'vc-tab'}
-			aria-label={item.label} aria-pressed={String(item.id === selected)}
+			aria-label={item.label} aria-pressed={item.id === selected}
 			disabled={item.disabled || undefined}
 			onClick={item.disabled || item.id === selected ? undefined : () => onSelect(item.id)}>
 			{item.label}
@@ -126,7 +126,7 @@ export function SegmentedMeter({id, label, value, max, segments, unit = ''}: {
 	const filled = total ? amount / total * count : 0;
 	const caption = amount + ' / ' + total + unit;
 	return <div id={id} class="vc-segmented" role="meter" aria-label={label + ' ' + caption}
-		aria-valuemin="0" aria-valuenow={amount} aria-valuemax={total}>
+		aria-valuemin={0} aria-valuenow={amount} aria-valuemax={total}>
 		<div class="vc-caption">{label}<span class="vc-value">{caption}</span></div>
 		<div class="vc-segments" aria-hidden="true">
 			{Array.from({length: count}, (_, i) =>

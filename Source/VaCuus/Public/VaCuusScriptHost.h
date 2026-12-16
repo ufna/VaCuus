@@ -115,6 +115,9 @@ public:
 	 * animations never disagree about what time this frame is.
 	 */
 	virtual void PumpFrame(double NowSeconds) = 0;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	virtual void FlushAgentJobs(uint32 /*ViewId*/) {}
+#endif
 
 	/** Unknown script engines may mutate any DOM during PumpFrame. The default keeps each frame live. */
 	virtual bool RequiresDocumentUpdate(uint32 /*ViewId*/) const { return true; }

@@ -31,7 +31,7 @@ function usePen({color, stroke}: Graphic) {
 function GraphicView({id, label, width, height, xml}: {
 	id: string; label: string; width: number; height: number; xml: string;
 }) {
-	const node = useRef<{innerRML: string} | null>(null);
+	const node = useRef<SVGSVGElement & {innerRML: string} | null>(null);
 	useLayoutEffect(() => {
 		if (node.current) node.current.innerRML = xml;
 	}, [xml, width, height]);

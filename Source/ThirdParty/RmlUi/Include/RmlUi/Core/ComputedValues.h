@@ -280,12 +280,19 @@ namespace Style {
 		float             flex_grow()                  const { return GetLocalProperty(PropertyId::FlexGrow, 0.f); }
 		float             flex_shrink()                const { return GetLocalProperty(PropertyId::FlexShrink, 1.f); }
 		FlexBasis         flex_basis()                 const { return LengthPercentageAuto(rare.flex_basis_type, rare.flex_basis, offsets ? offsets->flex_basis : 0.f, true); }
-		float             border_top_left_radius()     const { return (float)rare.border_top_left_radius; }
-		float             border_top_right_radius()    const { return (float)rare.border_top_right_radius; }
-		float             border_bottom_right_radius() const { return (float)rare.border_bottom_right_radius; }
-		float             border_bottom_left_radius()  const { return (float)rare.border_bottom_left_radius; }
-		CornerSizes       border_radius()              const { return {(float)rare.border_top_left_radius,     (float)rare.border_top_right_radius,
-		                                                               (float)rare.border_bottom_right_radius, (float)rare.border_bottom_left_radius}; }
+		float             border_top_left_radius()     const { return border_radius()[0]; }
+		float             border_top_right_radius()    const { return border_radius()[1]; }
+		float             border_bottom_right_radius() const { return border_radius()[2]; }
+		float             border_bottom_left_radius()  const { return border_radius()[3]; }
+		bool              has_relative_radius()        const { return offsets && offsets->radius_percent != CornerSizes{}; }
+		CornerSizes       border_radius(const Vector2f* border_size = nullptr) const
+		{
+			CornerSizes result = {(float)rare.border_top_left_radius, (float)rare.border_top_right_radius,
+				(float)rare.border_bottom_right_radius, (float)rare.border_bottom_left_radius};
+			if (has_relative_radius())
+				ResolveBorderRadii(result, border_size);
+			return result;
+		}
 		TextOverflow      text_overflow()              const { return rare.text_overflow; }
 		String            text_overflow_string()       const { return GetLocalProperty(PropertyId::TextOverflow, String());; }
 		Clip              clip()                       const { return rare.clip; }
@@ -375,10 +382,10 @@ namespace Style {
 		void perspective               (float value)             { rare.perspective                = value; }
 		void has_local_perspective     (bool value)              { rare.has_local_perspective      = value; }
 		void has_local_transform       (bool value)              { rare.has_local_transform        = value; }
-		void border_top_left_radius    (float value)             { rare.border_top_left_radius     = (int16_t)value; }
-		void border_top_right_radius   (float value)             { rare.border_top_right_radius    = (int16_t)value; }
-		void border_bottom_right_radius(float value)             { rare.border_bottom_right_radius = (int16_t)value; }
-		void border_bottom_left_radius (float value)             { rare.border_bottom_left_radius  = (int16_t)value; }
+		void border_top_left_radius    (LengthPercentage value)  { SetBorderRadius(0, rare.border_top_left_radius, value); }
+		void border_top_right_radius   (LengthPercentage value)  { SetBorderRadius(1, rare.border_top_right_radius, value); }
+		void border_bottom_right_radius(LengthPercentage value)  { SetBorderRadius(2, rare.border_bottom_right_radius, value); }
+		void border_bottom_left_radius (LengthPercentage value)  { SetBorderRadius(3, rare.border_bottom_left_radius, value); }
 		void text_overflow             (TextOverflow value)      { rare.text_overflow              = value; }
 		void clip                      (Clip value)              { rare.clip                       = value; }
 		void drag                      (Drag value)              { rare.drag                       = value; }
@@ -431,7 +438,10 @@ namespace Style {
 			float margin_top, margin_right, margin_bottom, margin_left;
 			float padding_top, padding_right, padding_bottom, padding_left;
 			float left, top, right, bottom, row_gap, column_gap, flex_basis;
+			CornerSizes radius_percent{}, radius_offset{};
 		};
+		void SetBorderRadius(int index, int16_t& fixed, LengthPercentage length);
+		void ResolveBorderRadii(CornerSizes& result, const Vector2f* border_size) const;
 		void SetOffset(float Offsets::*member, float value)
 		{
 			if (!offsets && value != 0.f)

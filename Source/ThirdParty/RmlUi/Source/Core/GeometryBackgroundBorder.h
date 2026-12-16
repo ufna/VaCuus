@@ -6,6 +6,10 @@
 namespace Rml {
 
 class Box;
+class RenderManager;
+class RenderBox;
+class CompiledShader;
+struct Mesh;
 
 // Ordered by top, right, bottom, left.
 using EdgeSizes = Array<float, 4>;
@@ -34,6 +38,10 @@ struct BorderMetrics {
 
 class GeometryBackgroundBorder {
 public:
+	// Returns an empty handle and leaves the mesh untouched when the tessellated path is required.
+	static CompiledShader TryAnalytic(Mesh& mesh, RenderManager& manager, const RenderBox& box, ColourbPremultiplied fill,
+		const ColourbPremultiplied colors[4]);
+
 	// Construct the background-border geometry drawer, passing in the target vertex and index lists to be filled by later draw operations.
 	GeometryBackgroundBorder(Vector<Vertex>& vertices, Vector<int>& indices);
 

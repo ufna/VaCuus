@@ -97,7 +97,9 @@ public:
 	}
 	virtual IAccessibleProperty* AsProperty() override
 	{
-		return WidgetType == EAccessibleWidgetType::TextEdit || WidgetType == EAccessibleWidgetType::Slider ||
+		// ScreenReaderWidgetAnnouncementBuilder.cpp:68-85 guards even checkbox announcements
+		// with AsProperty() before asking AsActivatable() for the actual state.
+		return IsCheckable() || WidgetType == EAccessibleWidgetType::TextEdit || WidgetType == EAccessibleWidgetType::Slider ||
 			WidgetType == EAccessibleWidgetType::ComboBox ? this : nullptr;
 	}
 	virtual IAccessibleText* AsText() override

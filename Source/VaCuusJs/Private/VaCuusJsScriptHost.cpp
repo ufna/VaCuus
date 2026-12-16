@@ -454,6 +454,17 @@ void FVaCuusJsScriptHost::RunCapturedScripts(FVaCuusJsViewContext& View, const F
 	}
 }
 
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+void FVaCuusJsScriptHost::FlushAgentJobs(uint32 ViewId)
+{
+	if (auto* Entry = ViewContexts.Find(ViewId); Entry && Entry->IsValid())
+	{
+		bool bHit = false;
+		DrainJobs(**Entry, MaxJobsPerPump > 0 ? MaxJobsPerPump : 1024, bHit);
+	}
+}
+#endif
+
 void FVaCuusJsScriptHost::PumpFrame(double NowSeconds)
 {
 	// Unconditional, BEFORE the runtime check: this is the deadline base a

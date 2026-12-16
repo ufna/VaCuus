@@ -1,6 +1,7 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 
 #include "VaCuus.h"
+#include "VaCuusAgent.h"
 
 #include "VaCuusBundleMount.h"
 #include "VaCuusContentPaths.h"
@@ -37,6 +38,7 @@ FVaCuusModule::~FVaCuusModule() = default;
 void FVaCuusModule::StartupModule()
 {
 	Engine = MakeUnique<FVaCuusEngine>();
+	VaCuusAgent::Startup();
 
 	// Primed HERE, on the game thread, and that is the only reason the call is not
 	// simply left to the first document load: it resolves through
@@ -78,6 +80,7 @@ void FVaCuusModule::StartupModule()
 
 void FVaCuusModule::ShutdownModule()
 {
+	VaCuusAgent::Shutdown();
 	// The module can unload before engine exit, leaving a dangling raw callback.
 	FCoreDelegates::OnPreExit.RemoveAll(this);
 	FWorldDelegates::OnWorldCleanup.Remove(WorldCleanupHandle);

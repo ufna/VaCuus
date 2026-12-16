@@ -336,7 +336,7 @@ FVaCuusWorldInputProcessor::FPanelHit FVaCuusWorldInputProcessor::ResolvePanelHi
 	const bool bInRoster = Roster->GetWorldComponents().ContainsByPredicate(
 		[HitComponent](const TWeakObjectPtr<UPrimitiveComponent>& Entry) { return Entry.Get() == HitComponent; });
 	UVaCuusWorldComponent* Panel = bInRoster ? Cast<UVaCuusWorldComponent>(HitComponent) : nullptr;
-	if (Panel == nullptr || Panel->GetView() == nullptr)
+	if (Panel == nullptr || Panel->GetView() == nullptr || Panel->GetPanelUpdateRate() < 0)
 	{
 		return Out;
 	}
@@ -349,6 +349,7 @@ FVaCuusWorldInputProcessor::FPanelHit FVaCuusWorldInputProcessor::ResolvePanelHi
 	const FVector2D Widget = FVaCuusWorldHitMath::LocalHitToWidget(
 		Panel->GetComponentTransform(), CachedTraceHit.ImpactPoint, Panel->GetCurrentDrawSize(), Panel->Pivot);
 
+	Panel->RequestPanelFrame();
 	Out.Component = Panel;
 	Out.Pixel = FVaCuusWorldHitMath::WidgetToPixel(Widget);
 	return Out;
@@ -421,6 +422,7 @@ void FVaCuusWorldInputProcessor::SendLeaveIfHovering(const UVaCuusWorldComponent
 	if (UVaCuusView* View = Panel->GetView())
 	{
 		View->SendInput(FVaCuusInputEvent::MouseLeave());
+		Panel->RequestPanelFrame();
 		++NumLeavesSent;
 	}
 	HoveredPanel = nullptr;
@@ -447,6 +449,7 @@ bool FVaCuusWorldInputProcessor::HandleMouseMoveEvent(FSlateApplication& SlateAp
 			FIntPoint Pixel;
 			if (ResolveLatchedPixel(MouseEvent, Panel, Pixel))
 			{
+				Panel->RequestPanelFrame();
 				Panel->GetView()->SendInput(VaCuusWorldInput::MakeForwardedMove(MouseEvent, Pixel));
 			}
 			// Consumed regardless of coverage while latched -- the widget's capture
@@ -510,6 +513,7 @@ bool FVaCuusWorldInputProcessor::HandleMouseButtonDownEvent(FSlateApplication& S
 			FIntPoint Pixel;
 			if (ResolveLatchedPixel(MouseEvent, Panel, Pixel))
 			{
+				Panel->RequestPanelFrame();
 				Panel->GetView()->SendInput(VaCuusWorldInput::MakeForwardedPress(MouseEvent, Pixel, /*bDown=*/true));
 			}
 			++NumConsumed;
@@ -571,6 +575,7 @@ bool FVaCuusWorldInputProcessor::HandleMouseButtonUpEvent(FSlateApplication& Sla
 			FIntPoint Pixel;
 			if (ResolveLatchedPixel(MouseEvent, Panel, Pixel))
 			{
+				Panel->RequestPanelFrame();
 				Panel->GetView()->SendInput(VaCuusWorldInput::MakeForwardedPress(MouseEvent, Pixel, /*bDown=*/false));
 			}
 		}
@@ -658,6 +663,7 @@ bool FVaCuusWorldInputProcessor::HandleMouseWheelOrGestureEvent(
 			FIntPoint Pixel;
 			if (ResolveLatchedPixel(InWheelEvent, Panel, Pixel))
 			{
+				Panel->RequestPanelFrame();
 				Panel->GetView()->SendInput(FVaCuusInputEvent::MouseWheel(
 					Pixel, InWheelEvent.GetWheelDelta(), VaCuusWorldInput::ToModifiers(InWheelEvent)));
 			}

@@ -5,14 +5,25 @@
 #include "VaCuus.h"
 #include "VaCuusCommandBuffer.h"
 #include "VaCuusDefines.h"
+#include "VaCuusPanelScheduler.h"
+#include "VaCuusScenePreviewComponent.h"
 #include "VaCuusSubsystem.h"
+#include "VaCuusTextureRegistry.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusView.h"
 #include "VaCuusWorldComponent.h"
 #include "VaCuusWorldSink.h"
 #include "VaCuusWorldSubsystem.h"
 
+#include "Components/SceneCaptureComponent2D.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
+#if __has_include("FXSystemComponent.h")
+#include "FXSystemComponent.h"
+#else
+#include "Particles/ParticleSystemComponent.h"
+#endif
 #include "Engine/GameInstance.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
@@ -1140,6 +1151,297 @@ bool FVaCuusWorldFirstPublishSurvivesClearTest::RunTest(const FString& Parameter
 		FlushRenderingCommands();
 	}
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusPanelBudgetTest, "VaCuus.Scene.PanelBudget",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusPanelBudgetTest::RunTest(const FString& Parameters)
+{
+	FVaCuusPanelUpdatePolicy Policy;
+	const FBoxSphereBounds Bounds(FVector(100, 0, 0), FVector(4), 7);
+	TArray<FVaCuusPanelCamera> Cameras;
+	auto Rate = [&](bool bVisible = true) { return UVaCuusPanelScheduler::SelectRate(Policy, bVisible, Bounds, Cameras); };
+	TestEqual(TEXT("Default never throttles even a hidden panel"), Rate(false), 0);
+	Policy.bEnabled = true;
+	Policy.NearFramesPerSecond = 45;
+	Policy.FarFramesPerSecond = 10;
+	Policy.FarDistance = 250;
+	TestEqual(TEXT("Unknown camera fails open"), Rate(), 45);
+	TestEqual(TEXT("Hidden panels can pause without a camera"), Rate(false), -1);
+
+	// Independent half-spaces model split-screen cameras looking opposite ways.
+	auto AddCamera = [&](double X, double NormalX)
+	{
+		auto& Camera = Cameras.AddDefaulted_GetRef();
+		Camera.Origin = FVector(X, 0, 0);
+		Camera.Frustum.Planes.Add(FPlane(Camera.Origin, FVector(NormalX, 0, 0)));
+		Camera.Frustum.Init();
+	};
+	AddCamera(0, 1);
+	TestEqual(TEXT("No local camera sees the bounds"), Rate(), -1);
+	AddCamera(2000, 1);
+	TestEqual(TEXT("Only a distant spectator sees the panel"), Rate(), 10);
+	AddCamera(0, -1);
+	TestEqual(TEXT("A nearby second player keeps full detail"), Rate(), 45);
+	Policy.bPaused = true;
+	TestEqual(TEXT("Explicit suspension wins"), Rate(), -1);
+
+	FVaCuusPanelBudget Budget(7);
+	Budget.Rate.store(10);
+	TestTrue(TEXT("First far frame is immediate"), Budget.IsDue(10, false));
+	TestFalse(TEXT("Far frames are limited"), Budget.IsDue(10.001, false));
+	TestTrue(TEXT("The next interval eventually runs"), Budget.IsDue(10.11, false));
+	TestFalse(TEXT("A continuous stream of pulses does not repaint early"), Budget.IsDue(10.18, false));
+	Budget.BoostFrames.store(2);
+	TestTrue(TEXT("Input can interrupt the interval"), Budget.IsDue(10.181, false));
+	TestTrue(TEXT("Input arriving after this drain still has a frame"), Budget.IsDue(10.182, false));
+	TestFalse(TEXT("The interaction boost expires"), Budget.IsDue(10.183, false));
+	Budget.Rate.store(-1);
+	TestFalse(TEXT("An invisible panel can sleep indefinitely"), Budget.IsDue(500, false));
+	TestTrue(TEXT("Suspension cannot lose a clearing frame"), Budget.IsDue(500.1, true));
+	Budget.Rate.store(10);
+	TestTrue(TEXT("A newly visible panel resumes immediately"), Budget.IsDue(500.101, false));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusPanelSuspensionTest, "VaCuus.Scene.WorldPanels",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusPanelSuspensionTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusWorldComponentTest;
+	if (!SuiteViable(*this)) return true;
+
+	FVaCuusModule& Module = FVaCuusModule::Get();
+	FVaCuusUIThread* Thread = Module.GetOrStartUIThread();
+	if (!TestNotNull(TEXT("UI thread"), Thread)) return false;
+	ON_SCOPE_EXIT { Module.StopUIThread(); };
+	FWorldFixture Fixture;
+	if (!Fixture.Init(*this)) return false;
+	UWorld* World = Fixture.GetWorld();
+	auto* Scheduler = World->GetSubsystem<UVaCuusPanelScheduler>();
+	if (!TestNotNull(TEXT("Shared world scheduler"), Scheduler)) return false;
+
+	TArray<UVaCuusWorldComponent*> Panels;
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		AActor* Owner = World->SpawnActor<AActor>();
+		auto* Panel = NewObject<UVaCuusWorldComponent>(Owner);
+		Panel->DrawSize = FIntPoint(128, 64);
+		Panel->UpdatePolicy.bEnabled = true;
+		Panel->RegisterComponentWithWorld(World);
+		if (!TestNotNull(TEXT("Registered view"), Panel->GetView())) return false;
+		Panel->GetView()->LoadDocumentFromMemory(GTinyDocument);
+		Panels.Add(Panel);
+	}
+	if (!TestTrue(TEXT("Initial load"), RunFrames(*Thread, 3))) return false;
+	for (int32 Index = 1; Index < Panels.Num(); ++Index)
+	{
+		if (Index % 2 == 0) Panels[Index]->SetVisibility(false);
+		else Panels[Index]->GetOwner()->SetActorHiddenInGame(true);
+	}
+	Scheduler->Tick(0.016f);
+	const uint64 ActiveBefore = Panels[0]->GetView()->GetFramesRecorded();
+	const uint64 SleepingBefore = Panels[1]->GetView()->GetFramesRecorded();
+	if (!TestTrue(TEXT("Hidden frames ran"), RunFrames(*Thread, 6))) return false;
+	TestTrue(TEXT("Visible peer continues recording"), Panels[0]->GetView()->GetFramesRecorded() > ActiveBefore);
+	TestEqual(TEXT("Paused peer avoids RmlUi layout and draw"), Panels[1]->GetView()->GetFramesRecorded(), SleepingBefore);
+	for (int32 Index = 1; Index < Panels.Num(); ++Index)
+	{
+		TestTrue(TEXT("Every hidden peer reports saved frames"), Panels[Index]->GetPanelFramesSkipped() >= 6);
+		TestEqual(TEXT("Both component and actor visibility count"), Panels[Index]->GetPanelUpdateRate(), -1);
+	}
+
+	Panels[1]->GetOwner()->SetActorHiddenInGame(false);
+	Scheduler->Tick(0.016f);
+	const uint64 BeforeClose = Panels[2]->GetView()->GetFramesPublished();
+	Panels[2]->Close();
+	Panels[3]->SetDrawSize(FIntPoint(256, 96));
+	Panels[4]->SetPanelUpdatePolicy(FVaCuusPanelUpdatePolicy());
+	TestTrue(TEXT("Resume, resize and close"), RunFrames(*Thread, 3));
+	TestTrue(TEXT("Showing a panel wakes it"), Panels[1]->GetView()->GetFramesRecorded() > SleepingBefore);
+	TestTrue(TEXT("Close publishes the clearing frame even while paused"), Panels[2]->GetView()->GetFramesPublished() > BeforeClose);
+	Panels[3]->GetView()->PollStatus();
+	TestEqual(TEXT("Suspension cannot swallow a resize"), Panels[3]->GetView()->GetSnapshot().ViewSize, FIntPoint(256, 96));
+	TestEqual(TEXT("Runtime opt-out restores the default"), Panels[4]->GetPanelUpdateRate(), 0);
+
+	for (auto* Panel : Panels) Panel->UnregisterComponent();
+	TestFalse(TEXT("The empty scheduler stops ticking"), Scheduler->IsTickable());
+	TestTrue(TEXT("Teardown"), RunFrames(*Thread, 2));
+	TestEqual(TEXT("No orphaned views"), Thread->GetNumViews(), 0);
+	FlushRenderingCommands();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusItemPreviewTest, "VaCuus.Scene.ItemPreview",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusWorldComponentTest;
+	using namespace VaCuusWorldMipsGPU;
+	if (!SuiteViable(*this)) return true;
+
+	FVaCuusModule& Module = FVaCuusModule::Get();
+	FVaCuusUIThread* Thread = Module.GetOrStartUIThread();
+	if (!TestNotNull(TEXT("UI thread"), Thread)) return false;
+	ON_SCOPE_EXIT { Module.StopUIThread(); };
+	FWorldFixture Fixture;
+	if (!Fixture.Init(*this)) return false;
+	UWorld* World = Fixture.GetWorld();
+	AActor* Owner = World->SpawnActor<AActor>();
+	auto* Preview = NewObject<UVaCuusScenePreviewComponent>(Owner);
+	Owner->SetRootComponent(Preview);
+	Preview->RegisterComponentWithWorld(World);
+	const FString Key(TEXT("scene-preview-test"));
+	const FIntPoint Size(64, 64);
+	const int32 OriginalCount = FVaCuusTextureRegistry::GetNumEntries_GameThread();
+	TestFalse(TEXT("An empty surface is refused"), Preview->StartPreview(Key, FIntPoint(0, 1)));
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (!TestNotNull(TEXT("Engine fixture mesh"), Cube)) return false;
+	Preview->SetPreviewMesh(Cube);
+	if (!TestTrue(TEXT("Start preview"), Preview->StartPreview(Key, Size))) return false;
+	TestFalse(TEXT("The same component cannot leak two targets"), Preview->StartPreview(Key, Size));
+	auto* Peer = NewObject<UVaCuusScenePreviewComponent>(Owner);
+	Peer->RegisterComponentWithWorld(World);
+	TestFalse(TEXT("A second preview cannot steal an existing key"), Peer->StartPreview(Key, Size));
+	Peer->DestroyComponent();
+	auto* Item = Preview->GetPreviewMeshComponent();
+	if (!TestNotNull(TEXT("Owned mesh"), Item)) return false;
+	TestTrue(TEXT("The item stays out of the player camera"), !!Item->bVisibleInSceneCaptureOnly);
+	TestTrue(TEXT("No collision"), Item->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+	TestTrue(TEXT("The item is actually registered"), FVaCuusTextureRegistry::IsRegisteredTexture(Key, Preview->GetPreviewTexture()));
+	auto* Camera = Owner->FindComponentByClass<USceneCaptureComponent2D>();
+	if (!TestNotNull(TEXT("Owned camera"), Camera)) return false;
+	TestTrue(TEXT("Registration preserves the transparent sky settings"),
+		!Camera->ShowFlags.Atmosphere && !Camera->ShowFlags.Cloud && !Camera->ShowFlags.Fog);
+	TestTrue(TEXT("Only the model is visible to this capture"), Camera->ShowOnlyComponents.Contains(Item) &&
+		Camera->PrimitiveRenderMode == ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList);
+	auto Tick = [Preview](float Seconds)
+	{
+		Preview->TickComponent(Seconds, LEVELTICK_All, &Preview->PrimaryComponentTick);
+	};
+	Tick(.05f);
+	Tick(.05f);
+	TestEqual(TEXT("A static item captures just once"), Preview->GetCaptureCount(), int64(1));
+
+	auto* Panel = NewObject<UVaCuusWorldComponent>(World->SpawnActor<AActor>());
+	Panel->DrawSize = FIntPoint(128, 96);
+	Panel->bGenerateMips = false;
+	Panel->RegisterComponentWithWorld(World);
+	UVaCuusView* View = Panel->GetView();
+	if (!TestNotNull(TEXT("Real RmlUi view"), View)) return false;
+	const auto Load = [Thread, View](int32 Left)
+	{
+		View->LoadDocumentFromMemory(FString::Printf(
+			TEXT("<rml><head><style>body{display:block;width:100%%;height:100%%;}")
+			TEXT("img{display:block;position:absolute;left:32px;top:16px;width:64px;height:64px;}")
+			TEXT("div{display:block;position:absolute;left:%dpx;top:28px;width:8px;height:8px;}")
+			TEXT("</style></head><body><img src=\"unreal://scene-preview-test\" vacuus-measure=\"42\"/>")
+			TEXT("<div vacuus-measure=\"43\"/></body></rml>"), Left));
+		if (!RunFrames(*Thread, 3)) return false;
+		View->PollStatus();
+		return true;
+	};
+	if (!TestTrue(TEXT("Image and anchor loaded"), Load(76))) return false;
+	if (FApp::CanEverRender() && !GUsingNullRHI)
+	{
+		FMipReadback Pixels;
+		FTextureRenderTargetResource* Resource = Panel->GetRenderTarget()->GameThread_GetRenderTargetResource();
+		ENQUEUE_RENDER_COMMAND(VaCuusItemPreviewReadback)([&Pixels, Resource](FRHICommandListImmediate& RHICmdList)
+		{
+			if (Resource && Resource->GetRenderTargetTexture())
+			{
+				Pixels = ReadMip(RHICmdList, Resource->GetRenderTargetTexture(), 0);
+			}
+		});
+		FlushRenderingCommands();
+		if (!TestTrue(TEXT("UI surface readback"), Pixels.bRead)) return false;
+		TestTrue(TEXT("Captured opaque item survives UI blending"), Pixels.At(64, 48).A > 240);
+		TestTrue(TEXT("Capture background is transparent inside the image"), Pixels.At(34, 18).A < 8);
+	}
+	else
+	{
+		AddInfo(TEXT("Item opacity readback requires a real RHI."));
+	}
+
+	Preview->BindPreviewImage(View, 42, TEXT("inspect"));
+	// The external texture gate coalesces all UI pulses within one game frame
+	// (VaCuusRecordingRenderInterface.cpp:1820-1849). Drain the rebind separately.
+	++GFrameCounter;
+	Tick(.05f);
+	TestTrue(TEXT("Drain image bind"), RunFrames(*Thread, 3));
+	const uint64 Before = View->GetFramesPublished();
+	++GFrameCounter;
+	Preview->RotatePreview(31, -15);
+	Tick(.001f);
+	TestEqual(TEXT("Short ticks respect the capture cap"), Preview->GetCaptureCount(), int64(2));
+	Tick(.05f);
+	TestTrue(TEXT("Manual rotation reaches the model"), Item->GetRelativeRotation().Equals(FRotator(-15, 31, 0)));
+	TestTrue(TEXT("Paint changed item"), RunFrames(*Thread, 3));
+	TestTrue(TEXT("A capture dirties the otherwise static document"), View->GetFramesPublished() > Before);
+	Preview->DegreesPerSecond = 60;
+	Tick(.5f);
+	TestTrue(TEXT("Automatic rotation integrates seconds"), FMath::IsNearlyEqual(Preview->ItemRotation.Yaw, 61.0, .001));
+	TArray<FVaCuusJsKeyValue> Payload;
+	Payload.AddDefaulted_GetRef().Key = TEXT("yaw");
+	Payload.Last().Value = FVaCuusJsValue::MakeNumber(23);
+	Payload.AddDefaulted_GetRef().Key = TEXT("spin");
+	Payload.Last().Value = FVaCuusJsValue::MakeNumber(0);
+	View->OnJsEvent.Broadcast(TEXT("other"), Payload);
+	TestEqual(TEXT("An unrelated event cannot change playback"), Preview->DegreesPerSecond, 60.f);
+	View->OnJsEvent.Broadcast(TEXT("inspect"), Payload);
+	TestEqual(TEXT("UI can stop the turntable"), Preview->DegreesPerSecond, 0.f);
+	TestTrue(TEXT("UI yaw is a delta in degrees"), FMath::IsNearlyEqual(Preview->ItemRotation.Yaw, 84.0, .001));
+
+	// Use a real component if the project loads Niagara, without acquiring a module dependency.
+	UClass* NiagaraClass = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraComponent"));
+	if (NiagaraClass && NiagaraClass->IsChildOf(UFXSystemComponent::StaticClass()))
+	{
+		auto* FX = NewObject<UFXSystemComponent>(Owner, NiagaraClass);
+		FX->SetAutoActivate(false);
+		FX->SetupAttachment(Preview);
+		const FVector Original(3, 5, 7);
+		FX->SetRelativeLocation(Original);
+		FX->RegisterComponentWithWorld(World);
+		if (!TestTrue(TEXT("Native Niagara child accepted"), Preview->BindPreviewEffect(FX, 43))) return false;
+		Tick(.1f);
+		TestTrue(TEXT("Emitter follows the anchor in the offset image"), FX->GetRelativeLocation().Equals(FVector(0, 50, 50)));
+		TestTrue(TEXT("The effect enters only this capture list"), Camera->ShowOnlyComponents.Contains(FX) && FX->bVisibleInSceneCaptureOnly);
+		if (!TestTrue(TEXT("Anchor moved"), Load(44))) return false;
+		Tick(.1f);
+		TestTrue(TEXT("Niagara follows a new layout"), FX->GetRelativeLocation().Equals(FVector(0, -50, 50)));
+		Preview->BindPreviewEffect(FX, 99);
+		Tick(.1f);
+		TestFalse(TEXT("A missing anchor clears the old effect"), Camera->ShowOnlyComponents.Contains(FX));
+		Preview->UnbindPreviewEffect(FX);
+		TestTrue(TEXT("Unbinding restores game state"), FX->GetRelativeLocation().Equals(Original) && !FX->bVisibleInSceneCaptureOnly);
+		FX->DestroyComponent();
+	}
+	else
+	{
+		AddInfo(TEXT("Niagara component checks skipped because this project did not load Niagara."));
+	}
+
+	const int64 PriorCaptures = Preview->GetCaptureCount();
+	Preview->BindPreviewImage(View, 404);
+	Preview->RefreshPreview();
+	Tick(.1f);
+	TestEqual(TEXT("An absent image stops capture work"), Preview->GetCaptureCount(), PriorCaptures);
+	Panel->UnregisterComponent();
+	Preview->StopPreview();
+	TestEqual(TEXT("The preview releases its key"), FVaCuusTextureRegistry::GetNumEntries_GameThread(), OriginalCount);
+	TestTrue(TEXT("Can start again"), Preview->StartPreview(Key, Size));
+	auto* Replacement = NewObject<UTextureRenderTarget2D>(Owner);
+	Replacement->InitCustomFormat(64, 64, PF_B8G8R8A8, true);
+	TestTrue(TEXT("Registry permits a deliberate owner change"), FVaCuusTextureRegistry::RegisterTexture(Key, Replacement));
+	Preview->UnregisterComponent();
+	TestTrue(TEXT("The old producer cannot remove a new owner's key"), FVaCuusTextureRegistry::IsRegisteredTexture(Key, Replacement));
+	FVaCuusTextureRegistry::UnregisterTexture(Key);
+	TestTrue(TEXT("Teardown"), RunFrames(*Thread, 2));
+	FlushRenderingCommands();
 	return true;
 }
 

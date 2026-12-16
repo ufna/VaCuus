@@ -3,6 +3,7 @@
 #include "VaCuusRmlDocumentHost.h"
 
 #include "VaCuusDefines.h"
+#include "VaCuusPanelScheduler.h"
 #include "VaCuusFrameSink.h"
 #include "VaCuusInteractiveSnapshot.h"
 #include "VaCuusRecordingRenderInterface.h"
@@ -32,8 +33,10 @@ static const char* GMemorySourceName = "vacuus://memory.rml";
 static constexpr uint64 GSnapshotLogInterval = 600;
 }	 // namespace VaCuusRmlDocumentHost
 
-FVaCuusRmlDocumentHost::FVaCuusRmlDocumentHost(const TSharedRef<IVaCuusFrameSink>& InSink)
+FVaCuusRmlDocumentHost::FVaCuusRmlDocumentHost(const TSharedRef<IVaCuusFrameSink>& InSink,
+	TSharedPtr<FVaCuusPanelBudget> InBudget)
 	: Sink(InSink)
+	, PanelBudget(MoveTemp(InBudget))
 {
 	// Runs on the owner's thread (the UI thread may not even exist yet). Nothing
 	// RmlUi-affine may happen here -- that is Initialize()'s job.
@@ -148,6 +151,7 @@ void FVaCuusRmlDocumentHost::SetViewSize(FIntPoint InViewSize)
 	}
 
 	ViewSize = InViewSize;
+	bPanelNeedsFrame = true;
 	if (Context)
 	{
 		Context->SetDimensions(Rml::Vector2i(ViewSize.X, ViewSize.Y));
@@ -206,6 +210,7 @@ void FVaCuusRmlDocumentHost::AdoptDocument(Rml::ElementDocument* NewDocument, co
 
 	CloseDocument();
 	Document = NewDocument;
+	bPanelNeedsFrame = true;
 
 	// FocusFlag::Document, spelled out rather than left to the default, because
 	// keyboard and pad navigation are DEAD without it. Tab, the arrow keys and
@@ -337,6 +342,7 @@ void FVaCuusRmlDocumentHost::SetVisible(bool bVisible)
 		return;
 	}
 
+	bPanelNeedsFrame = true;
 	// HIDE THE DOCUMENT rather than stop recording the view. Hide still works, but not by
 	// the mechanism this comment used to describe, and the correction matters because the old
 	// wording sends a reader looking for a bug that is not there.
@@ -607,6 +613,17 @@ void FVaCuusRmlDocumentHost::RecordAndPublishFrame()
 {
 	check(FVaCuusUIThread::IsInUIThread());
 	check(HasView());
+
+	// Apply the rate after the command, model, script and decode drains. Loading,
+	// resizing and clearing a document must still publish even on a paused panel.
+	if (PanelBudget)
+	{
+		if (!PanelBudget->IsDue(FPlatformTime::Seconds(), bPanelNeedsFrame || bOwesClearingFrame))
+		{
+			return;
+		}
+		bPanelNeedsFrame = false;
+	}
 
 	// Context.cpp:178-186 resets the delay on Update. Any finite request, including
 	// the animation tick in Element.cpp:153-156, keeps the full frame cadence.

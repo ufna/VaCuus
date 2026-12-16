@@ -25,6 +25,7 @@
 #define VACUUS_MODE_RADIAL 1
 #define VACUUS_MODE_CONIC 2
 #define VACUUS_MODE_GLASS_PANEL 3
+#define VACUUS_MODE_ROUNDED_BOX 4
 
 // == VaCuusMaxGradientStops (VaCuusCommandBuffer.h) == the reference backend's
 // MAX_NUM_STOPS (RmlUi_Renderer_GL3.cpp:40); the static_assert next to
@@ -43,6 +44,65 @@ float2 BuiltinDimensions; // builtins: paint-box size in px (UV is normalized)
 int NumStops;
 float4 StopColors[VACUUS_MAX_NUM_STOPS]; // premultiplied RGBA
 float4 StopPositions[VACUUS_MAX_NUM_STOPS / 4]; // four stops per register, [i>>2][i&3]
+
+float4 BoxRadii;
+float4 BoxStroke;
+float BoxThickness;
+
+// VaCuus #33. The field stores signed distance and the exact local normal.
+// Treat each corner independently. A large single radius can cross the box midpoint.
+void RoundCorner(inout float3 field, float2 delta, float radius, float2 direction)
+{
+	if (min(delta.x, delta.y) > 0.0)
+	{
+		float len = length(delta);
+		if (len - radius > field.x)
+			field = float3(len - radius, direction * delta / max(len, 1e-6));
+	}
+}
+
+float3 RoundedField(float2 p, float2 size, float4 radii)
+{
+	float2 d = p - 0.5 * size;
+	float2 q = abs(d) - 0.5 * size;
+	float3 field = q.x > q.y ? float3(q.x, sign(d.x), 0.0) : float3(q.y, 0.0, sign(d.y));
+	if (radii.x == radii.y && radii.x == radii.z && radii.x == radii.w)
+	{
+		RoundCorner(field, q + radii.x, radii.x, sign(d));
+	}
+	else
+	{
+		float2 opposite = size - p;
+		RoundCorner(field, radii.x - p, radii.x, float2(-1.0, -1.0));
+		RoundCorner(field, radii.y - float2(opposite.x, p.y), radii.y, float2(1.0, -1.0));
+		RoundCorner(field, radii.z - opposite, radii.z, float2(1.0, 1.0));
+		RoundCorner(field, radii.w - float2(p.x, opposite.y), radii.w, float2(-1.0, 1.0));
+	}
+	return field;
+}
+
+// Project a unit screen pixel onto the normal and integrate its area on one
+// side of the tangent. The projection of a square has two triangular tails.
+float BoxCoverage(float distanceToEdge, float2 span)
+{
+	float a = max(max(span.x, span.y), 1e-6);
+	float b = min(span.x, span.y);
+	float h = max(0.5 * (a + b) - abs(distanceToEdge), 0.0);
+	float tail = h < b ? 0.5 * h * h / max(a * b, 1e-12) : (h - 0.5 * b) / a;
+	return distanceToEdge > 0.0 ? tail : 1.0 - tail;
+}
+
+float4 RoundedBox(float2 uv, float2 size, float4 radii, float thickness, float4 fill, float4 stroke)
+{
+	float3 field = RoundedField(uv, size, radii);
+	float2 span = abs(float2(dot(field.yz, ddx(uv)), dot(field.yz, ddy(uv))));
+	float outer = BoxCoverage(field.x, span);
+	if (thickness <= 0.0)
+		return fill * outer;
+	float inner = BoxCoverage(field.x + thickness, span);
+	// The two premultiplied regions partition a single pixel without a seam.
+	return fill * inner + stroke * (outer - inner);
+}
 
 float GetStopPosition(int Index)
 {
@@ -160,6 +220,11 @@ void MainGradientPS(
 
 	float4 Fill = float4(0.0f, 0.0f, 0.0f, 0.0f);
 
+	if (GradientMode == VACUUS_MODE_ROUNDED_BOX)
+	{
+		OutColor = RoundedBox(UV, BuiltinDimensions, BoxRadii, BoxThickness, Color, BoxStroke);
+		return;
+	}
 	if (GradientMode == VACUUS_MODE_GLASS_PANEL)
 	{
 		Fill = GlassPanel(UV);

@@ -1,0 +1,11 @@
+{
+    "name": "summit-ops",
+    "type": "module",
+    "private": true,
+    "vacuus": {
+        "entry": "src/ops.tsx",
+        "outDir": "SummitOps",
+        "bundleName": "ops.js"
+    },
+    "dependencies": { "@vacuus/preact": "*" }
+}

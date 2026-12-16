@@ -20,6 +20,14 @@ class IVaCuusDocumentHost;
 class UScriptStruct;
 struct FVaCuusInputEvent;
 struct FVaCuusUICommand;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+struct FVaCuusAgentQuery
+{
+	FString Request;
+	FString Response;
+	std::atomic<bool> Ready{false};
+};
+#endif
 struct FVaCuusUIQueues;
 struct FVaCuusViewStatus;
 
@@ -180,7 +188,7 @@ public:
 	void EnqueueLoadDocumentFromMemory(uint32 ViewId, const FString& RmlSource, uint64 LoadSerial, FIntPoint ViewSize = FIntPoint::ZeroValue);
 	void EnqueueCloseDocument(uint32 ViewId);
 	/** DpRatio: physical pixels per `dp` for the view's context; 0 leaves the current ratio. */
-	void EnqueueResize(uint32 ViewId, FIntPoint ViewSize, float DpRatio = 0.0f);
+	void EnqueueResize(uint32 ViewId, FIntPoint ViewSize, float DpRatio = 0.0f, FIntVector4 SafeArea = FIntVector4(0));
 	void EnqueueSetVisible(uint32 ViewId, bool bVisible);
 
 	/**
@@ -208,6 +216,9 @@ public:
 	void EnqueueCallScriptFunction(uint32 ViewId, const FString& FunctionPath, TArray<FVaCuusJsValue> Args);
 
 	void EnqueueShutdown();
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	void EnqueueAgent(uint32 ViewId, TSharedRef<FVaCuusAgentQuery> Query);
+#endif
 
 	/**
 	 * Creates Model's data model on the view's Rml::Context and binds its variables to the
@@ -555,6 +566,10 @@ private:
 
 	/** Answers every pending query against the tree this frame just laid out, then empties the list. */
 	void AnswerBoundsQueries(bool bShuttingDown);
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	TArray<TPair<uint32, TSharedRef<FVaCuusAgentQuery>>> AgentRequests;
+	void AnswerAgent(uint32 ViewId, FVaCuusAgentQuery& Query);
+#endif
 
 	/** Game thread -> UI thread transport; allocated in the constructor, never null. */
 	TUniquePtr<FVaCuusUIQueues> Queues;

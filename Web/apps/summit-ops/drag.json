@@ -1,0 +1,16 @@
+[
+    {"wait": 5},
+    {"click":"track"},
+    {"wait": 6},
+    {"expect":{"id":"apply","focused":true}},
+    {"key":"back"},
+    {"wait": 5},
+    {"expect":{"id":"track","focused":true}},
+    {"click":"tab-pack"},
+    {"wait": 5},
+    {"click":"split"},
+    {"drag":{"from":"pockets-a","to":"pockets-b"}},
+    {"wait": 4},
+    {"expect":{"id":"pockets-a","contains":"Cell × 4"}},
+    {"expect":{"id":"pockets-b","contains":"Cell × 4"}}
+]

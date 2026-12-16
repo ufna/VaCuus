@@ -296,7 +296,7 @@ public:
 	 * DpRatio 0 means "no opinion": the view keeps the ratio it has (1 until told otherwise),
 	 * which is what a world panel wants -- its DrawSize is its pixel size, with no DPI curve.
 	 */
-	void Resize(FIntPoint ViewSize, float DpRatio = 0.0f);
+	void Resize(FIntPoint ViewSize, float DpRatio = 0.0f, FIntVector4 SafeArea = FIntVector4(0));
 
 	//~ ------------------------------------------------------------------ Data binding (M3a)
 	//~
@@ -836,6 +836,7 @@ private:
 	uint64 LastBroadcastLoadSerial = 0;
 
 	/** Last size pushed to the UI thread; resize commands are only sent on change. */
+	FIntVector4 LastSafeArea = FIntVector4(0);
 	FIntPoint LastViewSize = FIntPoint::ZeroValue;
 
 	/** The last dp ratio sent; 0 until a caller with an opinion sends one. Game thread. */

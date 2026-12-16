@@ -285,6 +285,75 @@ void main() {
 }
 )";
 
+static const char* shader_frag_rounded_box = RMLUI_SHADER_HEADER R"(
+uniform vec2 _dimensions;
+uniform vec4 _radii;
+uniform vec4 _color;
+uniform float _thickness;
+in vec2 fragTexCoord;
+in vec4 fragColor;
+out vec4 finalColor;
+
+// VaCuus #33. The field stores signed distance and the exact local normal.
+// Treat each corner independently. A large single radius can cross the box midpoint.
+void RoundCorner(inout vec3 field, vec2 delta, float radius, vec2 direction)
+{
+	if (min(delta.x, delta.y) > 0.0)
+	{
+		float len = length(delta);
+		if (len - radius > field.x)
+			field = vec3(len - radius, direction * delta / max(len, 1e-6));
+	}
+}
+
+vec3 RoundedField(vec2 p, vec2 size, vec4 radii)
+{
+	vec2 d = p - 0.5 * size;
+	vec2 q = abs(d) - 0.5 * size;
+	vec3 field = q.x > q.y ? vec3(q.x, sign(d.x), 0.0) : vec3(q.y, 0.0, sign(d.y));
+	if (radii.x == radii.y && radii.x == radii.z && radii.x == radii.w)
+	{
+		RoundCorner(field, q + radii.x, radii.x, sign(d));
+	}
+	else
+	{
+		vec2 opposite = size - p;
+		RoundCorner(field, radii.x - p, radii.x, vec2(-1.0, -1.0));
+		RoundCorner(field, radii.y - vec2(opposite.x, p.y), radii.y, vec2(1.0, -1.0));
+		RoundCorner(field, radii.z - opposite, radii.z, vec2(1.0, 1.0));
+		RoundCorner(field, radii.w - vec2(p.x, opposite.y), radii.w, vec2(-1.0, 1.0));
+	}
+	return field;
+}
+
+// Project a unit screen pixel onto the normal and integrate its area on one
+// side of the tangent. The projection of a square has two triangular tails.
+float BoxCoverage(float distanceToEdge, vec2 span)
+{
+	float a = max(max(span.x, span.y), 1e-6);
+	float b = min(span.x, span.y);
+	float h = max(0.5 * (a + b) - abs(distanceToEdge), 0.0);
+	float tail = h < b ? 0.5 * h * h / max(a * b, 1e-12) : (h - 0.5 * b) / a;
+	return distanceToEdge > 0.0 ? tail : 1.0 - tail;
+}
+
+vec4 RoundedBox(vec2 uv, vec2 size, vec4 radii, float thickness, vec4 fill, vec4 stroke)
+{
+	vec3 field = RoundedField(uv, size, radii);
+	vec2 span = abs(vec2(dot(field.yz, dFdx(uv)), dot(field.yz, dFdy(uv))));
+	float outer = BoxCoverage(field.x, span);
+	if (thickness <= 0.0)
+		return fill * outer;
+	float inner = BoxCoverage(field.x + thickness, span);
+	// The two premultiplied regions partition a single pixel without a seam.
+	return fill * inner + stroke * (outer - inner);
+}
+
+void main() {
+	finalColor = RoundedBox(fragTexCoord, _dimensions, _radii, _thickness, fragColor, _color);
+}
+)";
+
 enum class ProgramId {
 	None,
 	Color,
@@ -296,6 +365,7 @@ enum class ProgramId {
 	BlendMask,
 	Blur,
 	DropShadow,
+	RoundedBox,
 	Count,
 };
 enum class VertShaderId {
@@ -314,6 +384,7 @@ enum class FragShaderId {
 	BlendMask,
 	Blur,
 	DropShadow,
+	RoundedBox,
 	Count,
 };
 enum class UniformId {
@@ -335,6 +406,8 @@ enum class UniformId {
 	NumStops,
 	Value,
 	Dimensions,
+	Radii,
+	Thickness,
 	Count,
 };
 
@@ -342,7 +415,7 @@ namespace Gfx {
 
 static const char* const program_uniform_names[(size_t)UniformId::Count] = {"_translate", "_transform", "_tex", "_color", "_color_matrix",
 	"_texelOffset", "_texCoordMin", "_texCoordMax", "_texMask", "_weights[0]", "_func", "_p", "_v", "_stop_colors[0]", "_stop_positions[0]",
-	"_num_stops", "_value", "_dimensions"};
+	"_num_stops", "_value", "_dimensions", "_radii", "_thickness"};
 
 enum class VertexAttribute { Position, Color0, TexCoord0, Count };
 static const char* const vertex_attribute_names[(size_t)VertexAttribute::Count] = {"inPosition", "inColor0", "inTexCoord0"};
@@ -380,6 +453,7 @@ static const FragShaderDefinition frag_shader_definitions[] = {
 	{FragShaderId::BlendMask,   "blend_mask",   shader_frag_blend_mask},
 	{FragShaderId::Blur,        "blur",         shader_frag_blur},
 	{FragShaderId::DropShadow,  "drop_shadow",  shader_frag_drop_shadow},
+	{FragShaderId::RoundedBox,  "rounded_box",  shader_frag_rounded_box},
 };
 static const ProgramDefinition program_definitions[] = {
 	{ProgramId::Color,       "color",        VertShaderId::Main,        FragShaderId::Color},
@@ -391,6 +465,7 @@ static const ProgramDefinition program_definitions[] = {
 	{ProgramId::BlendMask,   "blend_mask",   VertShaderId::Passthrough, FragShaderId::BlendMask},
 	{ProgramId::Blur,        "blur",         VertShaderId::Blur,        FragShaderId::Blur},
 	{ProgramId::DropShadow,  "drop_shadow",  VertShaderId::Passthrough, FragShaderId::DropShadow},
+	{ProgramId::RoundedBox,  "rounded_box",  VertShaderId::Main,        FragShaderId::RoundedBox},
 };
 // clang-format on
 
@@ -1607,7 +1682,7 @@ void RenderInterface_GL3::ReleaseFilter(Rml::CompiledFilterHandle filter)
 	delete reinterpret_cast<CompiledFilter*>(filter);
 }
 
-enum class CompiledShaderType { Invalid = 0, Gradient, Creation };
+enum class CompiledShaderType { Invalid = 0, Gradient, Creation, RoundedBox };
 struct CompiledShader {
 	CompiledShaderType type;
 
@@ -1620,6 +1695,8 @@ struct CompiledShader {
 
 	// Shader
 	Rml::Vector2f dimensions;
+	Rml::Vector4f radii, stroke;
+	float thickness;
 };
 
 Rml::CompiledShaderHandle RenderInterface_GL3::CompileShader(const Rml::String& name, const Rml::Dictionary& parameters)
@@ -1643,7 +1720,15 @@ Rml::CompiledShaderHandle RenderInterface_GL3::CompileShader(const Rml::String& 
 
 	CompiledShader shader = {};
 
-	if (name == "linear-gradient")
+	if (name == "rounded-box")
+	{
+		shader.type = CompiledShaderType::RoundedBox;
+		shader.dimensions = Rml::Get(parameters, "dimensions", Rml::Vector2f(0.f));
+		shader.radii = Rml::Get(parameters, "radii", Rml::Vector4f(0.f));
+		shader.stroke = Rml::Get(parameters, "stroke", Rml::Vector4f(0.f));
+		shader.thickness = Rml::Get(parameters, "thickness", 0.f);
+	}
+	else if (name == "linear-gradient")
 	{
 		shader.type = CompiledShaderType::Gradient;
 		const bool repeating = Rml::Get(parameters, "repeating", false);
@@ -1698,6 +1783,19 @@ void RenderInterface_GL3::RenderShader(Rml::CompiledShaderHandle shader_handle, 
 
 	switch (type)
 	{
+	case CompiledShaderType::RoundedBox:
+	{
+		UseProgram(ProgramId::RoundedBox);
+		glUniform2f(GetUniformLocation(UniformId::Dimensions), shader.dimensions.x, shader.dimensions.y);
+		glUniform4f(GetUniformLocation(UniformId::Radii), shader.radii.x, shader.radii.y, shader.radii.z, shader.radii.w);
+		glUniform4f(GetUniformLocation(UniformId::Color), shader.stroke.x, shader.stroke.y, shader.stroke.z, shader.stroke.w);
+		glUniform1f(GetUniformLocation(UniformId::Thickness), shader.thickness);
+		SubmitTransformUniform(translation);
+		glBindVertexArray(geometry.vao);
+		glDrawElements(GL_TRIANGLES, geometry.draw_count, GL_UNSIGNED_INT, (const GLvoid*)0);
+		glBindVertexArray(0);
+	}
+	break;
 	case CompiledShaderType::Gradient:
 	{
 		RMLUI_ASSERT(shader.stop_positions.size() == shader.stop_colors.size());

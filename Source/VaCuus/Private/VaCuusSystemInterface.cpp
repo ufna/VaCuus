@@ -18,6 +18,8 @@ namespace VaCuusTestClock
 {
 	static std::atomic<int32> PreviewTick{-1};
 
+	bool IsStepping() { return PreviewTick.load() >= 0; }
+
 	void SetPreviewTick(int32 Tick)
 	{
 		check(IsInGameThread());

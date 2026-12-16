@@ -49,7 +49,8 @@ FString NormalizePath(const FString& InPath)
 bool IsPluginRuntimeAsset(const FString& NormalizedPath)
 {
 	// Already lowercase (NormalizePath), so a plain suffix test is the case-insensitive one.
-	return NormalizedPath.EndsWith(TEXT(".rcss")) || NormalizedPath.EndsWith(TEXT(".ttf")) || NormalizedPath.EndsWith(TEXT(".otf"));
+	return NormalizedPath.EndsWith(TEXT(".rcss")) || NormalizedPath.EndsWith(TEXT(".css")) ||
+		NormalizedPath.EndsWith(TEXT(".ttf")) || NormalizedPath.EndsWith(TEXT(".otf"));
 }
 
 bool IsExcludedTestPath(const FString& NormalizedPath)
@@ -65,7 +66,7 @@ TConstArrayView<const TCHAR*> GetPackedExtensions()
 	// (non-Shipping), and -- for the reloadable subset -- the live-reload watcher.
 	// The Build.cs comment records why exactly these formats.
 	static const TCHAR* Extensions[] = {
-		TEXT("rml"), TEXT("rcss"), TEXT("js"), TEXT("mjs"),
+		TEXT("rml"), TEXT("rcss"), TEXT("css"), TEXT("js"), TEXT("mjs"),
 		TEXT("png"), TEXT("jpg"), TEXT("jpeg"), TEXT("svg"), TEXT("json"), TEXT("ttf"), TEXT("otf")};
 	return Extensions;
 }

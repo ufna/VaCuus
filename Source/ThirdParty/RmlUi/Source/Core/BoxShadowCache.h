@@ -17,6 +17,7 @@ struct BoxShadowRenderable : NonCopyMoveable {
 	CallbackTexture texture;
 	Geometry geometry;
 	Geometry background_border_geometry;
+	CompiledShader background_shader;
 	const BoxShadowGeometryInfo& cache_key;
 };
 

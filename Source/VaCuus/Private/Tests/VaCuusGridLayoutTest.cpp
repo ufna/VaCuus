@@ -154,9 +154,25 @@ body { display: block; width: 100%; height: 100%; font-size: 10px; --pad: 10dp; 
 
 	if (Rml::Element* Board = Document->GetElementById("board"))
 	{
+		TestTrue(TEXT("Two-axis content alignment"), Board->SetProperty("place-content", "end center"));
+		TestTrue(TEXT("Percentage corner with offset"), Board->SetProperty("border-radius", "calc(50% - 1dp)"));
+		Context->Update();
+		TestTrue(TEXT("Content alignment expands in CSS order"),
+			Board->GetComputedValues().align_content() == Rml::Style::AlignContent::FlexEnd &&
+			Board->GetComputedValues().justify_content() == Rml::Style::JustifyContent::Center);
+		TestEqual(TEXT("Radius uses short side"), Board->GetComputedValues().border_top_left_radius(), 48.f);
 		TestTrue(TEXT("Replace expression"), Board->SetProperty("width", "50%"));
 		Context->Update();
 		CheckBox("board", 0, 0, 90, 100);
+		TestEqual(TEXT("Radius follows width after resize"), Board->GetComputedValues().border_top_left_radius(), 43.f);
+		TestTrue(TEXT("Restore fixed radius"), Board->SetProperty("border-radius", "4px"));
+		TestTrue(TEXT("CSS border"), Board->SetProperty("border", "#fa0 solid 2px"));
+		Context->Update();
+		TestEqual(TEXT("Percentage no longer applies"), Board->GetComputedValues().border_top_left_radius(), 4.f);
+		TestEqual(TEXT("Stroke applies"), Board->GetComputedValues().border_right_width(), 2.f);
+		TestTrue(TEXT("Remove border"), Board->SetProperty("border", "none"));
+		Context->Update();
+		TestEqual(TEXT("Stroke removed"), Board->GetComputedValues().border_right_width(), 0.f);
 	}
 
 	const auto Reject = [this](const char* Name, const char* Value)
@@ -186,6 +202,9 @@ body { display: block; width: 100%; height: 100%; font-size: 10px; --pad: 10dp; 
 	TestFalse(TEXT("Reject extra area edge"), Rml::StyleSheetSpecification::ParsePropertyDeclaration(Parsed, "grid-area", "1/2/3/4/5"));
 	TestFalse(TEXT("Reject malformed last track"), Rml::StyleSheetSpecification::ParsePropertyDeclaration(Parsed, "grid-template", "22px / bad"));
 	TestTrue(TEXT("Grid shorthand rejection is atomic"), Parsed.GetProperties().empty());
+	TestFalse(TEXT("Reject unsupported border style"),
+		Rml::StyleSheetSpecification::ParsePropertyDeclaration(Parsed, "border", "3px dashed red"));
+	TestTrue(TEXT("Unsupported border leaves no partial width"), Parsed.GetProperties().empty());
 	return true;
 }
 
