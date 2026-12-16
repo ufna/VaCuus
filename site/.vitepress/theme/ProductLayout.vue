@@ -1,5 +1,5 @@
 <script setup>
-import { ref, shallowRef, watch, provide, defineAsyncComponent, nextTick } from 'vue'
+import { computed, ref, shallowRef, watch, provide, defineAsyncComponent, nextTick } from 'vue'
 import { Content, useRoute } from 'vitepress'
 import { DOWNLOAD_URL, TERMS_URL, CONTACT_EMAIL } from './commerce.js'
 import AuthorCredit from './AuthorCredit.vue'
@@ -13,6 +13,17 @@ const menu = ref(false)
 const navButton = ref(null)
 const dialog = ref(null)
 const media = ref('')
+const movies = {
+  movie: {
+    title: 'Northbound', duration: '0:18', src: '/northbound/northbound.mp4', poster: '/northbound/kit-thumb.webp',
+    label: 'Northbound gear selection, timed boosts, and summit results'
+  },
+  basecamp: {
+    title: 'Basecamp tour', duration: '0:22', src: '/northbound/basecamp.mp4?v=60fps', poster: '/northbound/basecamp-cover.webp',
+    label: 'Expedition Basecamp suit selection, radio call, trail map and cache'
+  }
+}
+const movie = computed(() => movies[media.value])
 const main = ref(null)
 const { active, enabled } = usePageMotion(media)
 useEntrances(main, route, enabled)
@@ -94,8 +105,8 @@ watch(() => route.path, () => {
       @click.self="dialog.close()" @keydown.left="step(-1)" @keydown.right="step(1)">
       <section v-if="media" class="viewer">
         <div class="viewer-head">
-          <span class="micro" id="modal-title">{{ media==='image' ? slides[slide].name : 'Northbound' }}</span>
-          <span class="viewer-detail">{{ media==='image' ? 'Unreal Engine' : media==='play' ? 'Playable web sample' : 'VaCuus Preview / 0:18' }}</span>
+          <span class="micro" id="modal-title">{{ media==='image' ? slides[slide].name : movie?.title ?? 'Northbound' }}</span>
+          <span class="viewer-detail">{{ media==='image' ? 'Unreal Engine' : movie ? 'VaCuus Preview / ' + movie.duration : 'Playable web sample' }}</span>
           <button aria-label="Close" class="square" autofocus @click="dialog.close()"><Icon name="close"/></button>
         </div>
         <template v-if="media==='image'">
@@ -109,11 +120,10 @@ watch(() => route.path, () => {
             <a :href="slides[slide].src" target="_blank" rel="noopener">Full size <Icon name="external" :size="15"/></a>
           </div>
         </template>
-        <template v-else-if="media==='movie'">
-          <video src="/northbound/northbound.mp4" poster="/northbound/kit-thumb.webp" autoplay controls playsinline muted
-            aria-label="Northbound gear selection, timed boosts, and summit results"></video>
+        <template v-else-if="movie">
+          <video :src="movie.src" :poster="movie.poster" autoplay controls playsinline muted :aria-label="movie.label"></video>
           <div class="viewer-foot"><span>Video without audio</span>
-            <a href="/northbound/northbound.mp4" download>Save MP4 <Icon name="down" :size="16"/></a></div>
+            <a :href="movie.src" download>Save MP4 <Icon name="down" :size="16"/></a></div>
         </template>
         <Play v-else :index="item" />
       </section>

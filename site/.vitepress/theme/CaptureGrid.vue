@@ -7,7 +7,8 @@ const open = inject('openMedia')
 const filter = ref('All')
 const filters = ['All', ...new Set(captures.map(s => s.group))]
 const shots = computed(() => {
-  if (props.featured) return captures.slice(0,3)
+  // Basecamp already plays in the homepage lead.
+  if (props.featured) return captures.filter(s => s.docs !== '/docs/basecamp').slice(0,3)
   return captures.filter(s => filter.value==='All' || filter.value===s.group)
 })
 function enlarge(shot) {

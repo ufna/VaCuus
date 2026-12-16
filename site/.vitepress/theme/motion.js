@@ -97,22 +97,36 @@ export function useSequence(element, durations) {
   return { enabled, stage, running, playing, timed, select, replay, toggle }
 }
 
-// Only the three illustration layers move. Buttons and hit targets stay anchored.
+// Load the small silent loop only when the screen can actually play it.
+// The poster and the full-size player still work when autoplay is unavailable.
+export function useInlineTour(video) {
+  const { active } = inject(motionKey)
+  const visible = useInView(video)
+  watch([active, visible], ([on, inView], _, cleanup) => {
+    const player = video.value
+    if (!player || !on || !inView || navigator.connection?.saveData) return
+    if (!player.src) player.src = '/northbound/basecamp-inline.mp4'
+    player.muted = true
+    player.play().catch(() => { /* Keep the poster if the browser blocks autoplay. */ })
+    cleanup(() => player.pause())
+  })
+}
+
+// Keep the video, controls and hit targets anchored while the scenery moves.
 export function useDepth(scene) {
   const { active } = inject(motionKey)
   const visible = useInView(scene)
   watch([visible, active], ([inView, on], previous, cleanup) => {
     if (!inView || !on) return
     const el = scene.value
-    const layers = ['.peaks', '.portrait', '.wind'].map(selector => el.querySelector(selector))
+    const layers = ['.peaks', '.wind'].map(selector => el.querySelector(selector))
     let x = 0, y = 0, frame = 0
     function draw() {
       frame = 0
       const depth = Math.min(1, window.scrollY / el.clientHeight)
       const mobile = el.clientWidth <= 760
       layers[0].style.translate = `${x * -9}px ${y * -6 + depth * (mobile ? 34 : 96)}px`
-      layers[1].style.translate = `${x * 12}px ${y * 7 + depth * (mobile ? 11 : 33)}px`
-      layers[2].style.translate = `${x * 24}px ${y * 14 - depth * 65}px`
+      layers[1].style.translate = `${x * 24}px ${y * 14 - depth * 65}px`
     }
     function queue() {
       if (!frame) frame = requestAnimationFrame(draw)

@@ -74,7 +74,7 @@
   text-transform: uppercase; font: 600 12px/1.3 var(--vc-font-mono); letter-spacing: .12em;
 }
 
-/* Layered Northbound artwork keeps the face and the inventory independent of the text column. */
+/* The inline tour and its full-size player share a 16:9 frame. */
 .scene { overflow: hidden; position: relative; isolation: isolate; background: #071931; }
 .peaks, .scene::before, .scene::after, .wind { position: absolute; pointer-events: none; inset: 0; }
 .scene .peaks { background: url('/northbound/summit.webp') center 24%/cover; transform: scaleX(-1); z-index: -4; }
@@ -84,12 +84,31 @@
     linear-gradient(0deg,#020d25ba, transparent 34%);
 }
 .scene::after { content: ''; z-index: -1; background: linear-gradient(0deg, #050e22d9, transparent 23%); }
-.opening { position: relative; min-height: clamp(610px,47vw,745px); display: flex; align-items: center; }
-.portrait { position: absolute; z-index: -2; width: 56%; right: 2%; top: 5%; }
-.portrait img { width: 100%; height: auto; }
-.glint { position: absolute; top: 4.8%; left: 57.65%; background: #fff; box-shadow: 0 0 23px 10px #ffbd2a; animation: glint 6s ease infinite; }
-.glint::before,.glint::after { content:''; position:absolute; inset:-1px -40px; background:linear-gradient(to right,transparent,#fff,transparent); }
-.glint::after { transform:rotate(85deg) scaleX(.7); }
+.opening {
+  position: relative; min-height: clamp(610px,47vw,745px); display:grid; align-items:center;
+  grid-template-columns: minmax(0,40fr) minmax(0,57fr); column-gap:3%; padding-block: 46px;
+}
+.field-demo { min-width:0; }
+.tour { display:block; width:100%; text-align:left; filter:drop-shadow(0 18px 22px #01081777); }
+.tour-heading {
+  display:flex; align-items:center; gap:13px; width:fit-content; padding:10px 24px 10px 14px;
+  background: #070f1cef; color:#fff; font:var(--display); font-size:clamp(21px,1.8vw,28px);
+  text-transform:uppercase; clip-path:polygon(0 0,calc(100% - 13px) 0,100% 100%,0 100%);
+}
+.tour-heading .micro { color:#bcd3ec; font-size:11px; }
+.tour-heading svg { color:var(--gold); }
+.tour-screen {
+  display:block; position:relative; border: 1px solid #9ed5ff99; background:#051024;
+  box-shadow:0 0 0 5px #06112475; transition:border-color .2s,box-shadow .2s;
+}
+.tour-screen::before,.tour-screen::after {
+  content:''; position:absolute; width:42px; height:14px; border:solid var(--gold); z-index:1;
+}
+.tour-screen::before { top:-2px; left:-2px; border-width:3px 0 0 3px; }
+.tour-screen::after { bottom:-2px; right:-2px; border-width:0 3px 3px 0; }
+.tour video { display:block; width:100%; height:auto; aspect-ratio:16/9; pointer-events:none; }
+.tour:hover .tour-screen { border-color:var(--gold); box-shadow:0 0 0 5px #06112499,0 0 25px #ffda2329; }
+.tour:hover .tour-heading { color:var(--gold); }
 .eyebrow { gap: 14px; color: #eef4ff; white-space: nowrap; filter: drop-shadow(0 2px 3px #020d2680); }
 .eyebrow svg { width: clamp(32px,3vw,42px); height: auto; color: white; }
 .eyebrow strong {
@@ -113,10 +132,11 @@
 .pitch .buttons { margin-top: 32px; }
 .pitch .terms { color: #b8c8df; font-size: 14px; margin-top: 18px; max-width: none; }
 .pitch .terms a:hover { color: var(--gold); text-decoration: underline; }
-.belt { position: absolute; right: 7%; bottom: 6%; width: 39%; max-width: 615px; text-align: right; }
-.item-info { justify-content: flex-end; gap: 16px; padding-right: 1%; margin-bottom: 17px; filter: drop-shadow(1px 2px 4px #010817); }
-.item-name { font: var(--display); font-size: clamp(22px,2.1vw,34px); text-shadow: 1px 2px #07162a; animation: item .25s ease both; }
-.product .item-weight { color: var(--gold); background: #08142bdb; padding: 5px 10px; transform: skew(-9deg); font-size: 13px; }
+.belt { display:flex; gap:5%; align-items:center; justify-content:space-between; margin:30px 0 0 10px; }
+.belt .slots { max-width:440px; width:62%; gap:1.6%; }
+.item-info { flex-direction:column; align-items:flex-end; filter:drop-shadow(1px 2px 4px #010817); }
+.item-name { display:flex; align-items:center; gap:10px; font:var(--display); font-size:clamp(19px,1.65vw,26px); text-shadow:1px 2px #07162a; animation:item .25s ease both; white-space:nowrap; }
+.product .item-weight { color:var(--gold); background:#08142bdb; padding:4px 7px; transform:skew(-9deg); font-size:11px; }
 .slots { display: flex; gap: 1%; width:100%; align-items: center; }
 .slots button { position: relative; flex: 1; min-width: 0; aspect-ratio: .86; transform: skewX(-11deg); border: 1px solid #bddcff9c; background: linear-gradient(150deg,#1d3654ed,#030b1bf5 81%); box-shadow: 1px 7px 10px #02071955; border-radius: 3px; }
 .slots button[aria-pressed=true] {
@@ -128,7 +148,7 @@
 .slots .slot-art { position: absolute; width: 102%; aspect-ratio: 1; top: 50%; left: 50%; background: url('/northbound/gear-small.webp') 0 0/300% 200%; transform: translate(-50%,-50%) skewX(11deg); transition: transform .24s; }
 .trial .slot-art { background-image:url('/northbound/gear.webp'); }
 .slots button:is(:hover,:focus-visible) .slot-art { transform: translate(-50%,-55%) skewX(11deg) scale(1.08); }
-.launch { margin: 14px 0 0 auto; color: #fff; gap: 9px; text-shadow: 0 1px 4px #06122f; font-size: 16px; font-weight: 700; min-height: 32px; }
+.launch { white-space:nowrap; margin: 6px 0 0 auto; color: #fff; gap: 9px; text-shadow: 0 1px 4px #06122f; font-size: 16px; font-weight: 700; min-height: 32px; }
 .launch svg:first-child { color:var(--gold); }
 .launch:hover { color:var(--gold); transform:translateX(3px); }
 .ribbon { background: #0d192b; border-block: 1px solid var(--line); }
@@ -139,7 +159,6 @@
 .product .supported a { color: var(--gold); }
 .supported a:hover { color: white; }
 .slashes, .kicker::before { content: ''; display: inline-block; transform:skewX(-23deg); width: 25px; height: 15px; background: repeating-linear-gradient(90deg,var(--gold) 0 5px,transparent 5px 10px); }
-@keyframes glint { 0%,35%,60%,100% { opacity:0; transform:scale(.3) rotate(-30deg) } 48% { opacity:.9; transform:scale(1.4) rotate(25deg) } }
 @keyframes item { from { opacity:0; transform:translateX(20px) } to { opacity:1; transform:none; } }
 
 /* The capture grid and the in-depth pages share the same rhythm. */
@@ -281,9 +300,6 @@ html:has(.lightbox[open]) { overflow:hidden; }
 .hit { top:40%; left:35%; color:var(--gold); font:var(--display); font-size:clamp(32px,4vw,64px); text-transform:uppercase; }
 
 
-@media (min-width:1201px) {
-  .portrait { right:-1%; }
-}
 @media (min-width:1700px) {
   .scene .peaks { background-size: 1800px auto; background-repeat:no-repeat; mask-image:linear-gradient(90deg, transparent,black 15%,black 80%,transparent); }
   .scene { background:linear-gradient(100deg,#051329 45%,#294c8c 90%); }
@@ -292,13 +308,13 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .product { --gutter:4.7vw; --nav:70px; }
   .mast nav { gap:21px; }
   .mast nav a { font-size:14px; }
-  .opening { min-height:560px; }
-  .portrait { width:62%; top:9%; right:-6%; }
-  .pitch { padding-block:62px 76px; }
+  .opening { min-height:560px; grid-template-columns:minmax(0,42fr) minmax(0,55fr); }
+  .belt { margin-top:24px; }
+  .belt .slots { width:58%; }
   .product .pitch h1 { font-size:10.4vw; }
   .pitch>p { font-size:17px; max-width:23em; }
   .pitch .terms { font-size:13px; max-width:none; }
-  .belt { right:5%; width:42%; }
+  .launch { font-size:15px; }
   .product .cta { padding-inline:19px; font-size:16px; }
   .product .cta.small { font-size:14px; padding-inline:14px; }
   .runtime { gap:5%; }
@@ -316,16 +332,21 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .mast nav a { font-size:18px; border-top:1px solid var(--line); }
   .nav-toggle { display:grid; place-items:center; width:40px; height:40px; margin-right:-9px; }
   .mast-actions { gap:18px; }
-  .opening { min-height:515px; }
-  .portrait { top:10%; width:65%; right:-9%; }
-  .scene::before { background:linear-gradient(90deg,#061227 0%,#091933db 30%,#06163280 51%,transparent 72%); }
+  .opening { min-height:515px; grid-template-columns:minmax(0,46fr) minmax(0,51fr); }
+  .scene::before { background:linear-gradient(90deg,#061227 0%,#091933db 30%,#06163280 51%,transparent 72%),linear-gradient(0deg,#020d25ba,transparent 34%); }
   .pitch > p { font-size:16px; max-width:21em; }
   .pitch .terms { font-size:12px; }
   .pitch .buttons { gap:10px; }
   .product .cta { padding-inline:17px; min-height:50px; font-size:15px; gap:9px; }
   .product .cta.ghost span { display:none; }
   .product .cta.small { min-height:37px; }
-  .belt { width:42.5%; }
+  .belt { display:block; margin:22px 8px 0; }
+  .belt .slots { width:100%; }
+  .item-info { flex-direction:row; align-items:center; justify-content:space-between; margin-top:12px; }
+  .launch { margin:0; gap:6px; }
+  .tour-heading .slashes { width:15px; height:12px; }
+  .item-name { font-size:17px; gap:6px; }
+  .product .item-weight { font-size:10px; padding:3px 6px; }
   .launch { font-size:14px; }
   .systems { gap:18px; }
   .systems span { font-size:14px; gap:7px; }
@@ -347,29 +368,28 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .mast-in,.mast-actions { gap:14px; }
   .product .cta.small { gap:7px; font-size:13px; padding-inline:12px; }
   .product .cta.small span { display:none; }
-  .scene .opening { display:block; min-height:0; padding-bottom:min(85vw,540px); }
+  .scene .opening { display:flex; flex-direction:column; min-height:0; padding-block:28px 30px; text-align:center; }
   .scene .peaks {
     background-image:url('/northbound/summit-small.webp');
-    inset:auto 0 0; height:min(108vw,700px); background-position:54% 40%;
-    mask-image:linear-gradient(to bottom,transparent,#0003 20%,black 37%);
+    inset:70px 0 auto; height:min(155vw,750px); background-position:54% 40%;
+    mask-image:linear-gradient(to bottom,transparent,#0003 20%,black 37%,black 51%,transparent 86%);
   }
-  .scene::before { background:linear-gradient(0deg,transparent min(70vw,435px),#07162ac9 min(87vw,550px),#061126 min(108vw,700px)); }
+  .scene::before { background:linear-gradient(180deg,#061126,transparent 35%,#061126 77%); }
   .scene::after { background:linear-gradient(0deg,#020b1ce8,transparent 23%); }
-  .portrait { width:min(102vw,630px); right:calc(50% - min(52vw,325px)); top:auto; bottom:max(-19vw,-119px); }
-  .pitch { width:100%; padding:38px 0 0; text-align:center; }
+  /* Show the entire tour directly under the headline on short phone screens. */
+  .pitch,.field-demo { display:contents; }
+  .pitch .eyebrow,.pitch h1 { order:-2; }
+  .tour { order:-1; max-width:590px; margin-bottom:22px; }
   .pitch .eyebrow, .pitch .buttons { justify-content:center; }
   .pitch .eyebrow { font-size:11px; gap:min(2.3vw,10px); }
   .eyebrow strong { font-size:clamp(15px,4.4vw,19px); }
   .product .pitch h1 { font-size:clamp(82px,16vw,105px); margin:16px auto 19px; }
-  .pitch > p { font-size:16px; margin:auto; max-width:410px; line-height:1.45; }
-  .pitch .buttons { margin-top:23px; }
-  .pitch .terms { margin-top:13px; font-size:12px; }
+  .pitch > p { font-size:16px; margin:0 auto; max-width:410px; line-height:1.45; }
+  .pitch .buttons { margin-top:16px; }
+  .pitch .terms { margin-top:12px; font-size:12px; }
   .product .cta { min-height:47px; font-size:15px; }
-  .belt { width:84%; max-width:480px; bottom:14px; right:50%; transform:translateX(50%); }
-  .item-info { margin-bottom:12px; gap:12px; }
-  .item-name { font-size:23px; }
-  .product .item-weight { font-size:11px; }
-  .launch { margin:8px auto 0; font-size:15px; }
+  .tour-heading { font-size:19px; gap:10px; padding:8px 20px 8px 10px; }
+  .belt { max-width:420px; width:96%; margin:30px auto 0; }
   .supported { flex-direction:column; gap:17px; padding-block:22px; }
   .systems { justify-content:space-between; width:100%; gap:10px; max-width:450px; }
   .systems span { flex-direction:column; font-size:12px; gap:4px; }
@@ -419,11 +439,17 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .wire { width:72%; }
   .sky { background-position:55% center; }
 }
+@media (max-width:360px) {
+  .launch svg:last-child { display:none; }
+}
 @media (max-width:400px) {
   .product .cta { font-size:14px; padding-inline:13px; }
   .product .pitch h1 { font-size:21vw; }
   .pitch>p { font-size:15px; }
   .pitch .terms { text-wrap:balance; }
+  .belt { width:100%; }
+  .launch { font-size:13px; }
+  .item-name { font-size:16px; }
   .mast-in { gap:6px; }
   .mast .gh { display:none; }
   .product .vc-lic .vc-lic-col { padding:20px; }
