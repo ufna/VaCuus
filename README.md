@@ -59,7 +59,7 @@ document can be a full-screen HUD or a panel on a quad in the world.
 ## On master after 2.0.0
 
 Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
-Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour](https://vacuus.ufna.dev/northbound/basecamp.mp4).
+Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour at 60 fps](https://vacuus.ufna.dev/northbound/basecamp.mp4?v=60fps).
 For these features, build the plugin and Preview from the same checkout.
 
 | Task | Start here |

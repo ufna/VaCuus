@@ -479,6 +479,42 @@ fn video_has_one_frame_per_two_ticks_including_tick_zero() {
     assert_eq!(stream["height"], 100);
     assert_eq!(stream["nb_frames"], "4");
     assert_eq!(stream["r_frame_rate"], "30/1");
+    let full = scene.run(
+        "full.png",
+        &["--video", "--video-fps", "60", "--frame", "5"],
+        0,
+    );
+    let probe = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=nb_frames,r_frame_rate",
+            "-of",
+            "json",
+        ])
+        .arg(full["video"].as_str().unwrap())
+        .output()
+        .unwrap();
+    let stream = &serde_json::from_slice::<Value>(&probe.stdout).unwrap()["streams"][0];
+    assert_eq!(stream["nb_frames"], "6");
+    assert_eq!(stream["r_frame_rate"], "60/1");
+}
+
+#[test]
+fn turntable_reprojects_the_same_mesh_and_rejects_bad_vertices() {
+    let source = r#"<rml><body><img id="coat" width="100" height="100"
+        src="coat.mesh.json#coat" data-yaw="0"/></body></rml>"#;
+    let scene = Scene::new(source);
+    // One amber triangle, packed as in Tools/Basecamp/scout.py.
+    let model = r#"{"format":"northbound-1","pieces":[{"faces":1,"vertices":"eJxjYDjw4M3D/6vcGBgc5KEMBoYl8kAGALQ1DCo="}]}"#;
+    scene.write("coat.mesh.json", model);
+    scene.run("front.png", &["--strict"], 0);
+    scene.write("scene.rml", &source.replace("yaw=\"0\"", "yaw=\"68\""));
+    let side = scene.run("side.png", &["--baseline", "front.png"], 1);
+    assert!(side["changedPixels"].as_u64().unwrap() > 900);
+    scene.write("coat.mesh.json", &model.replace("faces\":1", "faces\":3"));
+    scene.run("bad.png", &["--strict"], 1);
 }
 
 #[test]
@@ -707,6 +743,29 @@ fn pseudo_localization_preserves_opt_out_text_and_simulation_changes_pixels() {
             .iter()
             .all(|px| px[0] == px[1] && px[1] == px[2])
     );
+}
+
+#[test]
+fn first_paint_uses_the_initial_keyframe_even_on_the_same_tick() {
+    let scene = Scene::new(
+        r#"<rml><head><style>
+          body { display:block; width:100%; height:100%; margin:0; background-color:#000; }
+          div { display:block; width:100%; height:100%; background-color:#fff; animation:1s linear-in-out appear; }
+          @keyframes appear { from {opacity:0;} to {opacity:1;} }
+        </style></head><body><div/></body></rml>"#,
+    );
+    let brightness = |tick: &str| {
+        scene.run("view.png", &["--frame", tick, "--strict"], 0);
+        let file =
+            std::io::BufReader::new(fs::File::open(scene.0.path().join("view.png")).unwrap());
+        let mut reader = png::Decoder::new(file).read_info().unwrap();
+        let mut rgba = vec![0; 330 * 100 * 4];
+        reader.next_frame(&mut rgba).unwrap();
+        rgba[4 * (330 * 50 + 165)]
+    };
+    assert!(brightness("0") < 3);
+    assert!((120..=135).contains(&brightness("30")));
+    assert!(brightness("62") > 250);
 }
 
 #[test]

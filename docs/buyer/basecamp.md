@@ -34,11 +34,11 @@ V=Intermediate/Preview/vacuus
 doc=Content/DevUI/Basecamp/camp.rml
 "$V" preview "$doc" --size 1600x900 --frame 6 --strict --a11y \
   --expect scout --expect equip --out Saved/Preview/Basecamp/home.png
-"$V" preview "$doc" --size 1600x900 --strict --a11y --video \
+"$V" preview "$doc" --size 1600x900 --strict --a11y --video --video-fps 60 \
   --scenario Web/apps/basecamp/tour.json --out Saved/Preview/Basecamp/tour.png
 ```
 
-With FFmpeg and libx264 available, the second capture writes a silent 22-second `tour.mp4`, the final PNG and a JSON report. Omit `--video` to run the same actions and assertions without encoding. The [tour](../../Web/apps/basecamp/tour.json) tries each suit, rotates and zooms the scout, opens the wheel, answers the radio, tracks a detour, explores the map and opens the supply drop.
+With FFmpeg and libx264 available, the second capture writes a silent 22-second `tour.mp4` at 60 fps, the final PNG and a JSON report. Omit `--video --video-fps 60` to run the same actions and assertions without encoding. The [tour](../../Web/apps/basecamp/tour.json) tries each suit, rotates and zooms the scout, opens the wheel, answers the radio, tracks a detour, explores the map and opens the supply drop.
 
 For short, independent checks, replace `tour.json` with another scenario and use its name for the output. Try `--size 880x495` for compact windows or `--size 2560x1080` for ultrawide.
 
@@ -54,12 +54,12 @@ For short, independent checks, replace `tour.json` with another scenario and use
 
 The [document](../../Content/DevUI/Basecamp/camp.rml) loads the shared game styles and the [camp theme](../../Content/DevUI/Basecamp/camp.rcss). A 1600 × 900 stage scales uniformly inside the safe area. The mountain background fills the viewport. The [main screen](../../Web/apps/basecamp/src/camp.tsx) uses `ScreenRouter`, `FocusGroup`, `StatComparison` and device-aware prompts. The [overlays](../../Web/apps/basecamp/src/briefing.tsx) combine `TacticalMap`, `RadialMenu`, `BranchingDialogue`, `Timeline` and `ParticleBurst`. See [gameplay systems](gameplay-systems.md) and [advanced game UI](advanced-game-ui.md) for reusable controls.
 
-The [scout actor](../../Source/VaCuusRender/Private/VaCuusBasecamp.cpp) calls `vacuus.basecampReady()` when its document is loaded. The callback belongs to this demo. It changes the measured image `scout` (ID 73) to `unreal://vacuus-scout` and applies the current fitting. Without that callback, Preview uses three transparent renders per suit, snapping between left, front and right. Live rotation and pose animation require Unreal. The theme hides the measured portrait behind open panels so the engine can pause its scene captures. The [scene guide](scene-integration.md#try-the-northbound-scout) explains the model and asset generation.
+The [scout actor](../../Source/VaCuusRender/Private/VaCuusBasecamp.cpp) calls `vacuus.basecampReady()` when its document is loaded. The callback belongs to this demo. It changes the measured image `scout` (ID 73) to `unreal://vacuus-scout` and applies the current fitting. Preview reads the same packed mesh for each suit and renders each intermediate camera pose. It keeps one texture per suit and updates it only when the angle or zoom changes. Older builds without turntable support fall back to three stills. Run the demo in Unreal to see the animated joints, hair and scarf. The theme hides the measured portrait behind open panels so the engine can pause its scene captures. The [scene guide](scene-integration.md#try-the-northbound-scout) explains the model and asset generation.
 
 | Message | Payload | Receiver |
 | --- | --- | --- |
 | `outfit` | `{index: 0}`, `{index: 1}` or `{index: 2}` | The scout selects Sunburst, Icebreaker or Afterglow for inspection. |
-| `inspect` | `{yaw: -42, pitch: 0, spin: 0, zoom: 1.6, panX: 0, panY: 32}` | The scene preview applies a right turn and the close-up camera. Yaw is a delta. Zoom and pan are absolute. |
+| `inspect` | `{yaw: -42, pitch: 0, spin: 0, zoom: 1.6, panX: 0, panY: 32}` | This example describes a complete turn and zoom. Each animation frame sends only the change in yaw since the previous frame, with absolute zoom and pan. |
 | `cue` | `{name: 'reward'}` | The game maps the first reveal to a sound and a short pulse on a supported controller. Preview remains silent. |
 
 The [bundle tests](../../Web/apps/basecamp/basecamp.test.mjs) simulate the host callback and inspect outgoing messages. Verify live animation, the physical controller and sound in a game viewport.

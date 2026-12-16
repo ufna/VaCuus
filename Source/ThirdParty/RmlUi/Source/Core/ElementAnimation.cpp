@@ -745,8 +745,18 @@ float ElementAnimation::GetInterpolationFactorAndKeys(int* out_key0, int* out_ke
 Property ElementAnimation::UpdateAndGetProperty(double world_time, Element& element)
 {
 	float dt = float(world_time - last_update_world_time);
-	if (keys.size() < 2 || animation_complete || dt <= 0.0f)
+	if (keys.size() < 2 || animation_complete || dt < 0.0f)
 		return Property{};
+
+	// VaCuus #35: Element.cpp:140-145 starts a new CSS animation and samples it
+	// at the same clock reading. Show the opening key before the first tick,
+	// otherwise a newly mounted panel flashes its resting style for one frame.
+	if (dt == 0.0f)
+	{
+		if (origin == ElementAnimationOrigin::Animation && current_iteration == 0 && time_since_iteration_start == 0 && duration > 0)
+			return keys.front().property;
+		return Property{};
+	}
 
 	dt = Math::Min(dt, 0.1f);
 

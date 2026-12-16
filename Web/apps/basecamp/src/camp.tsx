@@ -2,47 +2,115 @@
 import { h, render, useLayoutEffect, useRef, useState } from '@vacuus/preact';
 import {
     cue, FocusGroup, InputPrompt, ParticleBurst, PlayerUI, SafeArea, ScreenRouter, StatComparison, useInputDevice,
-    type FocusLinks, type Router, type ViewLayout,
+    type FocusLinks, type Router, type ViewLayout, usePlayerPreferences,
 } from '@vacuus/preact/game';
 import { Airwaves, Cache, Radio, SupplyCrate, Trail, Wheel } from './briefing';
-import { balance, camera, compare, outfits, previewPose, routes, snapshot } from './field';
+import { balance, camera, compare, confirmKey, outfits, previewPose, routes, snapshot } from './field';
+import { useMotion } from './motion';
 
-const host = vacuus as VaCuusHost & {basecampReady?:()=>void};
+const host = vacuus as VaCuusHost & {basecampReady?:()=>void; meshTurntable?:boolean};
+
+type ScreenContent = (router:Router)=>import('preact').ComponentChildren;
+
+function Panel({router,render,onReturn}:{router:Router;render:ScreenContent;onReturn:()=>void}) {
+    const {reducedMotion} = usePlayerPreferences();
+    const [closing, close] = useState(false);
+    const pending = useRef<null|(()=>boolean)>(null);
+    function exit(commit:()=>boolean) {
+        if (pending.current) return false;
+        if (reducedMotion) return commit();
+        if (commit===router.back) onReturn();
+        pending.current = commit;
+        close(true);
+        return true;
+    }
+    useLayoutEffect(()=>{
+        if (!closing) return;
+        let start:number|undefined;
+        let frame:number;
+        function tick(now:number) {
+            start ??= now;
+            if (now-start>=135) pending.current?.();
+            else frame = requestAnimationFrame(tick);
+        }
+        frame = requestAnimationFrame(tick);
+        return ()=>cancelAnimationFrame(frame);
+    },[closing]);
+    return <div class={closing?'cover leaving':'cover'}>
+        {render({...router,back:()=>exit(router.back),replace:name=>exit(()=>router.replace(name))})}
+    </div>;
+}
+
+function HomeLayer({active,children}:{active:boolean;children:import('preact').ComponentChildren}) {
+    const fade = useMotion({alpha:active?1:0});
+    useLayoutEffect(()=>{
+        if (fade.target.current.alpha!==Number(active)) fade.move({alpha:Number(active)},190);
+    },[active]);
+    const alpha = fade.value.alpha;
+    return <div id="home-layer" style={{opacity:String(active?Math.max(.02,alpha):alpha),visibility:active||alpha?'visible':'hidden'}}>
+        {children}
+    </div>;
+}
 
 function Scout({suit, live, active}:{suit:number; live:boolean; active:boolean}) {
-    const [angle, pose] = useState(0);
-    const [close, frame] = useState(false);
-    const yaw = useRef(0);
+    const view = useMotion({angle:0, push:0});
+    const {angle, push} = view.value;
+    const zoom = 1+.6*push;
+    const close = view.target.current.push>0;
+    const sent = useRef(0);
     const drag = useRef<number|null>(null);
-    function rotate(delta:number) {
-        const next = live ? (yaw.current+delta)%360 : Math.max(-42,Math.min(42,yaw.current+delta));
-        yaw.current = next;
-        pose(next);
-        if (live) host.emit('inspect',camera(delta,close));
+    const mesh = !live && host.meshTurntable;
+    function rotate(delta:number, direct=false) {
+        const base = direct ? view.position.current.angle : view.target.current.angle;
+        const next = live || mesh ? base+delta : Math.max(-42,Math.min(42,base+delta));
+        view.move({...view.target.current,angle:next},direct?0:450);
+    }
+    function front() {
+        // Use the nearest forward turn even after dragging through multiple revolutions.
+        view.move({...view.target.current,angle:Math.round(angle/360)*360},340);
     }
     useLayoutEffect(()=>{
         if (active && live) host.emit('outfit',{index:suit});
         drag.current = null;
     },[suit, live, active]);
     useLayoutEffect(()=>{
-        if (live) host.emit('inspect',camera(0,close));
-    },[close,live]);
+        if (live) {
+            host.emit('inspect',camera(angle-sent.current,push));
+            sent.current = angle;
+        }
+    },[angle,push,live]);
+    const src = live ? 'unreal://vacuus-scout' : mesh ? 'character/scout-'+suit+'.mesh.json#scout' : snapshot(suit,angle);
+    const prior = useRef({suit,src});
+    const [ghost, setGhost] = useState('');
+    const dissolve = useMotion({alpha:0});
+    useLayoutEffect(()=>{
+        if (mesh && prior.current.suit!==suit) {
+            setGhost(prior.current.src);
+            dissolve.move({alpha:1},0);
+            dissolve.move({alpha:0},210);
+        }
+        prior.current = {suit,src};
+    },[suit,src,mesh]);
     return <div id="look">
         <div id="glow"/>
         <svg id="platform" src="platform.svg" aria-hidden="true"/>
         <div id="viewfinder" class={close?'closeup':'full-body'}>
-            <img id="scout" vacuus-measure="73" class={live?'live':previewPose(angle)} src={live ? 'unreal://vacuus-scout' : snapshot(suit,angle)}
+            <img id="scout" vacuus-measure="73" class={live?'live':previewPose(angle)} src={src}
+                data-yaw={mesh ? String(12+angle) : undefined} data-zoom={mesh ? String(zoom) : undefined}
+                style={{transform:live||mesh ? 'none' : 'scale('+zoom+')'}}
                 alt={'Scout wearing the '+outfits[suit].name+' suit'}/>
+            {mesh && ghost && dissolve.value.alpha>0 &&
+                <img id="prior-suit" src={ghost} alt="" style={{opacity:String(dissolve.value.alpha)}}/>}
         </div>
         <div id="drag" vacuus-interactive="" onmousedown={e=>{if(e.button===0) drag.current=e.mouseX ?? null;}}
             onmousemove={e=>{
                 if(drag.current===null || e.mouseX===undefined) return;
-                rotate((e.mouseX-drag.current)*.48);
+                rotate((e.mouseX-drag.current)*.48,true);
                 drag.current=e.mouseX;
             }} onmouseup={()=>{drag.current=null;}} onmouseout={()=>{drag.current=null;}}/>
         <button id="left" class="turn" aria-label="Rotate left" onClick={()=>rotate(-42)}><svg src="chevron.svg"/></button>
-        <button id="reset" class="turn" aria-label="Reset rotation" onClick={()=>rotate(-yaw.current)}>Front</button>
-        <button id="zoom-scout" class="turn" aria-pressed={close} onClick={()=>frame(!close)}>{close?'Full suit':'Zoom'}</button>
+        <button id="reset" class="turn" aria-label="Reset rotation" onClick={front}>Front</button>
+        <button id="zoom-scout" class="turn" aria-pressed={close} onClick={()=>view.move({...view.target.current,push:close?0:1},360)}>{close?'Full suit':'Zoom'}</button>
         <button id="right" class="turn" aria-label="Rotate right" onClick={()=>rotate(42)}><svg src="chevron.svg"/></button>
     </div>;
 }
@@ -101,6 +169,10 @@ const links:FocusLinks = {
 
 function Expedition({layout}:{layout:ViewLayout}) {
     const [live, setLive] = useState(false);
+    const [returning, showHome] = useState(false);
+    function panel(focus:string, render:ScreenContent) {
+        return {modal:true,focus,render:(router:Router)=><Panel router={router} render={render} onReturn={()=>showHome(true)}/>};
+    }
     const [quiet, calm] = useState(false);
     const [suit, tryOn] = useState(0);
     const [equipped, wear] = useState(1);
@@ -135,61 +207,63 @@ function Expedition({layout}:{layout:ViewLayout}) {
         }}>
             {!quiet && <Snow/>}
             <FocusGroup id="home-nav" ids={Object.keys(links)} links={links} explicitOnly>
-                <div id="head-line"/>
                 <svg id="logo" src="../Northbound/crest.svg" aria-hidden="true"/>
                 <div id="wordmark">NORTHBOUND</div>
                 <svg id="swoosh" src="../Northbound/swoosh.svg" aria-hidden="true"/>
-                <div id="day" class="overline">EXPEDITION    /    DAY 07</div>
                 <svg id="weather-icon" src="weather.svg" aria-hidden="true"/>
                 <div id="temp">−14°C</div>
                 <svg id="currency" src="shard.svg" aria-hidden="true"/>
                 <div id="shards" aria-live="polite">{balance(claim)}</div>
-                <Scout suit={suit} live={live} active={router.current==='home'}/>
-                <button id="motion" class="turn" aria-label="Reduce interface motion" aria-pressed={quiet}
-                    onClick={()=>calm(!quiet)}>{quiet?'FX off':'FX on'}</button>
-                <div id="locker" class={current?'is-equipped':'trying'}>
-                    <div class="headline">BASECAMP</div>
-                    <div class="overline" id="loadout">SELECT YOUR SUIT</div>
-                    <div id="wardrobe">
-                        {outfits.map((item,i)=><button id={item.id} key={item.id} class={'suit '+item.id+(i===suit?' fitting':'')}
-                            aria-label={item.name+(i===equipped?', equipped':'')} aria-pressed={i===suit} onClick={()=>tryOn(i)}>
-                            <svg class="jacket" src={item.id+'.svg'} aria-hidden="true"/>
-                            {i===equipped && <svg class="tick" src="check.svg" aria-hidden="true"/>}
-                        </button>)}
+                <HomeLayer active={returning || router.current==='home'}>
+                    <div id="head-line"/>
+                    <div id="day" class="overline">EXPEDITION    /    DAY 07</div>
+                    <Scout suit={suit} live={live} active={router.current==='home'}/>
+                    <button id="motion" class="turn" aria-label="Reduce interface motion" aria-pressed={quiet}
+                        onClick={()=>calm(!quiet)}>{quiet?'FX off':'FX on'}</button>
+                    <div id="locker" class={current?'is-equipped':'trying'}>
+                        <div class="headline">BASECAMP</div>
+                        <div class="overline" id="loadout">SELECT YOUR SUIT</div>
+                        <div id="wardrobe">
+                            {outfits.map((item,i)=><button id={item.id} key={item.id} class={'suit '+item.id+(i===suit?' fitting':'')}
+                                aria-label={item.name+(i===equipped?', equipped':'')} aria-pressed={i===suit} onClick={()=>tryOn(i)}>
+                                <svg class="jacket" src={item.id+'.svg'} aria-hidden="true"/>
+                                {i===equipped && <svg class="tick" src="check.svg" aria-hidden="true"/>}
+                            </button>)}
+                        </div>
+                        <div id="suit-name">{suitInfo.name}</div>
+                        <div class="overline" id="suit-type">{suitInfo.type.toUpperCase()}</div>
+                        <div id="equipped">{current?'Equipped':'Compared to '+outfits[equipped].name}</div>
+                        <StatComparison id="stats" rows={compare(suit,equipped)} label="Suit performance"/>
+                        <button class="gold" id="equip" onClick={()=>{
+                            if(current) next(); else {wear(suit);light(n=>n+1);}
+                        }}>{current?'Try next suit':'Equip '+suitInfo.name}</button>
+                        {flash>0 && <div id="flare"><ParticleBurst id="fitted" seed={flash} count={27} power={320}/></div>}
                     </div>
-                    <div id="suit-name">{suitInfo.name}</div>
-                    <div class="overline" id="suit-type">{suitInfo.type.toUpperCase()}</div>
-                    <div id="equipped">{current?'Equipped':'Compared to '+outfits[equipped].name}</div>
-                    <StatComparison id="stats" rows={compare(suit,equipped)} label="Suit performance"/>
-                    <button class="gold" id="equip" onClick={()=>{
-                        if(current) next(); else {wear(suit);light(n=>n+1);}
-                    }}>{current?'Try next suit':'Equip '+suitInfo.name}</button>
-                    {flash>0 && <div id="flare"><ParticleBurst id="fitted" seed={flash} count={27} power={320}/></div>}
-                </div>
-                <Dashboard route={route} heard={heard} claimed={claim} router={router}/>
-                <div id="foot-line"/>
-                <div id="hint">
-                    <InputPrompt id="select" label="Select" bindings={{keyboard:'Enter', gamepad:'Gamepad_FaceButton_Bottom', touch:'Touch1'}}/>
-                    <InputPrompt id="navigate" label="Navigate" bindings={{keyboard:'Arrows',gamepad:'D-pad',touch:'Tap'}}/>
-                </div>
-                <button id="quick" onClick={()=>router.push('wheel','quick')}>
-                    <svg src="wheel.svg" aria-hidden="true"/>
-                    {device==='keyboard'? 'Q   /   Quick menu':'Quick menu'}
-                </button>
-                <div id="advice">{device==='gamepad'?'Choose a turn arrow to rotate':'Drag the scout to rotate'}</div>
+                    <Dashboard route={route} heard={heard} claimed={claim} router={router}/>
+                    <div id="foot-line"/>
+                    <div id="hint">
+                        <InputPrompt id="select" label="Select" bindings={{keyboard:'Enter', gamepad:confirmKey, touch:'Touch1'}}/>
+                        <InputPrompt id="navigate" label="Navigate" bindings={{keyboard:'Arrows',gamepad:'D-pad',touch:'Tap'}}/>
+                    </div>
+                    <button id="quick" onClick={()=>router.push('wheel','quick')}>
+                        <svg src="wheel.svg" aria-hidden="true"/>
+                        {device==='keyboard'? 'Q   /   Quick menu':'Quick menu'}
+                    </button>
+                    <div id="advice">{device==='gamepad'?'Choose a turn arrow to rotate':'Drag the scout to rotate'}</div>
+                </HomeLayer>
             </FocusGroup>
         </div>;
     }
     return <PlayerUI id="settings" settings={{reducedMotion:quiet}}>
         <div id="canvas" class={quiet?'quiet-mode':''} style={{transform:'translate('+x+'px, '+y+'px) scale('+scale+')'}}>
-            <ScreenRouter id="camp" initial="home" screens={{
+            <ScreenRouter id="camp" initial="home" onChange={()=>showHome(false)} screens={{
                 home:{focus:'sunburst',render:controls},
-                trail:{modal:true,focus:'route-'+routes[route].id,render:r=>
-                    <Trail router={r} route={route} setRoute={track} scale={scale}/>},
-                cache:{modal:true,focus:'unseal',render:r=><Cache router={r} claimed={claim} award={award}/>},
-                radio:{modal:true,focus:'voice-advance',render:r=>
-                    <Radio router={r} route={route} setRoute={track} heard={()=>answer(true)}/>},
-                wheel:{modal:true,focus:'wheel',render:r=><Wheel router={r} scale={scale} next={next}/>},
+                trail:panel('route-'+routes[route].id,r=>
+                    <Trail router={r} route={route} setRoute={track} scale={scale}/>),
+                cache:panel('unseal',r=><Cache router={r} claimed={claim} award={award}/>),
+                radio:panel('voice-advance',r=>
+                    <Radio router={r} route={route} setRoute={track} heard={()=>answer(true)}/>),
+                wheel:panel('wheel',r=><Wheel router={r} scale={scale} next={next}/>),
             }}/>
         </div>
     </PlayerUI>;

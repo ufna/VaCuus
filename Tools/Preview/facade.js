@@ -97,6 +97,7 @@
             trace:debug?(...s)=>op(1,'log','trace',s.join(' ')+'\n'+new Error().stack):empty,warn:(...s)=>op(1,'warn',s.join(' ')),error:(...s)=>op(1,'error',s.join(' '))},
         vacuus: {
             view:{width,height,safeArea:{left,top,right,bottom}}, emit:debug?(name)=>op(1,'log','emit',String(name)):empty,
+            meshTurntable:true,
             inputDevice:() => inputDevice,
             onInputDeviceChange:fn => {deviceListeners.add(fn); return () => deviceListeners.delete(fn);},
             onModelChange:() => empty,

@@ -5,7 +5,7 @@ img, svg, button div, button span { pointer-events:none; }
 button { position:relative; margin:0; padding:0; cursor:pointer; font-size:22px; color:#fff; tab-index:auto; text-align:center; }
 button:focus-visible { border-color:#ffdc2f; }
 #canvas { position:absolute; width:1600px; height:900px; transform-origin:0% 0%; font-size:22px; }
-#horizon, #twilight, #mount, #console, #home-nav, #look, #snow {
+#horizon, #twilight, #mount, #console, #home-nav, #home-layer, #look, #snow {
     position:absolute; left:0; top:0; width:100%; height:100%;
 }
 #twilight {
@@ -41,11 +41,9 @@ button:focus-visible { border-color:#ffdc2f; }
 #glow { left:380px; top:28px; width:815px; height:759px;
     decorator:radial-gradient(circle,#fff7d1d9 0%,#ffe8b485 31%,#85eeff14 61%,#75dfff00 77%); }
 #platform { left:458px; top:661px; width:684px; height:199px; }
-#viewfinder { left:460px; top:79px; width:680px; height:680px; overflow:hidden; }
-#scout { width:680px; height:680px; }
-.closeup { border-radius:93px; }
-.closeup #scout { transform-origin:50% 8%; transform:scale(1.6); }
-.closeup #scout.live { transform:none; }
+#viewfinder { left:460px; top:79px; width:680px; height:680px; overflow:hidden; border-radius:60px; }
+#scout { width:680px; height:680px; transform-origin:50% 8%; }
+#prior-suit { position:absolute; left:0; top:0; width:680px; height:680px; }
 #drag { left:545px; top:128px; width:490px; height:606px; cursor:move; }
 .turn { top:745px; width:63px; height:55px; border:2px #6991b8; border-radius:7px; background-color:#071b39e8; }
 .turn svg { width:27px; height:27px; margin:12px auto; }
@@ -94,7 +92,7 @@ button:focus-visible { border-color:#ffdc2f; }
 #dashboard { position:absolute; left:1143px; top:151px; width:393px; }
 .card { display:block; width:100%; text-align:left; border:2px #73a4cd92; border-radius:15px; overflow:hidden; margin-bottom:21px; }
 .card:hover { border-color:#79ffef; }
-.card:focus-visible { border:3px #ffde4b; }
+.card:focus-visible { border-color:#ffde4b; }
 .card-title, .card .overline, .detail, .chevron { position:absolute; left:23px; }
 .card .overline { top:21px; color:#86ffef; font-size:17px; }
 .card-title { bottom:51px; font-size:45px; font-effect:shadow(2px 3px #031434); }
@@ -138,16 +136,17 @@ button:focus-visible { border-color:#ffdc2f; }
 #advice { right:64px; top:841px; font-size:20px; color:#c6ddf7; }
 
 /* Overlays keep the same 1600 x 900 coordinates as the home screen. */
-.vc-modal { background-color:#020a20b8; }
-/* Omit the obscured portrait from the next measurement snapshot, pausing
-   captures until the briefing closes (VaCuusInteractiveSnapshot.cpp:542-545,
-   VaCuusScenePreviewComponent.cpp:343-347). */
-.vc-underlay #day, .vc-underlay #head-line, .vc-underlay #motion,
-.vc-underlay #look, .vc-underlay #locker, .vc-underlay #dashboard, .vc-underlay #hint,
-.vc-underlay #advice, .vc-underlay #quick, .vc-underlay #foot-line { visibility:hidden; }
+.vc-modal { background-color:#00000000; }
+.cover { position:absolute; left:0; top:0; width:100%; height:100%; background-color:#020a20b8; }
 .modal-panel { position:absolute; background-color:#061632; border:2px #4e829d; border-radius:20px; }
-@keyframes rise { from { opacity:.2; transform:translateY(25px); } to { opacity:1; transform:translateY(0px); } }
-.enter { animation:.19s quadratic-out rise; }
+@keyframes rise { from { transform:translateY(19px); } to { transform:translateY(0px); } }
+.enter { animation:.27s cubic-out rise; }
+@keyframes reveal { from { opacity:0; transform:translateX(15px); } to { opacity:1; transform:translateX(0px); } }
+@keyframes fade { from { opacity:0; } to { opacity:1; } }
+@keyframes depart { from { opacity:1; } to { opacity:0; } }
+.cover { animation:.24s quadratic-in-out fade; }
+.cover.leaving { pointer-events:none; opacity:0; animation:.14s quadratic-in-out depart; }
+.quiet-mode .cover { animation:none; }
 .quiet-mode .enter, .quiet-mode .wave { animation:none; }
 .ghost, .route, .quiet { background-color:#112b49; color:#f0f7ff; border:2px #527ca0; line-height:62px; font-size:24px; }
 .ghost:hover, .route:hover, .quiet:hover { background-color:#215076; }
@@ -162,7 +161,8 @@ button:focus-visible { border-color:#ffdc2f; }
 .distance { position:absolute; top:0; right:14px; color:#a0f4e3; font-size:22px; }
 #brief { margin:25px 0 23px; width:377px; font-size:24px; line-height:31px; min-height:62px; color:#d5e6f4; }
 #suggestion { color:#ffe49a; letter-spacing:2px; }
-#map-box { position:absolute; left:469px; top:42px; width:864px; height:486px; }
+#waypoint { position:absolute; left:0; top:0; width:42px; height:31px; }
+#map-box { overflow:hidden; position:absolute; left:469px; top:42px; width:864px; height:486px; }
 #zoom { position:absolute; left:22px; bottom:19px; line-height:32px; width:78px; border-radius:7px;
     background-color:#011330bd; text-align:center; font-size:19px; pointer-events:none; }
 #trail .vc-pin { font-size:22px; padding:7px 17px; border-radius:8px; border-width:3px; }
@@ -189,8 +189,17 @@ button:focus-visible { border-color:#ffdc2f; }
 #voice .vc-replies .vc-action:hover { background-color:#215076; }
 #voice .vc-replies .vc-action:focus-visible { background-color:#124c63; border-color:#ffdc2f; }
 #voice .vc-replies, #voice .vc-replies .vc-action { margin-top:0; }
+/* Reserve both reply slots even while Juno is speaking. */
+#voice .vc-replies { height:146px; }
+#voice .vc-replies .vc-action, #brief, #suggestion, #trail-detail { animation:.24s cubic-out reveal; }
+#voice .vc-replies #voice-weather { animation:.33s cubic-out reveal; }
+.quiet-mode #voice .vc-replies .vc-action, .quiet-mode #voice .vc-replies #voice-weather,
+.quiet-mode #brief, .quiet-mode #suggestion, .quiet-mode #trail-detail { animation:none; }
+#hint .vc-prompt-icon, #voice .vc-prompt-icon { display:inline-block; width:34px; height:34px; vertical-align:middle; }
+.route, #trail .vc-pin, #voice .vc-action { transition:background-color .19s quadratic-out, color .19s quadratic-out, border-color .19s quadratic-out; }
+.quiet-mode .route, .quiet-mode #trail .vc-pin, .quiet-mode #voice .vc-action { transition:none; }
 #voice .vc-keycap { min-width:30px; height:30px; line-height:28px; font-size:16px; }
-.quiet { margin-top:10px; height:53px; border:2px #00000000; background-color:#00000000; color:#b9daef; border-radius:6px; line-height:46px; }
+.quiet { position:absolute; top:461px; left:0; width:100%; height:53px; border:2px #00000000; background-color:#00000000; color:#b9daef; border-radius:6px; line-height:46px; }
 
 #drop { position:absolute; left:350px; top:68px; width:900px; height:760px; text-align:center; }
 #drop .overline { position:relative; font-size:21px; letter-spacing:5px; color:#ffdd4a; }

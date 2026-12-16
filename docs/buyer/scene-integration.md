@@ -100,7 +100,7 @@ vacuus.emit('inspect', {yaw: -42, pitch: 0, spin: 0, zoom: 1.6, panX: 0, panY: 3
 
 The sample uses eleven articulated rigid parts and a custom `AdvancePreviewPose` override. The scout blinks, breathes and looks around while hair and scarf move in the wind. The boots stay planted. This approach lets the same mesh data travel between supported Unreal versions. For an existing rigged character, use **Set Preview Character** above.
 
-Unreal displays the live `unreal://vacuus-scout` capture at measure ID 73. The standalone preview uses three transparent stills per outfit. To regenerate both the mesh data and stills from the original geometry, run `blender -b --factory-startup --python Tools/Basecamp/scout.py` from the plugin root of the source repository. Blender is only needed to regenerate these assets.
+Unreal displays the live `unreal://vacuus-scout` capture at measure ID 73. Matching builds of Preview render the scout's packed triangles at the current yaw and zoom. Older builds use three transparent stills per outfit. To regenerate both the mesh data and stills from the original geometry, run `blender -b --factory-startup --python Tools/Basecamp/scout.py` from the plugin root of the source repository. Blender is only needed to regenerate these assets.
 
 ## Attach Niagara effects to UI elements
 

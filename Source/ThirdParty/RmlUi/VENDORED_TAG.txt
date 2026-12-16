@@ -1486,3 +1486,12 @@ and preserve the keyword indices for start/end in the two content longhands.
 
 Tests: VaCuus.Core.Layout.GridCalc and Tools/Preview/tests/analytic.rs.
 See docs/buyer/rendering-2.md for syntax and scope.
+
+Patch #35 -- first paint of an RCSS animation (2026-12-16).
+
+ElementAnimation::UpdateAndGetProperty returns the initial key when an RCSS
+animation starts and paints on the same clock tick. Delayed animations still
+wait for their start time. Transitions and user animations keep their previous
+sampling behavior.
+
+Test in Tools/Preview/tests/cli.rs, first_paint_uses_the_initial_keyframe_even_on_the_same_tick.

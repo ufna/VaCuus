@@ -113,9 +113,12 @@ struct Preview {
     frame: u32,
     #[arg(long, default_value_t = 1.0)]
     dpi: f32,
-    /// Stream every other tick to FFmpeg as a 30 fps sibling MP4
+    /// Stream a sibling MP4 to FFmpeg (30 fps by default)
     #[arg(long, conflicts_with = "watch")]
     video: bool,
+    /// Capture every tick at 60 fps or every other tick at 30 fps
+    #[arg(long, requires = "video", value_parser = ["30", "60"])]
+    video_fps: Option<String>,
     /// Compare to a previous RGBA capture
     #[arg(long)]
     baseline: Option<PathBuf>,
@@ -483,6 +486,8 @@ impl Capture {
         // JSON moves to a side channel while the renderer streams bottom-up RGBA to FFmpeg.
         let mut movie = None;
         let (success, bytes) = if a.video {
+            let fps = a.video_fps.as_deref().unwrap_or("30");
+            renderer.env("VACUUS_VIDEO_FPS", fps);
             let metadata = NamedTempFile::new_in(dir)?;
             let mp4 = NamedTempFile::new_in(dir)?;
             let mut child = renderer
@@ -502,7 +507,7 @@ impl Capture {
                     "-video_size",
                     &format!("{}x{}", a.size.0, a.size.1),
                     "-framerate",
-                    "30",
+                    fps,
                     "-i",
                     "pipe:0",
                     "-vf",

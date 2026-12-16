@@ -5,6 +5,8 @@
 #include "scenario.h"
 #include "audit.h"
 #include "probe.h"
+#include "turntable.h"
+#include <unordered_map>
 #include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/ElementUtilities.h>
@@ -126,9 +128,44 @@ private:
 
 class Images final : public RenderInterface_GL3
 {
+    std::unordered_map<Rml::TextureHandle, Turntable> models;
+    void ReleaseTexture(Rml::TextureHandle texture) override
+    {
+        models.erase(texture);
+        RenderInterface_GL3::ReleaseTexture(texture);
+    }
+    void RenderGeometry(Rml::CompiledGeometryHandle geometry, Rml::Vector2f translation, Rml::TextureHandle texture) override
+    {
+        if (auto it = models.find(texture); it != models.end())
+        {
+            auto& model = it->second;
+            auto* doc = Rml::GetContext(0)->GetDocument(0);
+            auto* owner = doc ? doc->GetElementById(model.id) : nullptr;
+            std::vector<Rml::byte> pixels;
+            if (owner && model.Draw(owner->GetAttribute<float>("data-yaw", 0), owner->GetAttribute<float>("data-zoom", 1), pixels))
+            {
+                glBindTexture(GL_TEXTURE_2D, GLuint(texture));
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, Turntable::Size, Turntable::Size, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            }
+        }
+        RenderInterface_GL3::RenderGeometry(geometry,translation,texture);
+    }
     Rml::TextureHandle LoadTexture(Rml::Vector2i& size, const Rml::String& path) override
     {
         Rml::String bytes;
+        auto fragment = path.rfind('#');
+        if (fragment != path.npos && std::string_view(path).substr(0,fragment).ends_with(".mesh.json"))
+        {
+            Turntable model;
+            model.id = path.substr(fragment+1);
+            if (model.id.empty() || models.size() >= 8 ||
+                !Rml::GetFileInterface()->LoadFile(path.substr(0,fragment),bytes) || !model.Load(bytes)) return {};
+            size = {Turntable::Size,Turntable::Size};
+            std::vector<Rml::byte> blank(size.x*size.y*4);
+            auto texture = GenerateTexture({blank.data(),blank.size()},size);
+            if (texture) models.emplace(texture,std::move(model));
+            return texture;
+        }
         if (!Rml::GetFileInterface()->LoadFile(path, bytes) || bytes.size() > INT_MAX) return {};
         using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_FreeSurface)>;
         Surface source(IMG_Load_RW(SDL_RWFromConstMem(bytes.data(), int(bytes.size())), 1), SDL_FreeSurface);
@@ -281,6 +318,8 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     }
     document->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
     PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height,probe,json_object_to_json_string(locale.get()));
+    const auto* fps = std::getenv("VACUUS_VIDEO_FPS");
+    const int stride = fps && std::string_view(fps) == "60" ? 1 : 2;
     const bool flash = std::getenv("VACUUS_FLASH") != nullptr;
     PreviewAudit::FlashCheck flashes;
     std::vector<unsigned char> pixels((video || flash) ? size_t(width) * height * 4 : 0);
@@ -333,7 +372,8 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
             }
             ++cursor;
         }
-        if (tick != frame && !probe.active && !flash && (!video || tick % 2)) continue;
+        const bool record = video && tick % stride == 0;
+        if (tick != frame && !probe.active && !flash && !record) continue;
         if (tick == frame && *args[9])
         {
             auto* focus = document->GetElementById(args[9]);
@@ -350,11 +390,11 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
         paint();
         probe.paintMs+=PreviewProbe::Since(start);
         if (probe.active && tick >= first) probe.Sample(*document);
-        if (flash || (video && tick % 2 == 0))
+        if (flash || record)
         {
             glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
             if (flash) flashes.Sample(pixels,tick);
-            if (glGetError() != GL_NO_ERROR || (video && tick % 2 == 0 && !std::cout.write(reinterpret_cast<char*>(pixels.data()), pixels.size())))
+            if (glGetError() != GL_NO_ERROR || (record && !std::cout.write(reinterpret_cast<char*>(pixels.data()), pixels.size())))
                 throw std::runtime_error("Failed to stream preview frame");
         }
         scripts.ExcludeRenderTime(std::chrono::steady_clock::now()-start);

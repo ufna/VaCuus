@@ -31,6 +31,7 @@ export const actions:RadialItem[] = [
     {id:'outfit',label:'Next suit',icon:'sunburst.svg'},
 ];
 
+export const confirmKey = {key:'Gamepad_FaceButton_Bottom',icon:'confirm.svg'};
 export const reward = 150;
 export const balance = (claimed:boolean) => 1250 + (claimed ? reward : 0);
 
@@ -39,21 +40,21 @@ export function forecast(route:number) {
     const speaker = 'JUNO';
     const nodes:Record<string,DialogueNode> = {
         request:{
-            speaker, text:['Scout, do you copy? The lift is out above ', {text:'Glass Pass',tone:'accent'},
-                '. Want a new route or a weather check?'],
+            speaker, text:['Scout, do you copy? The lift is out\nabove ', {text:'Glass Pass',tone:'accent'},
+                '. Want a new route\nor a weather check?'],
             choices:[
                 {id:'shortcut',label:'Show me another route.',next:'bypass'},
                 {id:'weather',label:'How cold is it up there?',next:'forecast'},
             ],
         },
         bypass:{
-            speaker, text:['I found a sheltered path to ',{text:routes[alternative].label,tone:'accent'},
+            speaker, text:['I found a sheltered path to\n',{text:routes[alternative].label,tone:'accent'},
                 '. I can mark it on your map.'],
             choices:[{id:'track',label:'Track '+routes[alternative].label}],
         },
         forecast:{
-            speaker, text:['Cold tonight on the trail to ',{text:routes[route].label,tone:'accent'},
-                '. Pack the ',{text:outfits[routes[route].suit].name,tone:'warning'},' suit. See you up there!'],
+            speaker, text:['Cold tonight on the trail to\n',{text:routes[route].label,tone:'accent'},
+                '. Pack the ',{text:outfits[routes[route].suit].name,tone:'warning'},' suit.\nSee you up there!'],
             choices:[{id:'copy',label:'Copy that.'}],
         },
     };
@@ -62,8 +63,8 @@ export function forecast(route:number) {
 
 // A rightward gesture takes the scout from -12 to -54 degrees (VaCuusBasecamp.cpp:205).
 // VaCuusScenePreviewComponent.cpp:246-255 applies the yaw as a delta.
-export function camera(delta:number, close:boolean) {
-    return {yaw:-delta,pitch:0,spin:0,zoom:close?1.6:1,panX:0,panY:close?32:0};
+export function camera(delta:number, push:number) {
+    return {yaw:-delta,pitch:0,spin:0,zoom:1+.6*push,panX:0,panY:32*push};
 }
 
 export function previewPose(angle:number) {

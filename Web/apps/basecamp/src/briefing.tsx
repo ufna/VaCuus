@@ -1,21 +1,36 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 import { h, useState } from '@vacuus/preact';
 import {
-    BranchingDialogue, FocusGroup, ParticleBurst, RadialMenu, TacticalMap, Timeline, usePlayerPreferences,
+    BranchingDialogue, FocusGroup, ParticleBurst, RadialMenu, TacticalMap, Timeline, usePlayerPreferences, mapProjection,
     type MapCamera, type Router,
 } from '@vacuus/preact/game';
-import { actions, chart, forecast, outfits, overview, reward, routes } from './field';
+import { useMotion } from './motion';
+import { actions, chart, confirmKey, forecast, outfits, overview, reward, routes } from './field';
 
 type Modal = {router:Router};
 type PathPicker = Modal & {route:number; setRoute:(index:number)=>void};
 
 export function Trail({router, route, setRoute, scale}: PathPicker & {scale:number}) {
     const [target, choose] = useState(route);
-    const [camera, update] = useState<MapCamera>(overview);
+    const view = useMotion<MapCamera>(overview);
+    const marker = useMotion({x:routes[route].x,y:routes[route].y});
+    const camera = view.value;
     const point = routes[target];
+    const geometry = {...chart,width:864,height:486};
+    const {left,top,scale:unit} = mapProjection(geometry,camera);
+    const x = left+marker.value.x*unit, y = top+marker.value.y*unit;
     function pick(i:number) {
         choose(i);
-        if (camera.zoom > 1) update({x:routes[i].x, y:routes[i].y, zoom:camera.zoom});
+        const {x,y} = routes[i];
+        marker.move({x,y},400);
+        const {zoom} = view.target.current;
+        if (zoom>1) view.move(mapProjection(geometry,{x,y,zoom}).camera,490);
+    }
+    function update(next:MapCamera) {
+        if (next.zoom===camera.zoom) return view.move(next,0);
+        const zoom = next.zoom===1 || next.zoom===8 ? next.zoom : view.target.current.zoom * next.zoom / camera.zoom;
+        const center = view.target.current.zoom===1 ? point : view.target.current;
+        view.move(mapProjection(geometry,{x:center.x,y:center.y,zoom}).camera,520);
     }
     const ids = ['pass','lake','peak'].map(key=>'route-'+key);
     return <div id="trail-board" class="modal-panel enter">
@@ -37,15 +52,17 @@ export function Trail({router, route, setRoute, scale}: PathPicker & {scale:numb
             <div id="route-list">{routes.map((site,i) => <button key={site.id} id={ids[i]}
                 class={'route' + (i===target?' active':'')} aria-pressed={i===target}
                 onClick={()=>pick(i)}>{site.label}<span class="distance">{site.km} km</span></button>)}</div>
-            <div id="brief">{point.brief}</div>
-            <div class="overline" id="suggestion">WEAR   /   {outfits[point.suit].name.toUpperCase()}</div>
+            <div key={point.id} id="brief">{point.brief}</div>
+            <div key={'suit-'+point.id} class="overline" id="suggestion">WEAR   /   {outfits[point.suit].name.toUpperCase()}</div>
             <div id="map-box" vacuus-interactive="">
-                <TacticalMap id="trail" label="Northern range" {...chart} width={864} height={486} pins={routes}
+                <TacticalMap id="trail" label="Northern range" {...geometry} pins={routes}
                     selected={point.id} onSelect={id=>pick(routes.findIndex(s=>s.id===id))}
                     pointerScale={scale} camera={camera} onChange={update}/>
-                <div id="zoom">{Math.round(camera.zoom*100)}%</div>
+                <svg id="waypoint" src="waypoint.svg" aria-hidden="true"
+                    style={{transform:'translate('+(x-21)+'px, '+(y-64)+'px)'}}/>
+                <div id="zoom">{Math.round(camera.zoom*100)+'%'}</div>
             </div>
-            <div id="trail-detail" class="overline">{point.difficulty.toUpperCase()}    /    {point.altitude} M    /    {point.time.toUpperCase()}</div>
+            <div key={'details-'+point.id} id="trail-detail" class="overline">{point.difficulty.toUpperCase()}    /    {point.altitude} M    /    {point.time.toUpperCase()}</div>
             <button id="plot" class="gold" onClick={()=>{setRoute(target); router.back();}}>Track {point.label}</button>
             <button id="return" class="ghost" onClick={router.back}>Cancel</button>
         </FocusGroup>
@@ -73,6 +90,7 @@ export function Radio({router, route, setRoute, heard}:PathPicker & {heard:()=>v
                     'voice-copy':{down:'hang-up'}, 'voice-weather':{down:'hang-up'},
                 }}>
                 <BranchingDialogue id="voice" start="request" nodes={nodes} speed={36} skipLabel="Skip transmission"
+                    confirm={{keys:{Gamepad_FaceButton_Bottom:confirmKey}}}
                     onHistory={heard} onEnd={history=>{
                         if(history[history.length-1]?.choice==='track') setRoute(alternative);
                         router.back();
@@ -92,7 +110,7 @@ export function Radio({router, route, setRoute, heard}:PathPicker & {heard:()=>v
 export function SupplyCrate({progress=0}:{progress?:number}) {
     return <div class="crate" aria-hidden="true">
         <svg src="crate.svg"/>
-        {progress<1 && <svg class="lid" src="lid.svg" style={{transform:'translateY('+(-23*progress)+'%) rotate('+(progress*-22)+'deg)',opacity:String(Math.max(0,1-progress*1.38))}}/>}
+        {progress<1 && <svg class="lid" src="lid.svg" style={{transform:'translateY('+(-23*progress)+'%) rotate('+(progress*-22)+'deg)',...(progress>0?{opacity:String(Math.max(0,1-progress*1.38))}:{})}}/>}
     </div>;
 }
 

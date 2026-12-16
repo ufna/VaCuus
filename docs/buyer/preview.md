@@ -30,7 +30,7 @@ Keep both executables and their libraries in `Intermediate/Preview`. To use them
 
 ## Build once on Linux
 
-Use a C++20 compiler, CMake 3.20+, Ninja, Rust 1.88+ with Cargo, Git LFS and pkg-config. Install development packages for SDL2, SDL2_image, FreeType, libpng and json-c. Install HarfBuzz and ICU to exercise shaped text. The SDL offscreen driver needs OpenGL 3.3, which can run on Mesa software rendering in CI. The checkout needs the LFS font files. Commands below run from the plugin root.
+Use a C++20 compiler, CMake 3.20+, Ninja, Rust 1.88+ with Cargo, Git LFS and pkg-config. Install development packages for SDL2, SDL2_image, FreeType, libpng, zlib and json-c. Install HarfBuzz and ICU to exercise shaped text. The SDL offscreen driver needs OpenGL 3.3, which can run on Mesa software rendering in CI. The checkout needs the LFS font files. Commands below run from the plugin root.
 
 ```sh
 cmake -S Tools/Preview -B Intermediate/Preview -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -148,7 +148,7 @@ Intermediate/Preview/vacuus preview Content/DevUI/Northbound/showcase.rml \
   --out Saved/Preview/Northbound/Northbound.png
 ```
 
-The renderer streams tick zero and every second simulation tick to FFmpeg at 30 fps. The PNG always captures the requested tick. This gives 529 video frames for the example above. Transparent areas in the video composite over black. Video and watch mode are mutually exclusive. Read the `video` field on a successful record. Rendering and encoding time do not measure in-game frame rate.
+By default the renderer streams tick zero and every second simulation tick to FFmpeg at 30 fps. This gives 529 video frames for the example above. On master after 2.0.0, use `--video --video-fps 60` to capture every tick, including tick zero. The PNG always captures the requested tick. Transparent areas in the video composite over black. Video and watch mode are mutually exclusive. Read the `video` field on a successful record. Rendering and encoding time do not measure in-game frame rate.
 
 ## Machine contract
 
