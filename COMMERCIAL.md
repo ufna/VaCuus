@@ -20,10 +20,15 @@ commercial advantage or monetary compensation — before that version's Change D
 Developing against the free copy and buying before release is an expected path, not a
 loophole: the license you buy covers the release.
 
-**$69.99 per project, perpetual.** One title, any team size; every 1.x update, every
-supported engine version (5.6–5.8) and every supported platform is included. A second
-title needs a second license. There is no license key and no check anywhere in the
-plugin — the copy you develop with is the copy you ship.
+**Direct license from the author — $69.99 per project, perpetual.** One title,
+any team size. This includes all **VaCuus 1.x and 2.x** releases, all supported
+Unreal Engine versions (currently 5.6–5.9) and all supported platforms. A second
+title needs a second license.
+
+**Already bought a direct 1.x license?** As of December 16, 2026, the author
+extends that license to every 2.x release for the same title at no extra cost.
+Your existing certificate remains valid. You can download an updated PDF from
+the original certificate link. No new purchase, license key or activation is required.
 
 Two ways to get one:
 

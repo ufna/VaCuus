@@ -5,14 +5,14 @@ prev: false
 next: false
 ---
 
-<!-- Version 2026-08-18. This date is stored on every order as the version the buyer
+<!-- Version 2026-12-16. This date is stored on every order as the version the buyer
      accepted, and the checkout reads it from its own TERMS_VERSION setting. Change
      anything below and both have to move together, or the record of what a buyer
      agreed to stops being true. -->
 
 # Terms of sale
 
-**Version 2026-08-18.**
+**Version 2026-12-16.**
 
 This page covers the **transaction**: who sells, what you get, and what happens when
 something goes wrong. It is not the licence. The rights you buy are set out in
@@ -30,9 +30,14 @@ Contact for anything on this page: <ufna@ufna.dev>.
 
 One **commercial licence** for VaCuus, at **$69.99 per project**, perpetual.
 
-What it covers is on the [licence page](/license): one title, any team size,
-every 1.x update, all supported engine versions and platforms. Consoles, invoices,
-purchase orders, source escrow and custom terms are arranged by email instead.
+A [direct licence](/license) covers one title, any team size, every **VaCuus 1.x
+and 2.x** release and all supported engine versions and platforms. Consoles,
+invoices, purchase orders, source escrow and custom terms are arranged by email.
+
+**Existing direct 1.x licences.** Effective December 16, 2026, the author
+extends every direct 1.x licence to all 2.x releases for the same title at no
+extra cost. The original certificate remains valid. Its permanent link also
+provides an updated PDF. No new order or activation is required.
 
 **Nothing is unlocked by buying.** VaCuus has no licence key, no activation and no
 check of any kind in the plugin — the source is public and free to download whether
@@ -115,6 +120,8 @@ evidence of a right you hold.
 
 ## Changes
 
-These terms may change for **future** purchases. The version you accepted at checkout
-is the version recorded against your order and the one that governs it. The version
-is the date at the top of this page.
+The version accepted at checkout remains on record and governs that purchase.
+The free extension to 2.x adds to the rights of existing direct 1.x buyers.
+All other changes apply to future purchases only.
+
+[Read the previous terms of sale dated August 18, 2026](https://github.com/ufna/VaCuus/blob/dd95044568161819b08bcfb559f4b1dca8ab3235/site/terms.md).

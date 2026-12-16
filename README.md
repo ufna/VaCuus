@@ -335,6 +335,9 @@ release. **Commercial production use needs a purchased license** — on
 [`COMMERCIAL.md`](COMMERCIAL.md) is the plain-language version. A copy bought on a store
 is governed by that store's terms. Contributions require the CLA ([`CLA.md`](CLA.md)).
 
+**Direct 1.x licenses include all 2.x releases at no extra cost** for the same title.
+Your existing certificate remains valid. See [license and pricing](https://vacuus.ufna.dev/license).
+
 ## Support
 
 Issues and questions: <https://github.com/ufna/VaCuus/issues>.

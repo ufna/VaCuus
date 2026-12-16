@@ -67,7 +67,7 @@ const buy = buyHref()
 
       <ul class="vc-lic-list">
         <li>One title, any team size</li>
-        <li>Keep the release you ship and every 1.x update</li>
+        <li>Direct licences include all 1.x and 2.x releases</li>
         <li>Invoices and custom terms available from the author</li>
       </ul>
 
