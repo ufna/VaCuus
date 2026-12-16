@@ -211,6 +211,27 @@ test('device changes, per-key overrides and disposal use the native subscription
 	assert.equal(listeners.size, 0);
 });
 
+test('default gamepad face buttons have distinct vector artwork, stable text and accessible names', () => {
+	const f = fixture();
+	const paths = new Set();
+	for (const [direction, caption] of [['Bottom','A'], ['Right','B'], ['Left','X'], ['Top','Y']]) {
+		const key = 'Gamepad_FaceButton_' + direction;
+		f.prompt({keyboard:'Enter', gamepad:key}, 'gamepad');
+		const prompt = f.root.firstChild;
+		assert.equal(prompt.attrs['aria-label'], 'Jump, Gamepad ' + caption);
+		assert.equal(f.root.text, caption + 'Jump');
+		const icon = prompt.firstChild;
+		assert.equal(icon.attrs.class, 'vc-prompt-icon');
+		assert.match(icon.innerRML, /<circle /);
+		paths.add(icon.innerRML.match(/<path [^>]+ d="([^"]+)"/)[1]);
+	}
+	assert.equal(paths.size, 4);
+	f.prompt({keyboard:'Enter', gamepad:{key:'Gamepad_FaceButton_Bottom',caption:'OK'}}, 'gamepad');
+	assert.equal(f.root.text, 'OKJump');
+	assert.match(f.root.firstChild.firstChild.attrs.class, /vc-keycap/);
+	f.close();
+});
+
 test('no device API, missing device bindings and unknown names have a readable fallback', () => {
 	const f = fixture();
 	f.prompt({keyboard:'GrappleKey'});

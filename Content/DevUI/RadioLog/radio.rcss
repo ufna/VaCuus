@@ -29,7 +29,7 @@ button:hover { background-color:#1d4970; }
 #radio-key { margin-top:11px; }
 #radio-key .vc-keycap { min-width:44px; height:44px; line-height:41px; font-size:21px; padding:0 12px; }
 #radio-key.vc-device-keyboard .vc-keycap { background-color:#0a2141; color:#fff; border-color:#446c98; }
-#radio-key.vc-device-gamepad .vc-keycap { border-radius:22px; }
+#radio-key .vc-prompt-icon { width:44px; height:44px; }
 #radio-key .vc-prompt-label { font-family:North; font-weight:900; font-size:36px; margin-left:14px; }
 #radio-instant { left:76px; width:268px; padding-top:16px; }
 .indicator { display:inline-block; width:16px; height:16px; margin-right:12px; border-radius:12px; border:2px #839abb; }

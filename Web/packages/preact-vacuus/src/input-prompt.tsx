@@ -1,5 +1,6 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
-import { h, useLayoutEffect, useState } from './index.js';
+import { h, useLayoutEffect, useRef, useState } from './index.js';
+import { usePlayerPreferences } from './preferences';
 import { useBinding } from './model';
 
 export type InputDevice = 'keyboard' | 'gamepad' | 'touch';
@@ -81,6 +82,30 @@ const keycaps: Record<string, Keycap> = {
 	Touch1: ['Tap', 'Tap'],
 };
 
+// The SVG uses only fixed path data. Player-defined captions and remapped
+// keys must stay text, including when a caption happens to be "A".
+const faces: Record<string, [string, string, string]> = {
+	south: ['#91f5ac', '#218963', 'M29 94 55 27H73L99 94H82L77 80H51L46 94ZM56 66H72L64 43Z'],
+	east: ['#ff9997', '#b84251', 'M39 27H67Q91 27 91 45Q91 55 82 59Q94 63 94 76Q94 94 69 94H39ZM55 40V53H67Q75 53 75 46Q75 40 66 40ZM55 66V81H69Q78 81 78 73Q78 66 68 66Z'],
+	west: ['#92dbff', '#3579bd', 'M30 27H50L64 48L78 27H98L75 60L99 94H79L64 72L49 94H29L53 60Z'],
+	north: ['#ffdc68', '#ce942c', 'M29 27H49L64 53L79 27H99L73 70V94H55V70Z'],
+};
+
+function FaceButton({side, caption}: {side: string; caption: string}) {
+	const icon = useRef<SVGSVGElement & {innerRML: string} | null>(null);
+	const {highContrast} = usePlayerPreferences();
+	useLayoutEffect(() => {
+		const [face, edge, path] = faces[side];
+		if (icon.current) icon.current.innerRML =
+			'<circle cx="64" cy="66" r="60" fill="' + (highContrast ? '#000' : edge) + '"/>' +
+			'<circle cx="64" cy="61" r="58" fill="' + (highContrast ? '#fff' : face) + '"/>' +
+			'<path fill="' + (highContrast ? '#000' : '#092636') + '" fill-rule="evenodd" d="' + path + '"/>';
+	}, [side, highContrast]);
+	// Preserve the plain-text representation used by recorded text assertions.
+	return [<svg ref={icon} width={128} height={128} viewBox="0 0 128 128" class="vc-prompt-icon" aria-hidden="true"/>,
+		<span aria-hidden="true" style={{display:'none'}}>{caption}</span>];
+}
+
 export function InputPrompt({id, label, bindings, device, action, model, hardware, slot, unbound = 'Unbound', keys}: InputPromptProps) {
 	const active = useInputDevice(device);
 	const mapped = useBinding(action, active, model, hardware, slot)?.key;
@@ -97,7 +122,9 @@ export function InputPrompt({id, label, bindings, device, action, model, hardwar
 	return <span id={id} class={'vc-prompt vc-device-' + active} aria-label={label + ', ' + name}>
 		{binding.icon
 			? <svg key={binding.icon} class="vc-prompt-icon" aria-hidden="true" src={binding.icon} />
-			: <span class={classes} aria-hidden="true">{caption}</span>}
+			: style && faces[style] && binding.caption === undefined
+				? <FaceButton side={style} caption={caption}/>
+				: <span class={classes} aria-hidden="true">{caption}</span>}
 		<span class="vc-prompt-label">{label}</span>
 	</span>;
 }

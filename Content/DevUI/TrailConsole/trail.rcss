@@ -36,7 +36,7 @@ img, svg { pointer-events:none; }
 #climb:hover { background-color:#ffec7a; }
 #climb:focus { border-color:#fff; }
 #climb .vc-keycap { background-color:#091d39; color:#fff; border-color:#486690; }
-#climb .vc-key-south { background-color:#091d39; border-radius:1em; color:#81ffbb; }
+#climb .vc-prompt-icon { width:2em; height:2em; }
 #climb .vc-prompt-label { margin-left:.7em; }
 #console.vc-contrast #plot { background-color:#000; border:1px #fff; }
 #console.vc-contrast .legend, #console.vc-contrast #route-label { color:#fff; }
