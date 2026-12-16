@@ -59,8 +59,8 @@ function Header({router,title,subtitle}: {router:Router;title:string;subtitle:st
 	</div>;
 }
 
-function Atlas({router,scale,selected,select,tracked}: {
-	router:Router; scale:number; selected:number; select:(index:number)=>void; tracked:string;
+function Atlas({router,selected,select,tracked}: {
+	router:Router; selected:number; select:(index:number)=>void; tracked:string;
 }) {
 	const [camera, update] = useState<MapCamera>({x:640,y:360,zoom:1});
 	const site = sites[selected];
@@ -89,7 +89,7 @@ function Atlas({router,scale,selected,select,tracked}: {
 		<div class="panel map-panel">
 			<TacticalMap id="atlas" {...chart} label="Glacier trail" width={1040} height={586} pins={pins}
 				selected={site.id} onSelect={id=>select(sites.findIndex(s=>s.id===id))}
-				camera={camera} onChange={update} pointerScale={scale}/>
+				camera={camera} onChange={update}/>
 			<div id="zoom-value">{Math.round(camera.zoom*100)+'%'}</div>
 		</div>
 	</Page>;
@@ -196,7 +196,7 @@ function Operations({layout}:{layout:ViewLayout}) {
 	const x = (layout.width - 1600*scale)/2, y = (layout.height - 900*scale)/2;
 	return <div id="canvas" style={{transform:'translate('+x+'px, '+y+'px) scale('+scale+')'}}>
 		<ScreenRouter id="router" initial="map" onChange={page=>{if(page!=='map') emit(0);}} screens={{
-			map:{focus:'track',render:r=><Atlas router={r} scale={scale} selected={selected} select={select} tracked={tracked}/>},
+			map:{focus:'track',render:r=><Atlas router={r} selected={selected} select={select} tracked={tracked}/>},
 			pack:{focus:'tab-pack',render:r=><Pack router={r} slots={slots} change={change}/>},
 			log:{focus:'tab-log',render:r=><Log router={r}/>},
 			skills:{focus:'tab-skills',render:r=><Training router={r} owned={owned} unlock={unlock}/>},

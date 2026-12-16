@@ -202,11 +202,13 @@ Placement PlacementFor(Text first, Text last, int explicit_tracks, const Areas& 
 	return {start, span};
 }
 
-enum class Sizing { Fixed, Auto, Fraction };
+enum class Sizing { Fixed, Auto, Fraction, MinContent, MaxContent };
 struct Track {
 	Sizing sizing = Sizing::Auto;
+	Sizing minimum = Sizing::Fixed;
 	float size = 0;
 	float fraction = 0;
+	float growth_limit = -1;
 	float offset = 0;
 	bool collapse = false;
 };
@@ -222,13 +224,26 @@ struct TrackParser {
 			return false;
 		if (text == "auto")
 			return true;
+		if (text == "min-content" || text == "max-content")
+		{
+			track.sizing = (text == "min-content" ? Sizing::MinContent : Sizing::MaxContent);
+			return true;
+		}
 		if (allow_minmax && text.substr(0, 7) == "minmax(" && text.back() == ')')
 		{
 			text = Trim(text.substr(7, text.size() - 8));
 			Track minimum;
 			if (!ParseTrack(Take(text, ','), minimum, false) || minimum.sizing == Sizing::Fraction ||
-				!ParseTrack(text, track, false) || (text != "auto" && track.sizing != Sizing::Fraction))
+				!ParseTrack(text, track, false) || (text != "auto" && track.sizing != Sizing::MinContent &&
+					track.sizing != Sizing::MaxContent && track.sizing != Sizing::Fraction))
 				return false;
+			if (minimum.sizing == Sizing::MinContent || minimum.sizing == Sizing::MaxContent)
+				track.minimum = minimum.sizing;
+			if (track.sizing == Sizing::MaxContent && minimum.sizing != Sizing::MaxContent)
+			{
+				track.minimum = minimum.sizing;
+				track.growth_limit = minimum.size;
+			}
 			track.size = Math::Max(track.size, minimum.size);
 			return true;
 		}
@@ -381,12 +396,24 @@ struct Axis {
 			tracks.push_back(implicit[(i - explicit_count) % implicit.size()]);
 	}
 
-	bool NeedsMeasurement(Placement p) const
+	// One measurement per spanning item. An unconstrained fractional
+	// track takes the remaining space once the other tracks are sized.
+	Sizing Contribution(Placement p) const
 	{
+		Sizing result = Sizing::Fixed;
 		for (int i = p.start; i < p.start + p.span; ++i)
-			if (tracks[i].sizing == Sizing::Auto || (tracks[i].sizing == Sizing::Fraction && available < 0))
-				return true;
-		return false;
+		{
+			const Track& t = tracks[i];
+			if (t.sizing == Sizing::Fraction && t.minimum == Sizing::Fixed && available >= 0)
+				return Sizing::Fixed;
+			if (t.sizing == Sizing::MaxContent || t.minimum == Sizing::MaxContent)
+				result = Sizing::MaxContent;
+			else if (result != Sizing::MaxContent && (t.sizing == Sizing::MinContent || t.minimum == Sizing::MinContent))
+				result = Sizing::MinContent;
+			else if (result == Sizing::Fixed && t.sizing != Sizing::Fixed)
+				result = Sizing::Auto;
+		}
+		return result;
 	}
 
 	void Contribute(Placement p, float extent)
@@ -397,11 +424,7 @@ struct Axis {
 		{
 			remaining -= tracks[i].size;
 			if (tracks[i].sizing != Sizing::Fixed)
-			{
-				if (tracks[i].sizing == Sizing::Fraction && available >= 0)
-					return;
 				++growers;
-			}
 		}
 		if (remaining > 0.f && growers)
 			for (int i = p.start; i < p.start + p.span; ++i)
@@ -435,6 +458,34 @@ struct Axis {
 				free_space -= track.size;
 				if (track.sizing == Sizing::Auto)
 					++auto_count;
+			}
+		}
+
+		// In minmax(..., max-content) the preferred width is a ceiling.
+		// Grow these tracks equally until each reaches its cap, then pass
+		// remaining space to flexible or auto tracks.
+		float room = free_space;
+		for (const Track& track : tracks)
+			if (!track.collapse && track.sizing == Sizing::Fraction)
+				room -= track.size;
+		for (int pass = 0; (room > 0.f || available < 0.f) && pass < count; ++pass)
+		{
+			int growing = 0;
+			for (const Track& track : tracks)
+				if (!track.collapse && track.growth_limit > track.size)
+					++growing;
+			if (!growing)
+				break;
+			const float share = room / growing;
+			for (Track& track : tracks)
+			{
+				if (track.collapse || track.growth_limit <= track.size)
+					continue;
+				const float remaining = track.growth_limit - track.size;
+				const float growth = available < 0.f ? remaining : Math::Min(remaining, share);
+				track.size += growth;
+				free_space -= growth;
+				room -= growth;
 			}
 		}
 
@@ -684,18 +735,38 @@ Result Arrange(GridContainer* container, Vector2f available)
 	// final column width. Spanning children contribute only the space still missing.
 	// A lone auto column stretches to the available block width. Measuring its
 	// subtree first would recurse into every nested grid a second time.
-	const bool fill_width = columns.tracks.size() == 1 && grid->GetDisplay() == Style::Display::Grid;
+	const bool fill_width = columns.tracks.size() == 1 && columns.tracks[0].sizing == Sizing::Auto &&
+		columns.tracks[0].minimum == Sizing::Fixed && grid->GetDisplay() == Style::Display::Grid;
 	for (int pass = 0; !fill_width && pass < 2; ++pass)
 		for (const Item& item : items)
 		{
 			const Placement column = item.position[0];
-			if ((column.span > 1) != (pass == 1) || !columns.NeedsMeasurement(column))
+			if ((column.span > 1) != (pass == 1))
+				continue;
+			const Sizing contribution = columns.Contribution(column);
+			if (contribution == Sizing::Fixed)
 				continue;
 
 			Box box;
 			LayoutDetails::BuildBox(box, available, item.element, BuildBoxMode::UnalignedBlock);
-			const float width = box.GetSize().x < 0 ? LayoutDetails::GetShrinkToFitWidth(item.element, available) : box.GetSize().x;
-			columns.Contribute(column, width + box.GetSizeAcross(BoxDirection::Horizontal, BoxArea::Margin, BoxArea::Padding));
+			using Constraint = LayoutDetails::WidthConstraint;
+			const Constraint constraint = contribution == Sizing::MinContent ? Constraint::MinContent :
+				contribution == Sizing::MaxContent ? Constraint::MaxContent : Constraint::Fit;
+			const float width = box.GetSize().x < 0 ? LayoutDetails::GetShrinkToFitWidth(item.element, available, constraint) : box.GetSize().x;
+			const float edges = box.GetSizeAcross(BoxDirection::Horizontal, BoxArea::Margin, BoxArea::Padding);
+			Track& track = columns.tracks[column.start];
+			if (column.span == 1 && track.growth_limit >= 0.f)
+			{
+				track.growth_limit = Math::Max(track.growth_limit, width + edges);
+				if (track.minimum != Sizing::Fixed)
+				{
+					const float minimum = box.GetSize().x < 0 ?
+						LayoutDetails::GetShrinkToFitWidth(item.element, available, Constraint::MinContent) : box.GetSize().x;
+					track.size = Math::Max(track.size, minimum + edges);
+				}
+			}
+			else
+				columns.Contribute(column, width + edges);
 		}
 
 	columns.Resolve();
@@ -704,7 +775,7 @@ Result Arrange(GridContainer* container, Vector2f available)
 		for (Item& item : items)
 		{
 			const Placement row = item.position[1];
-			if ((row.span > 1) != (pass == 1) || !rows.NeedsMeasurement(row))
+			if ((row.span > 1) != (pass == 1) || rows.Contribution(row) == Sizing::Fixed)
 				continue;
 			Element* child = item.element;
 			const Box box = MakeBox(child, {columns.Extent(item.position[0]), -1.f}, GetAlignment(child, grid, 0), Alignment::Start);
@@ -767,6 +838,34 @@ bool PropertyParserGrid::ExpandShorthand(ShorthandId id, const String& value, St
 			Text rows = Take(text, '/');
 			if (rows.empty())
 				return false;
+			if (id == ShorthandId::Grid && !text.empty())
+			{
+				// The auto-flow side sizes implicit tracks. The opposite side
+				// defines the explicit template which controls wrapping.
+				for (int axis = 0; axis < 2; ++axis)
+				{
+					Text rest = axis ? text : rows;
+					Text token = Take(rest);
+					const bool dense_first = token == "dense";
+					if (dense_first)
+						token = Take(rest);
+					if (token != "auto-flow")
+						continue;
+					Text tail = rest;
+					const bool dense_last = Take(tail) == "dense";
+					if (dense_first && dense_last)
+						return false;
+					if (dense_last)
+						rest = tail;
+					values[axis ? 1 : 2] = String(axis ? rows : text);
+					values.insert(values.end(), {"auto", "auto", axis ? "column" : "row"});
+					if (dense_first || dense_last)
+						values[5] += " dense";
+					if (!rest.empty())
+						values[axis ? 4 : 3] = String(rest);
+					return true;
+				}
+			}
 			if (!text.empty())
 				values[2] = String(text);
 			if (rows.front() == '"' || rows.front() == '\'')

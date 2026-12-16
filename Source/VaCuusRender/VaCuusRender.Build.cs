@@ -95,6 +95,7 @@ public class VaCuusRender : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
+			"MediaAssets",
 
 			// Public: VaCuusReplayRenderer.h exposes FTextureRHIRef/FBufferRHIRef.
 			"RHI",
@@ -160,6 +161,12 @@ public class VaCuusRender : ModuleRules
 		if (Target.Configuration != UnrealTargetConfiguration.Shipping)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
+			// Only the desktop demo consumes this silent loop. The player plugin is optional.
+			if (Target.Platform == UnrealTargetPlatform.Win64 || Target.Platform == UnrealTargetPlatform.Mac ||
+				Target.Platform == UnrealTargetPlatform.Linux)
+			{
+				RuntimeDependencies.Add("$(PluginDir)/Content/Movies/expedition-sky.webm", StagedFileType.NonUFS);
+			}
 		}
 
 		PrivateDependencyModuleNames.AddRange(new string[] {

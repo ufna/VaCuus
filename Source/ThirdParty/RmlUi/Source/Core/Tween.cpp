@@ -1,5 +1,6 @@
 #include "../../Include/RmlUi/Core/Tween.h"
 #include "../../Include/RmlUi/Core/Math.h"
+#include "PropertyParserAnimation.h"
 #include <utility>
 
 namespace Rml {
@@ -136,6 +137,12 @@ bool Tween::operator!=(const Tween& other) const
 
 String Tween::to_string() const
 {
+	// Export a reusable CSS keyword instead of the implementation detail
+	// "callback-in" when a resolved declaration is inspected or copied.
+	if (type_in == Callback && type_out == None)
+		if (const char* keyword = PropertyParserAnimation::GetCssTimingName(callback))
+			return keyword;
+
 	static const Array<String, size_t(Count)> type_str = {
 		{"none", "back", "bounce", "circular", "cubic", "elastic", "exponential", "linear", "quadratic", "quartic", "quintic", "sine", "callback"}};
 

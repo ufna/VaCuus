@@ -263,11 +263,11 @@ namespace Style {
 		const             AnimationList* animation()   const;
 		const             TransitionList* transition() const;
 		float             perspective()                const { return rare.perspective; }
-		PerspectiveOrigin perspective_origin_x()       const { return LengthPercentage(rare.perspective_origin_x_type, rare.perspective_origin_x); }
-		PerspectiveOrigin perspective_origin_y()       const { return LengthPercentage(rare.perspective_origin_y_type, rare.perspective_origin_y); }
+		PerspectiveOrigin perspective_origin_x()       const { return LengthPercentage(rare.perspective_origin_x_type, rare.perspective_origin_x, offsets ? offsets->perspective_origin_x : 0.f); }
+		PerspectiveOrigin perspective_origin_y()       const { return LengthPercentage(rare.perspective_origin_y_type, rare.perspective_origin_y, offsets ? offsets->perspective_origin_y : 0.f); }
 		TransformPtr      transform()                  const { return GetLocalProperty(PropertyId::Transform, TransformPtr()); }
-		TransformOrigin   transform_origin_x()         const { return LengthPercentage(rare.transform_origin_x_type, rare.transform_origin_x); }
-		TransformOrigin   transform_origin_y()         const { return LengthPercentage(rare.transform_origin_y_type, rare.transform_origin_y); }
+		TransformOrigin   transform_origin_x()         const { return LengthPercentage(rare.transform_origin_x_type, rare.transform_origin_x, offsets ? offsets->transform_origin_x : 0.f); }
+		TransformOrigin   transform_origin_y()         const { return LengthPercentage(rare.transform_origin_y_type, rare.transform_origin_y, offsets ? offsets->transform_origin_y : 0.f); }
 		float             transform_origin_z()         const { return rare.transform_origin_z; }
 		bool              has_local_transform()        const { return rare.has_local_transform; }
 		bool              has_local_perspective()      const { return rare.has_local_perspective; }
@@ -371,10 +371,10 @@ namespace Style {
 		void min_height                (MinHeight value)         { rare.min_height_type            = value.type; rare.min_height                 = value.value; SetOffset(&Offsets::min_height, value.offset); }
 		void max_height                (MaxHeight value)         { rare.max_height_type            = value.type; rare.max_height                 = value.value; SetOffset(&Offsets::max_height, value.offset); }
 		void vertical_align            (VerticalAlign value)     { rare.vertical_align_type        = value.type; rare.vertical_align_length      = value.value; }
-		void perspective_origin_x      (PerspectiveOrigin value) { rare.perspective_origin_x_type  = value.type; rare.perspective_origin_x       = value.value; }
-		void perspective_origin_y      (PerspectiveOrigin value) { rare.perspective_origin_y_type  = value.type; rare.perspective_origin_y       = value.value; }
-		void transform_origin_x        (TransformOrigin value)   { rare.transform_origin_x_type    = value.type; rare.transform_origin_x         = value.value; }
-		void transform_origin_y        (TransformOrigin value)   { rare.transform_origin_y_type    = value.type; rare.transform_origin_y         = value.value; }
+		void perspective_origin_x      (PerspectiveOrigin value) { rare.perspective_origin_x_type  = value.type; rare.perspective_origin_x       = value.value; SetOffset(&Offsets::perspective_origin_x, value.offset); }
+		void perspective_origin_y      (PerspectiveOrigin value) { rare.perspective_origin_y_type  = value.type; rare.perspective_origin_y       = value.value; SetOffset(&Offsets::perspective_origin_y, value.offset); }
+		void transform_origin_x        (TransformOrigin value)   { rare.transform_origin_x_type    = value.type; rare.transform_origin_x         = value.value; SetOffset(&Offsets::transform_origin_x, value.offset); }
+		void transform_origin_y        (TransformOrigin value)   { rare.transform_origin_y_type    = value.type; rare.transform_origin_y         = value.value; SetOffset(&Offsets::transform_origin_y, value.offset); }
 		void row_gap                   (LengthPercentage value)  { rare.row_gap_type               = value.type; rare.row_gap                    = value.value; SetOffset(&Offsets::row_gap, value.offset); }
 		void column_gap                (LengthPercentage value)  { rare.column_gap_type            = value.type; rare.column_gap                 = value.value; SetOffset(&Offsets::column_gap, value.offset); }
 		void flex_basis                (FlexBasis value)         { rare.flex_basis_type            = value.type; rare.flex_basis                 = value.value; SetOffset(&Offsets::flex_basis, value.offset); }
@@ -438,6 +438,7 @@ namespace Style {
 			float margin_top, margin_right, margin_bottom, margin_left;
 			float padding_top, padding_right, padding_bottom, padding_left;
 			float left, top, right, bottom, row_gap, column_gap, flex_basis;
+			float perspective_origin_x, perspective_origin_y, transform_origin_x, transform_origin_y;
 			CornerSizes radius_percent{}, radius_offset{};
 		};
 		RMLUICORE_API void SetBorderRadius(int index, int16_t& fixed, LengthPercentage length);

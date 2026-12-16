@@ -214,7 +214,7 @@ void LayoutDetails::BuildBoxSizeAndMargins(Box& box, Vector2f min_size, Vector2f
 	}
 }
 
-float LayoutDetails::GetShrinkToFitWidth(Element* element, Vector2f containing_block)
+float LayoutDetails::GetShrinkToFitWidth(Element* element, Vector2f containing_block, WidthConstraint constraint)
 {
 	RMLUI_ASSERT(element);
 
@@ -242,7 +242,10 @@ float LayoutDetails::GetShrinkToFitWidth(Element* element, Vector2f containing_b
 	// procedure act as if under a maximum content constraint. Children with percentage sizing values may be scaled
 	// based on this width (such as 'width' or 'margin'), if so, the layout is considered undefined like in CSS 2.
 	const float max_content_constraint_width = containing_block.x + 10000.f;
-	box.SetContent({max_content_constraint_width, box.GetSize().y});
+	// A zero-width line leaves each unbreakable segment on its own line.
+	// InlineContainer.cpp:214-222 then gives us the longest segment, using
+	// the same font shaping and white-space rules as final layout.
+	box.SetContent({constraint == WidthConstraint::MinContent ? 0.f : max_content_constraint_width, box.GetSize().y});
 
 	// First, format the element under the above generated box. Then we ask the resulting box for its shrink-to-fit
 	// width. For block containers, this is essentially its largest line or child box.
@@ -252,6 +255,12 @@ float LayoutDetails::GetShrinkToFitWidth(Element* element, Vector2f containing_b
 	UniquePtr<LayoutBox> layout_box = FormattingContext::FormatIndependent(&root, element, &box, FormattingContextType::Block);
 
 	float shrink_to_fit_width = layout_box->GetShrinkToFitWidth();
+	if (constraint != WidthConstraint::Fit)
+	{
+		float minimum, maximum;
+		GetMinMaxWidth(minimum, maximum, element->GetComputedValues(), box, containing_block.x);
+		return Math::Clamp(shrink_to_fit_width, minimum, Math::Max(minimum, maximum));
+	}
 	if (containing_block.x >= 0)
 	{
 		const float available_width =

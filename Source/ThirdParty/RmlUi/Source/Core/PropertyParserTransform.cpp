@@ -2,7 +2,9 @@
 #include "../../Include/RmlUi/Core/NumericValue.h"
 #include "../../Include/RmlUi/Core/Transform.h"
 #include "../../Include/RmlUi/Core/TransformPrimitive.h"
-#include <string.h>
+#include "PropertyParserCalc.h"
+#include <cstring>
+#include <cmath>
 
 namespace Rml {
 
@@ -26,6 +28,7 @@ bool PropertyParserTransform::ParseValue(Property& property, const String& value
 	char const* next = value.c_str();
 
 	NumericValue args[16];
+	Array<Vector<NumericValue>, 3> translations;
 
 	const PropertyParser* number16[] = {&number, &number, &number, &number, &number, &number, &number, &number, &number, &number, &number, &number,
 		&number, &number, &number, &number};
@@ -60,23 +63,27 @@ bool PropertyParserTransform::ParseValue(Property& property, const String& value
 		{
 			transform->AddPrimitive({Matrix3D(args)});
 		}
-		else if (Scan(bytes_read, next, "translateX", lengthpct1, args, 1))
+		else if (Scan(bytes_read, next, "translateX", lengthpct1, args, 1, &translations))
 		{
 			transform->AddPrimitive({TranslateX(args)});
 		}
-		else if (Scan(bytes_read, next, "translateY", lengthpct1, args, 1))
+		else if (Scan(bytes_read, next, "translateY", lengthpct1, args, 1, &translations))
 		{
 			transform->AddPrimitive({TranslateY(args)});
 		}
-		else if (Scan(bytes_read, next, "translateZ", length1, args, 1))
+		else if (Scan(bytes_read, next, "translateZ", length1, args, 1, &translations))
 		{
 			transform->AddPrimitive({TranslateZ(args)});
 		}
-		else if (Scan(bytes_read, next, "translate", lengthpct2, args, 2))
+		else if (Scan(bytes_read, next, "translate", lengthpct2, args, 2, &translations))
 		{
 			transform->AddPrimitive({Translate2D(args)});
 		}
-		else if (Scan(bytes_read, next, "translate3d", lengthpct2_length1, args, 3))
+		else if (Scan(bytes_read, next, "translate", lengthpct1, args, 1, &translations))
+		{
+			transform->AddPrimitive({TranslateX(args)});
+		}
+		else if (Scan(bytes_read, next, "translate3d", lengthpct2_length1, args, 3, &translations))
 		{
 			transform->AddPrimitive({Translate3D(args)});
 		}
@@ -140,6 +147,19 @@ bool PropertyParserTransform::ParseValue(Property& property, const String& value
 
 		if (bytes_read > 0)
 		{
+			// Translations add in local space. Keep all components together
+			// before the next rotation or scale, and defer each unit to layout.
+			for (size_t axis = 0; axis < 3; ++axis)
+			{
+				auto& terms = translations[axis];
+				for (size_t k = 1; k < terms.size(); ++k)
+				{
+					if (axis == 0) transform->AddPrimitive({TranslateX(&terms[k])});
+					if (axis == 1) transform->AddPrimitive({TranslateY(&terms[k])});
+					if (axis == 2) transform->AddPrimitive({TranslateZ(&terms[k])});
+				}
+				terms.clear();
+			}
 			next += bytes_read;
 		}
 		else
@@ -155,109 +175,73 @@ bool PropertyParserTransform::ParseValue(Property& property, const String& value
 }
 
 bool PropertyParserTransform::Scan(int& out_bytes_read, const char* str, const char* keyword, const PropertyParser** parsers, NumericValue* args,
-	int nargs) const
+	int nargs, Array<Vector<NumericValue>, 3>* translations) const
 {
 	out_bytes_read = 0;
-	int total_bytes_read = 0, bytes_read = 0;
-
-	/* skip leading white space */
-	bytes_read = 0;
-	sscanf(str, " %n", &bytes_read);
-	str += bytes_read;
-	total_bytes_read += bytes_read;
-
-	/* find the keyword */
-	if (!memcmp(str, keyword, strlen(keyword)))
-	{
-		bytes_read = (int)strlen(keyword);
-		str += bytes_read;
-		total_bytes_read += bytes_read;
-	}
-	else
-	{
+	const char* start = str;
+	auto skip = [&] { while (*str && StringUtilities::IsWhitespace(*str)) ++str; };
+	skip();
+	const size_t length_keyword = std::strlen(keyword);
+	if (std::strncmp(str, keyword, length_keyword) != 0)
 		return false;
-	}
-
-	/* skip any white space */
-	bytes_read = 0;
-	sscanf(str, " %n", &bytes_read);
-	str += bytes_read;
-	total_bytes_read += bytes_read;
-
-	/* find the opening brace */
-	bytes_read = 0;
-	if (sscanf(str, " ( %n", &bytes_read), bytes_read)
-	{
-		str += bytes_read;
-		total_bytes_read += bytes_read;
-	}
-	else
-	{
+	str += length_keyword;
+	skip();
+	if (*str++ != '(')
 		return false;
-	}
-
-	/* use the quicker stack-based argument buffer, if possible */
-	char* arg = nullptr;
-	char arg_stack[1024];
-	String arg_heap;
-	if (strlen(str) < sizeof(arg_stack))
+	int first_axis = 0;
+	if (translations)
 	{
-		arg = arg_stack;
+		for (auto& terms : *translations)
+			terms.clear();
+		if (std::strcmp(keyword, "translateY") == 0) first_axis = 1;
+		if (std::strcmp(keyword, "translateZ") == 0) first_axis = 2;
 	}
-	else
-	{
-		arg_heap = str;
-		arg = &arg_heap[0];
-	}
-
-	/* parse the arguments */
 	for (int i = 0; i < nargs; ++i)
 	{
-		Property prop;
-
-		bytes_read = 0;
-		if (sscanf(str, " %[^,)] %n", arg, &bytes_read), bytes_read && parsers[i]->ParseValue(prop, String(arg), ParameterMap()))
+		skip();
+		const char* begin = str;
+		int depth = 0;
+		while (*str && (depth || (*str != ',' && *str != ')')))
 		{
-			args[i].number = prop.value.Get<float>();
-			args[i].unit = prop.unit;
-			str += bytes_read;
-			total_bytes_read += bytes_read;
+			if (*str == '(') ++depth;
+			else if (*str == ')') --depth;
+			++str;
 		}
-		else
-		{
+		if (str == begin || depth || *str != (i == nargs - 1 ? ')' : ','))
 			return false;
-		}
-
-		/* find the comma */
-		if (i < nargs - 1)
+		const String arg = StringUtilities::StripWhitespace(String(begin, str));
+		++str;
+		Property prop;
+		if (arg.compare(0, 5, "calc(") == 0)
 		{
-			bytes_read = 0;
-			if (sscanf(str, " , %n", &bytes_read), bytes_read)
+			if (parsers[i] == &number || parsers[i] == &angle)
 			{
-				str += bytes_read;
-				total_bytes_read += bytes_read;
+				const bool angular = parsers[i] == &angle;
+				args[i].unit = angular ? Unit::RAD : Unit::NUMBER;
+				if (!ParseCalculatedValue(arg, angular ? CalcDimension::Angle : CalcDimension::Number, args[i].number))
+					return false;
 			}
 			else
 			{
-				return false;
+				Vector<NumericValue> single;
+				auto& terms = translations ? (*translations)[first_axis + i] : single;
+				if (!ParseCalculatedTerms(arg, parsers[i] == &length_pct, terms) || (!translations && terms.size() != 1))
+					return false;
+				args[i] = terms.front();
 			}
 		}
+		else
+		{
+			if (arg.find_first_of("() \t\r\n") != String::npos || !parsers[i]->ParseValue(prop, arg, {}))
+				return false;
+			args[i] = prop.GetNumericValue();
+			if (!std::isfinite(args[i].number))
+				return false;
+		}
 	}
-
-	/* find the closing brace */
-	bytes_read = 0;
-	if (sscanf(str, " ) %n", &bytes_read), bytes_read)
-	{
-		str += bytes_read;
-		total_bytes_read += bytes_read;
-	}
-	else
-	{
-		return false;
-	}
-
-	out_bytes_read = total_bytes_read;
-	return total_bytes_read > 0;
+	skip();
+	out_bytes_read = int(str - start);
+	return true;
 }
 
 } // namespace Rml

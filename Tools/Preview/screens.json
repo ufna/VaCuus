@@ -3,6 +3,13 @@
   "devices": ["keyboard", "gamepad"],
   "screens": [
     {
+      "name": "expedition",
+      "document": "../../Content/DevUI/Expedition/expedition.rml",
+      "scenario": "../../Web/apps/expedition/controls.json",
+      "strict": true,
+      "a11y": true
+    },
+    {
       "name": "summit-ops",
       "document": "../../Content/DevUI/SummitOps/ops.rml",
       "scenario": "../../Web/apps/summit-ops/drag.json",

@@ -1,0 +1,177 @@
+@font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+body { display:block; width:100%; height:100%; margin:0; background-color:#091734; color:#fff; font-family:LatoLatin; font-size:22px; }
+div, button, img, svg { display:block; box-sizing:border-box; }
+svg, img, button div, button span { pointer-events:none; }
+button { position:relative; padding:0; margin:0; color:#fff; background-color:#0a2143ea; border:3px #49638c; border-radius:12px;
+    text-align:center; font-size:25px; tab-index:auto; cursor:pointer; }
+button[disabled] { opacity:.55; }
+button:hover, button.vc-slide:hover { background-color:#174579; border-color:#7ff6ff; }
+button:focus-visible, button.vc-slide:focus-visible { border-color:#fff; }
+button:active { background-color:#1a5079; }
+#mount, #background, #sky, .lighting, .screen, #navigation, #menu, #flight, #finish, #snow {
+    position:absolute; left:0; top:0; width:100%; height:100%;
+}
+.screen, .lighting { pointer-events:none; }
+.light-1 { decorator:linear-gradient(180deg,#13115087,#5639953d 53%,#9829535a); }
+.light-2 { decorator:linear-gradient(180deg,#050627c4,#012152a0 63%,#15204daa); }
+.screen { decorator:linear-gradient(180deg,#03102ded 0%,#06183cd8 13%,#081d4b8c 36%,#0418369e 73%,#031132fa 100%); }
+.screen.page-menu, .screen.page-crew { decorator:linear-gradient(180deg,#0b194688,#0c1e4700 25%,#05163b00 70%,#050e2cfa 94%),
+    linear-gradient(90deg,#041434f9,#07183cdf 21%,#03123894 35%,#0a1d5015 54%,#08183600 70%,#06132534); }
+.screen.page-crew { decorator:linear-gradient(180deg,#031433fe,#05184497 13%,#04194300 33%,#05163b00 68%,#050e2ce7 83%,#020d28fa 95%),
+    linear-gradient(90deg,#051431ed,#0b1948ac 26%,#0b21442d 41%,#0d22440b 65%,#0d224435); }
+.screen.page-flight { decorator:linear-gradient(180deg,#051438e1,#08274d00 26%,#081a4900 64%,#04122b99 84%,#050f29fe); }
+#stage { position:absolute; width:1600px; height:900px; transform-origin:0% 0%; font-size:22px; }
+#snow { overflow:hidden; pointer-events:none; }
+#snow svg { position:absolute; width:1720px; height:1840px; left:0; top:-920px; }
+.snow-back { opacity:.52; animation:23s linear-in-out infinite drift; }
+.snow-front { opacity:.59; animation:10s linear-in-out infinite tumble; }
+@keyframes drift { from { transform:translate(0px,0px); } to { transform:translate(-120px,920px); } }
+@keyframes tumble { from { transform:translate(-120px,0px); } to { transform:translate(0px,920px); } }
+#wipe { position:absolute; left:-100%; top:-100%; width:300%; height:300%; pointer-events:none; background-color:#071a39; }
+.streak { position:absolute; left:0; top:46%; width:3000px; height:210px;
+    decorator:linear-gradient(90deg,#023b8900,#476daa 65%,#0183cf 72%,#142b4e00 95%); }
+.cross { position:absolute; left:2340px; top:1288px; width:120px; height:124px; }
+.display, .cta, .vc-seat-name, .vc-offer-title, .vc-offer-action, .vc-goal-title, .vc-goal-status, .vc-save-title, .vc-weather-name {
+    font-family:North; font-weight:900; white-space:nowrap;
+}
+.eyebrow { font-family:LatoLatin; font-weight:400; font-size:18px; letter-spacing:3px; white-space:nowrap; color:#79ffef; }
+button.cta { font-size:42px; line-height:80px; height:87px; border-color:#ffe26a; background-color:#ffd52f; color:#081a36; }
+button.cta:focus-visible { border-color:#fff; }
+button.cta:hover { background-color:#ffed65; }
+button.cta:active { background-color:#ffba29; }
+button.cta svg { position:absolute; right:20px; top:19px; width:42px; height:42px; }
+#mast, #brand, #subtitle, #accent, #motto, #start, #squad, #confirm, #season, #mission { position:absolute; }
+#mast { left:74px; top:52px; width:660px; }
+#mast .crest { width:76px; height:79px; }
+#mast .eyebrow { position:absolute; left:97px; top:29px; }
+#brand, #subtitle { font-size:128px; left:70px; top:161px; font-effect:shadow(4px 6px #041332); }
+#subtitle { font-size:105px; top:281px; color:#ffdc27; letter-spacing:4px; }
+#accent { width:475px; height:40px; top:390px; left:66px; }
+#motto { left:77px; top:446px; font-size:23px; }
+#start { left:76px; top:514px; width:389px; }
+#start button { width:100%; margin-bottom:13px; text-align:left; padding-left:26px; }
+#start #records, #start #settings { height:66px; line-height:60px; }
+#squad { left:645px; top:137px; width:880px; height:600px; }
+.backlight { position:absolute; pointer-events:none; top:-236px; left:-113px; width:1100px; height:930px;
+    decorator:radial-gradient(circle,#fff9e3ce 0%,#fff5b590 34%,#ffb86822 59%,#fce4c200 73%); }
+#team, #turn-team, #summit, .figure { position:absolute; }
+#summit { top:474px; left:-60px; width:1000px; height:250px; }
+#team, #turn-team { width:880px; height:600px; left:0; top:0; }
+.pose-0 { width:600px; height:600px; left:140px; top:0; }
+.pose-1, .pose-2 { width:490px; height:490px; left:-82px; top:54px; }
+.pose-2 { left:463px; }
+#mission { left:788px; top:757px; width:730px; height:110px; text-align:right;
+    decorator:linear-gradient(90deg,#05143200,#061538bb 45%,#061431fa); }
+#mission .eyebrow { position:absolute; top:13px; right:319px; font-size:16px; }
+#menu-destination { position:absolute; top:31px; right:315px; font-size:48px; }
+#weather { position:absolute; top:45px; right:27px; }
+.line-decor { position:absolute; top:26px; right:283px; width:3px; height:64px; background-color:#75f7ec; }
+#confirm { left:76px; top:809px; font-size:20px; }
+#season { top:77px; right:72px; color:#fff; font-effect:shadow(1px 2px #17204b); }
+#to-menu, #tabs, #wallet, .heading, #seat, #fits, #count, #bonus, #kit, #launch, #daylight { position:absolute; }
+#to-menu { left:64px; top:22px; width:78px; height:74px; border-color:#0000; background-color:#0000; }
+#to-menu:focus-visible, #to-menu:hover { border-color:#77fffc; }
+#to-menu .crest { margin:0 auto; width:60px; height:62px; }
+#tabs { display:flex; left:193px; top:24px; width:1150px; height:72px; gap:12px; }
+#tabs button { width:176px; height:68px; line-height:62px; background-color:#081e3ddc; border-color:#6480ab77; }
+#tabs button.active { background-color:#135371; border-color:#6bfbe7; }
+#tabs button:hover, #tabs button:focus-visible { border-color:#fff; }
+#wallet { right:70px; top:31px; font-size:39px; }
+#wallet svg { position:absolute; left:-52px; top:3px; width:42px; height:44px; }
+.heading { top:150px; left:71px; }
+.heading .display { font-size:82px; margin-top:-1px; font-effect:shadow(2px 3px #041438); }
+#navigation #squad { left:578px; top:127px; }
+#seat { left:71px; top:289px; width:365px; }
+#count { left:71px; top:624px; width:365px; height:68px; line-height:62px; }
+#bonus { left:74px; top:714px; color:#bcecff; }
+#kit { left:580px; top:693px; padding:10px 20px; background-color:#05142ddd; border-radius:9px; }
+#fits { left:580px; top:744px; }
+#daylight { right:73px; top:130px; height:72px; line-height:66px; width:251px; padding-left:50px; }
+#daylight svg { position:absolute; width:47px; height:47px; left:16px; top:10px; }
+#launch { right:73px; top:750px; width:478px; }
+.animated #mission { animation:.5s cubic-out slide-in; }
+@keyframes slide-in { from { transform:translateX(64px); } to { transform:translateX(0px); } }
+
+#shop, #stock, .notice, .corner, .side-card, #quest, #switches, #logs, #map-holder { position:absolute; }
+#shop { display:flex; left:71px; top:285px; gap:30px; width:1458px; }
+#stock { top:205px; right:75px; font-size:21px; color:#ffed9d; }
+.notice { left:72px; top:804px; font-size:24px; color:#affff4; }
+.corner { right:73px; top:789px; width:300px; height:68px; line-height:62px; }
+.side-card { top:285px; right:72px; width:523px; height:489px; border:2px #436292; border-radius:13px;
+    background-color:#0b1c3bf5; text-align:center; }
+.side-card .emblem { width:182px; height:182px; margin:9px auto 10px; }
+.side-card button { width:431px; margin:24px auto 0; }
+#quest, #switches { left:71px; top:285px; width:900px; }
+#best { margin-top:1px; color:#ffdf36; font-size:72px; }
+#trips { font-size:24px; }
+#logs { left:71px; top:285px; width:1457px; }
+#logs button { line-height:73px; font-size:27px; }
+#logs .vc-write { color:#82fff4; }
+#switches button { text-align:left; height:72px; line-height:64px; padding:0 31px; margin-bottom:11px; width:100%; }
+#switches button div { position:absolute; top:0; right:31px; color:#85ffef; }
+#preferences .emblem { margin-top:-1px; margin-bottom:-11px; }
+#settings-status { height:60px; margin:16px auto 0; width:410px; line-height:30px; }
+#revert { margin-top:13px; height:65px; line-height:59px; }
+#map-holder { top:285px; left:71px; width:960px; height:540px; }
+#map-holder .vc-pin { padding:8px 18px; font-size:23px; }
+#map-holder .vc-zoom button { width:68px; height:68px; font-size:36px; line-height:58px; padding:0; }
+#forecast { width:465px; height:540px; padding-top:26px; }
+#forecast button { width:393px; }
+#route-change { margin:13px auto 12px; height:65px; font-size:44px; line-height:57px; background-color:#17406a; }
+#recommendation { margin-top:15px; font-size:20px; color:#95fff2; }
+#weather-change { height:60px; line-height:54px; margin-top:22px; }
+#chart-crew { height:74px; line-height:67px; margin-top:12px; }
+#crossing, #altitude, #flight-time, #cable, #car, #flight-status, #pause, #boost, #paused, #confetti { position:absolute; }
+#crossing { left:81px; top:58px; }
+#altitude { left:78px; top:76px; font-size:89px; font-effect:shadow(2px 3px #041438); }
+#flight-time { left:705px; width:190px; text-align:center; top:52px; font-size:37px; }
+#pause { top:43px; right:80px; width:197px; height:69px; line-height:63px; }
+#cable { width:100%; height:100%; }
+#car, #car svg { width:130px; height:160px; }
+#car { transform-origin:50% 12%; }
+#flight-status { left:76px; bottom:54px; width:1110px; height:173px; padding:24px 33px;
+    background-color:#06132df2; border-radius:16px; border:2px #5778a5; }
+#tip { margin-top:7px; font-size:24px; }
+.marks { position:absolute; display:flex; right:35px; top:37px; gap:12px; }
+.mark { width:35px; height:35px; background-color:#1e3558; border:2px #627fa1; border-radius:18px; }
+.win { background-color:#66ffdf; border-color:#cffff9; }
+.miss { background-color:#fa4e3b; border-color:#ff8551; }
+#meter, #target, #needle { position:absolute; }
+#meter { height:28px; bottom:29px; left:33px; width:1040px; border-radius:10px; background-color:#324f76; }
+#target { height:100%; background-color:#ffcd28; border-radius:8px; }
+#needle { margin-left:-6px; top:-11px; height:50px; width:12px; border-radius:5px; background-color:#fff; border:2px #051533; }
+#boost { right:76px; bottom:54px; height:173px; width:311px; line-height:162px; font-size:58px; }
+#paused { left:537px; top:238px; width:526px; height:410px; padding:34px;
+    background-color:#081934fa; border:3px #7fffef; border-radius:17px; text-align:center; }
+#paused .display { font-size:84px; }
+#paused button { width:100%; margin-top:19px; }
+#abandon { height:78px; line-height:72px; }
+#finish { text-align:center; padding-top:73px; }
+#finish .display { font-size:119px; font-effect:shadow(4px 5px #041332); }
+#stars { display:flex; width:610px; margin:1px auto 8px; gap:20px; }
+#stars svg { width:190px; height:182px; }
+#stars .dim { opacity:.27; }
+#finish #result-points { font-size:105px; color:#ffdc2f; }
+#loot { margin-top:9px; font-size:29px; }
+#result-actions { display:flex; margin:81px auto 0; width:998px; gap:19px; }
+#result-actions button { width:320px; height:88px; line-height:82px; }
+#confetti { left:800px; top:394px; pointer-events:none; }
+.animated #stars .won { animation:.49s back-out win-in; }
+@keyframes win-in { from { transform:scale(.6) rotate(-17deg); } to { transform:scale(1) rotate(0deg); } }
+.vc-contrast .screen { background-color:#020911cc; }
+.vc-contrast .eyebrow, .vc-contrast #bonus, .vc-contrast .vc-seat-role, .vc-contrast .vc-goal-reward,
+.vc-contrast .vc-save-note, .vc-contrast .vc-offer-note { color:#fff; }
+.vc-contrast button.cta { color:#000; background-color:#ffff00; }
+.vc-contrast button.cta:focus-visible { border-color:#00ffff; }
+.rotate { position:absolute; top:350px; width:67px; height:67px; border-radius:34px; background-color:#06132dbb; }
+.rotate svg { width:42px; height:42px; margin:9px auto; }
+#rotate-right { right:-61px; }
+#rotate-left { left:-61px; }
+#rotate-left svg { transform:rotate(180deg); }
+.glint { position:absolute; top:6px; left:535px; width:64px; height:64px; }
+.animated .glint { animation:3.4s sine-in-out infinite shine; }
+@keyframes shine {
+    0% { opacity:.15; transform:scale(.3) rotate(-17deg); }
+    38% { opacity:1; transform:scale(1) rotate(0deg); }
+    100% { opacity:0; transform:scale(.18) rotate(45deg); }
+}

@@ -1,4 +1,5 @@
 #include "StyleSheetParser.h"
+#include "StyleDeclarationHint.h"
 #include "../../Include/RmlUi/Core/Core.h"
 #include "../../Include/RmlUi/Core/Decorator.h"
 #include "../../Include/RmlUi/Core/Factory.h"
@@ -1021,8 +1022,8 @@ void StyleSheetParser::ReadProperties(AbstractPropertyParser& property_parser)
 				value = StringUtilities::StripWhitespace(value);
 
 				if (!property_parser.Parse(name, value))
-					Log::Message(Log::LT_WARNING, "Syntax error parsing property declaration '%s: %s;' in %s: %d.", name.c_str(), value.c_str(),
-						stream_file_name.c_str(), line_number);
+					Log::Message(Log::LT_WARNING, "Syntax error parsing property declaration '%s: %s;' in %s: %d.%s", name.c_str(), value.c_str(),
+						stream_file_name.c_str(), line_number, StyleDeclarationHint(name, value));
 
 				name.clear();
 				value.clear();
@@ -1060,8 +1061,8 @@ void StyleSheetParser::ReadProperties(AbstractPropertyParser& property_parser)
 		value = StringUtilities::StripWhitespace(value);
 
 		if (!property_parser.Parse(name, value))
-			Log::Message(Log::LT_WARNING, "Syntax error parsing property declaration '%s: %s;' in %s: %d.", name.c_str(), value.c_str(),
-				stream_file_name.c_str(), line_number);
+			Log::Message(Log::LT_WARNING, "Syntax error parsing property declaration '%s: %s;' in %s: %d.%s", name.c_str(), value.c_str(),
+				stream_file_name.c_str(), line_number, StyleDeclarationHint(name, value));
 	}
 	else if (!StringUtilities::StripWhitespace(name).empty() || !value.empty())
 	{

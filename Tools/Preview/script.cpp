@@ -112,7 +112,7 @@ struct PreviewScript::State final : Rml::EventListener
             }
             else if (cmd=="insert" || cmd=="detach" || cmd=="del" || cmd=="addClass" || cmd=="removeClass"
                 || (cmd=="html" && argc>=3)) self.probe.Access(el,true);
-            else if (cmd.rfind("offset",0)==0 || cmd.rfind("client",0)==0 || cmd.rfind("scroll",0)==0)
+            else if (cmd=="rect" || cmd.rfind("offset",0)==0 || cmd.rfind("client",0)==0 || cmd.rfind("scroll",0)==0)
                 self.probe.Access(el,argc>=3);
         }
         if (cmd == "create" || cmd == "newText")
@@ -216,6 +216,28 @@ struct PreviewScript::State final : Rml::EventListener
         }
         else if (cmd == "hasClass") return JS_NewBool(ctx, el->IsClassSet(key));
         else if (cmd == "addClass" || cmd == "removeClass") el->SetClass(key, cmd == "addClass");
+        else if (cmd == "rect")
+        {
+            // Match Unreal's pre-transform border box. Layout can dispatch a listener
+            // that removes this element, so look up the handle again after flushing.
+            self.document.TryUpdateDocument();
+            el = self.Fetch(id);
+            auto* root = el;
+            while (root && root != &self.document) root = root->GetParentNode();
+            if (!root) return JS_NULL;
+            JSValue rect = JS_NewArray(ctx);
+            if (JS_IsException(rect)) return rect;
+            const float fields[] = {el->GetAbsoluteLeft(), el->GetAbsoluteTop(), el->GetOffsetWidth(), el->GetOffsetHeight()};
+            for (uint32_t i = 0; i < 4; ++i)
+            {
+                if (JS_SetPropertyUint32(ctx, rect, i, JS_NewFloat64(ctx, fields[i])) < 0)
+                {
+                    JS_FreeValue(ctx, rect);
+                    return JS_EXCEPTION;
+                }
+            }
+            return rect;
+        }
         else if (cmd == "offsetWidth") return JS_NewFloat64(ctx, el->GetOffsetWidth());
         else if (cmd == "offsetHeight") return JS_NewFloat64(ctx, el->GetOffsetHeight());
         else if (cmd == "offsetLeft") return JS_NewFloat64(ctx, el->GetOffsetLeft());

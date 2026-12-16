@@ -51,5 +51,12 @@
     {"expect":{"id":"route-peak","focused":true}},
     {"key":"escape"},
     {"wait":17},
+    {"expect":{"id":"quick","focused":true}},
+    {"click":"quick"},
+    {"wait":22},
+    {"hover":"wheel-radio"},
+    {"expect":{"id":"wheel-radio","class":"vc-selected"}},
+    {"click":"wheel"},
+    {"wait":20},
     {"expect":{"id":"quick","focused":true}}
 ]

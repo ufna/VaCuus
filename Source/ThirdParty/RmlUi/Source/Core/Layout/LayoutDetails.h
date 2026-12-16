@@ -78,7 +78,8 @@ public:
 		BuildBoxMode box_context, bool replaced_element);
 
 	/// Formats the element and returns the width of its contents.
-	static float GetShrinkToFitWidth(Element* element, Vector2f containing_block);
+	enum class WidthConstraint { Fit, MinContent, MaxContent };
+	static float GetShrinkToFitWidth(Element* element, Vector2f containing_block, WidthConstraint constraint = WidthConstraint::Fit);
 
 	/// Build computed axis size along the horizontal direction (width and friends).
 	static ComputedAxisSize BuildComputedHorizontalSize(const ComputedValues& computed);

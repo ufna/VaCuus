@@ -57,7 +57,7 @@ ANNOTATIONS = {
     "Non-blur backdrop filters are refused like element filters.",
     "box-shadow": "Outer and inset shadows render into a cached texture with the background "
     "and border. Use static values. RmlUi refuses shadow transitions and keyframes "
-    "(ElementAnimation.cpp:640-648). See [layers](layers.md).",
+    "(ElementAnimation.cpp:673-683). See [layers](layers.md).",
     "mask-image": "The alpha channel of a decorator masks the element and its children. "
     "Nested masks multiply coverage. See [layers](layers.md).",
     "font-rendering": "Complex scripts are shaped automatically. Use shaped for OpenType on "
@@ -77,31 +77,24 @@ ANNOTATIONS = {
     "nav-left": "See nav-up.",
     "nav-right": "See nav-up.",
     "nav": "Shorthand for the nav-* family; the non-inheritance note on nav-up applies.",
-    "transition": "THERE IS NO `ease` FAMILY. The complete tween table is eleven families -- "
-    "back bounce circular cubic elastic exponential linear quadratic quartic quintic sine -- "
-    "each with -in/-out/-in-out (PropertyParserAnimation.cpp:27-77). `ease-in-out` is not in it, "
-    "and an unrecognized token drops the WHOLE declaration with one generic \"Syntax error parsing "
-    "property declaration\" (:240 misses the map, :267 fails the duration sscanf, :301-315 returns "
-    "false). Use `cubic-in-out` for CSS's `ease-in-out`. Keywords must be LOWERCASE here: "
-    "`transition` does not lowercase its token (:240) while `animation` does (:133). gotchas.md #3. "
-    "Timing tokens MAY come from `var()`, but only because the vendored tree is patched for it "
-    "(VENDORED_TAG.txt patch #4, bead VaCuus-6gj): upstream reads this property before computed "
-    "values exist (ElementStyle.cpp:416) and drops the whole declaration with no diagnostic at all. "
-    "gotchas.md #3b.",
-    "animation": "Same tween table as `transition` (PropertyParserAnimation.cpp:27-77), but this "
-    "parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently "
-    "kills a `transition`. Keyframe values may contain `var()` (Element.cpp:2784-2798), and so may "
-    "this property's own value -- it is read through ComputedValues::animation(), which resolves "
-    "variables (ComputedValues.cpp:33-41), so unlike `transition` it never needed a patch.",
+    "transition": "Use positive durations in `s` or `ms`, including `calc()` and `var()`. "
+    "Accepts `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out` and RCSS tweens. "
+    "See [timing and interpolation](layout.md#transforms-and-transitions).",
+    "animation": "Uses the same timing and tween keywords as `transition`. "
+    "Keyframe values can include custom properties and calculated lengths.",
+    "transform": "Use `calc()` with lengths and percentages in X/Y translations, "
+    "angles in rotations or unitless numbers in scale functions. "
+    "See [examples](layout.md#transforms-and-transitions).",
+    "opacity": "Accepts a unitless number or a unitless `calc()` expression.",
     "border": "Optional `solid` and width/color in either order. `none` clears the width. [Scope and examples](rendering-2.md).",
     "border-radius": "Percentages and mixed `calc()` use the shorter border-box side. [Analytic edges](rendering-2.md).",
     "place-content": "Flex content distribution on the cross axis followed by the main axis. One value sets both.",
     "display": "For `grid` and `inline-grid`, see [Grid and calc()](layout.md).",
-    "grid-template-columns": "Accepts lengths, percentages, `auto`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md).",
+    "grid-template-columns": "Accepts lengths, percentages, `auto`, `min-content`, `max-content`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md).",
     "grid-template-areas": "Each quoted row has the same number of cells. Names must fill rectangles. See [named regions](layout.md#named-regions).",
     "grid-area": "Use one area name or row start / column start / row end / column end.",
     "grid-template": "Rows / columns or quoted named regions with optional row sizes.",
-    "grid": "Same template forms as `grid-template`. Resets implicit tracks and flow.",
+    "grid": "Accepts the `grid-template` forms and `auto-flow` on either side of the slash. Resets implicit tracks and flow.",
     "grid-column": "Use `2`, `span 2` or `2 / span 2`. The same syntax applies to `grid-row`.",
     "drag": "Only `drag-drop` and `clone` send dragover/dragout/dragdrop/dragmove -- plain `drag` "
     "sends dragstart/drag/dragend and nothing else (Context.cpp:767 sets drag_verbose for exactly "
@@ -368,7 +361,7 @@ def main():
     w.append("")
     w.append("## Custom properties and `var()` -- the only theming layer")
     w.append("")
-    w.append("Custom properties can supply values inside [`calc()` and grid tracks](layout.md).")
+    w.append("Custom properties work in [grid tracks, transforms and calculated timing values](layout.md).")
     w.append("")
     w.append("```css")
     w.append("body { --accent: #38BDF8; --pad: 12px; }")
@@ -391,15 +384,8 @@ def main():
     w.append("  one write, not a stylesheet swap.")
     w.append("- **Works inside `@keyframes`**: keyframe properties are resolved through the same")
     w.append("  substitution path (Element.cpp:2784-2798).")
-    w.append("- **Works in `transition` and `animation` timing** -- `transition` only because the")
-    w.append("  vendored tree is patched for it. Resolution happens at COMPUTE time, and those two")
-    w.append("  are the only properties read before that: upstream's `transition` read")
-    w.append("  (ElementStyle.cpp:416) saw the unresolved string and dropped the entire declaration")
-    w.append("  with no warning, no error and no log line, so a theme that put its durations in")
-    w.append("  custom properties -- the obvious thing to do, and what this section recommends --")
-    w.append("  simply never animated. `animation` was never affected (ComputedValues.cpp:33-41).")
-    w.append("  VENDORED_TAG.txt patch #4, bead VaCuus-6gj, pinned by")
-    w.append("  VaCuus.Core.Style.TransitionVariable; gotchas.md #3b.")
+    w.append("- Use a time token for `transition` and `animation`, e.g. `--duration: 120ms`.")
+    w.append("  The [timing guide](layout.md#transforms-and-transitions) shows arithmetic on these tokens.")
     w.append("")
     w.append("Unknown variable with no fallback is an Error and the declaration is dropped, so")
     w.append("`LogVaCuus: Error: [Rml] Invalid substitution, variable '--x' not defined` is the")

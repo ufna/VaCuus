@@ -11,6 +11,7 @@ import { DEVUI_ROOT, PLUGIN_ROOT } from './paths.mjs';
 const usage = `vacuus assets pack <art-dir> --out <dir> [--name atlas] [--max-size 4096] [--padding 2] [--check]
 vacuus assets optimize <svg-or-dir> --out <dir> [--check]
 vacuus assets audit <document.rml|DevUI> [--root <DevUI>] [--plugin <other-DevUI>] [--pack-plugin-demos]
+vacuus verify-stage <document.rml|DevUI> --staged <dir> [--mode auto|loose|manifest|bundle]
 All commands accept --json. pack uses standalone Preview (VACUUS_PREVIEW_CLI or Intermediate/Preview).
 See docs/buyer/assets-and-tokens.md for asset and cook rules.`;
 
@@ -415,6 +416,7 @@ function pack(sources, out, options, report, dir) {
 }
 
 export function runAssets(argv) {
+	if (argv[0] === 'verify-stage') return import('./verify-stage.mjs').then(m => m.runVerifyStage(argv.slice(1)));
 	const report = { format: 1, command: 'assets', checks: [] };
 	let code = 2;
 	try {
@@ -499,7 +501,7 @@ function assetRoot(input) {
 	return dirname(input);
 }
 
-function audit(input, options, report) {
+export function audit(input, options, report) {
 	const directory = statSync(input).isDirectory();
 	const root = realpathSync(options.root ?? (directory ? input : assetRoot(input)));
 	const source = realpathSync(input);
@@ -636,4 +638,5 @@ function audit(input, options, report) {
 	}
 	report.checks.push({ level: 'ok', code: 'assets.scanned',
 		message: `Scanned ${documents.length} documents and ${report.dependencies.length} references, ${bundle.size} files in the bundle` });
+	return { root, loose, bundle };
 }

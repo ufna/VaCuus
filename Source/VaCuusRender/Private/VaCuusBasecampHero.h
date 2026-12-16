@@ -15,6 +15,7 @@ struct FVaCuusScoutOutfit
 	TMap<FName, TObjectPtr<UStaticMesh>> Pieces;
 
 	TMap<FName, FVector> Pivots;
+	int32 Light = INDEX_NONE;
 };
 
 /** A development sample of articulated subjects made from ordinary rigid equipment slots. */
@@ -25,7 +26,9 @@ class UVaCuusBasecampHero final : public UVaCuusScenePreviewComponent
 
 public:
 	bool InitializeScout(UVaCuusView* View);
-	bool SelectOutfit(int32 Index);
+	bool SelectOutfit(int32 Index, int32 Light = INDEX_NONE);
+	void SetIdleMotion(bool bEnabled) { bIdleMotion = bEnabled; RefreshPreview(); }
+	void SetIdlePhase(float Seconds) { Time = Seconds; }
 	int32 GetOutfitIndex() const { return Current; }
 	virtual void OnUnregister() override;
 
@@ -44,4 +47,5 @@ private:
 	TWeakObjectPtr<UVaCuusView> ScoutView;
 	int32 Current = INDEX_NONE;
 	double Time = 0;
+	bool bIdleMotion = true;
 };

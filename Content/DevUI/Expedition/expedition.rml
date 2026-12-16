@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <title>Northbound / Expedition</title>
+    <link type="text/rcss" href="../vacuus-game.rcss"/>
+    <link type="text/rcss" href="../vacuus-systems.rcss"/>
+    <link type="text/rcss" href="widgets.rcss"/>
+    <link type="text/rcss" href="expedition.rcss"/>
+    <script src="expedition.js"/>
+</head>
+<body>
+    <img id="background" src="../Northbound/summit.png" alt=""/>
+    <div id="mount"/>
+</body>
+</rml>

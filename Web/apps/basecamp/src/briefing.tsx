@@ -10,7 +10,7 @@ import { actions, chart, confirmKey, forecast, outfits, overview, reward, routes
 type Modal = {router:Router};
 type PathPicker = Modal & {route:number; setRoute:(index:number)=>void};
 
-export function Trail({router, route, setRoute, scale}: PathPicker & {scale:number}) {
+export function Trail({router, route, setRoute}: PathPicker) {
     const [target, choose] = useState(route);
     const view = useMotion<MapCamera>(overview);
     const marker = useMotion({x:routes[route].x,y:routes[route].y});
@@ -57,7 +57,7 @@ export function Trail({router, route, setRoute, scale}: PathPicker & {scale:numb
             <div id="map-box" vacuus-interactive="">
                 <TacticalMap id="trail" label="Northern range" {...geometry} pins={routes}
                     selected={point.id} onSelect={id=>pick(routes.findIndex(s=>s.id===id))}
-                    pointerScale={scale} camera={camera} onChange={update}/>
+                    camera={camera} onChange={update}/>
                 <svg id="waypoint" src="waypoint.svg" aria-hidden="true"
                     style={{transform:'translate('+(x-21)+'px, '+(y-64)+'px)'}}/>
                 <div id="zoom">{Math.round(camera.zoom*100)+'%'}</div>

@@ -1495,3 +1495,22 @@ wait for their start time. Transitions and user animations keep their previous
 sampling behavior.
 
 Test in Tools/Preview/tests/cli.rs, first_paint_uses_the_initial_keyframe_even_on_the_same_tick.
+
+Patch #36 -- intrinsic Grid tracks and explicit auto-flow shorthand (2026-12-16).
+
+LayoutDetails measures min-content using the actual line breaker under a
+zero-width constraint. Max-content uses unconstrained lines. GridFormattingContext
+preserves intrinsic minima during fr allocation and caps minmax(..., max-content)
+columns. The grid shorthand splits auto-flow and optional dense placement from
+the opposite explicit template. Both axis orders use the same placement pass.
+
+Patch #37 -- calculated transforms, timing and animated lengths (2026-12-16).
+
+PropertyParserCalc checks dimensions and preserves unresolved translation
+components. PropertyParserTransform emits consecutive local translations
+for mixed units. Origin offsets use the existing optional computed storage.
+PropertyParserAnimation accepts ms, time expressions and CSS timing keywords.
+ElementAnimation interpolates percentages and pixel offsets independently.
+StyleDeclarationHint adds context to property warnings and failed substitutions.
+
+Tests for #36 and #37 in Tools/Preview/tests/layout_23.rs. See docs/buyer/layout.md.

@@ -51,7 +51,7 @@ bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Si
 {
 	check(IsInGameThread());
 	if (!IsRegistered() || !GetOwner() || !GetWorld() || !GetWorld()->IsGameWorld() ||
-		GetNetMode() == NM_DedicatedServer || Target || Key.TrimStartAndEnd().IsEmpty() ||
+		GetNetMode() == NM_DedicatedServer || Camera || Target || Key.TrimStartAndEnd().IsEmpty() ||
 		Size.X < 1 || Size.Y < 1 || Size.X > 4096 || Size.Y > 4096)
 	{
 		return false;
@@ -102,19 +102,7 @@ bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Si
 	Camera->SetShowFlagSettings(Flags);
 	Camera->RegisterComponent();
 
-	ItemComponent = NewObject<UStaticMeshComponent>(GetOwner(), NAME_None, RF_Transient);
-	ItemComponent->SetupAttachment(this);
-	ItemComponent->SetMobility(EComponentMobility::Movable);
-	ItemComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	ItemComponent->SetGenerateOverlapEvents(false);
-	ItemComponent->SetCanEverAffectNavigation(false);
-	ItemComponent->SetCastShadow(false);
-	ItemComponent->SetAffectDistanceFieldLighting(false);
-	ItemComponent->SetAffectDynamicIndirectLighting(false);
-	ItemComponent->SetVisibleInRayTracing(false);
-	ItemComponent->SetVisibleInSceneCaptureOnly(true);
-	ItemComponent->RegisterComponent();
-	Camera->ShowOnlyComponent(ItemComponent);
+	CreateItemComponent();
 	if (CharacterMesh)
 	{
 		if (!SetPreviewCharacter(CharacterMesh, CharacterAnimation, bLoopAnimation, AnimationRate))
@@ -131,6 +119,23 @@ bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Si
 	return true;
 }
 
+void UVaCuusScenePreviewComponent::CreateItemComponent()
+{
+	ItemComponent = NewObject<UStaticMeshComponent>(GetOwner(), NAME_None, RF_Transient);
+	ItemComponent->SetupAttachment(this);
+	ItemComponent->SetMobility(EComponentMobility::Movable);
+	ItemComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	ItemComponent->SetGenerateOverlapEvents(false);
+	ItemComponent->SetCanEverAffectNavigation(false);
+	ItemComponent->SetCastShadow(false);
+	ItemComponent->SetAffectDistanceFieldLighting(false);
+	ItemComponent->SetAffectDynamicIndirectLighting(false);
+	ItemComponent->SetVisibleInRayTracing(false);
+	ItemComponent->SetVisibleInSceneCaptureOnly(true);
+	ItemComponent->RegisterComponent();
+	Camera->ShowOnlyComponent(ItemComponent);
+}
+
 void UVaCuusScenePreviewComponent::StopPreview()
 {
 	check(IsInGameThread());
@@ -143,7 +148,14 @@ void UVaCuusScenePreviewComponent::StopPreview()
 	BindPreviewImage(nullptr);
 	ClearPreviewEquipment();
 	ReleaseCharacter();
-	if (IsValid(Camera))
+	if (bSharedCamera)
+	{
+		if (IsValid(Camera) && IsValid(ItemComponent)) Camera->RemoveShowOnlyComponent(ItemComponent);
+		if (auto* Parent = SharedOwner.Get()) Parent->RefreshPreview();
+		SharedOwner.Reset();
+		bSharedCamera = false;
+	}
+	else if (IsValid(Camera))
 	{
 		Camera->TextureTarget = nullptr;
 		Camera->DestroyComponent();
@@ -225,6 +237,7 @@ void UVaCuusScenePreviewComponent::RefreshPreview()
 {
 	check(IsInGameThread());
 	bNeedsCapture = true;
+	if (auto* Parent = SharedOwner.Get()) Parent->RefreshPreview();
 }
 
 void UVaCuusScenePreviewComponent::HandlePreviewControl(FName Name, const TArray<FVaCuusJsKeyValue>& Payload)
@@ -276,7 +289,7 @@ void UVaCuusScenePreviewComponent::BindPreviewImage(UVaCuusView* View, int32 Ima
 bool UVaCuusScenePreviewComponent::BindPreviewEffect(UFXSystemComponent* Effect, int32 TargetMeasureId, FVector2D Anchor)
 {
 	check(IsInGameThread());
-	if (!Camera || !IsValid(Effect) || !Effect->IsRegistered() || Effect->GetAttachParent() != this ||
+	if (bSharedCamera || !Camera || !IsValid(Effect) || !Effect->IsRegistered() || Effect->GetAttachParent() != this ||
 		Effect->GetMobility() != EComponentMobility::Movable || Effect->IsUsingAbsoluteLocation() ||
 		Effect->bHiddenInSceneCapture || Anchor.ContainsNaN() ||
 		Anchor.X < 0 || Anchor.Y < 0 || Anchor.X > 1 || Anchor.Y > 1)
@@ -384,6 +397,17 @@ bool UVaCuusScenePreviewComponent::UpdateEffects()
 	return true;
 }
 
+bool UVaCuusScenePreviewComponent::IsWaitingForMeshes() const
+{
+	bool bWaiting = (Item && Item->IsCompiling()) || (CharacterMesh && CharacterMesh->IsCompiling());
+	for (const auto& Pair : Equipment)
+	{
+		const UStaticMesh* Gear = Pair.Value ? Pair.Value->GetStaticMesh() : nullptr;
+		bWaiting |= Gear && Gear->IsCompiling();
+	}
+	return bWaiting;
+}
+
 void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, TickFunction);
@@ -393,13 +417,7 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 	}
 	// While the mesh compiles there is no render state (StaticMeshComponent.cpp:2323-2329).
 	// Keep the request pending. A static item might never get a second capture.
-	bool bWaiting = (Item && Item->IsCompiling()) || (CharacterMesh && CharacterMesh->IsCompiling());
-	for (const auto& Pair : Equipment)
-	{
-		const UStaticMesh* Gear = Pair.Value ? Pair.Value->GetStaticMesh() : nullptr;
-		bWaiting |= Gear && Gear->IsCompiling();
-	}
-	if (bWaiting)
+	if (IsWaitingForMeshes())
 	{
 		bNeedsCapture = true;
 		Elapsed = 0;
@@ -416,7 +434,7 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 		bNeedsCapture = true;
 		return;
 	}
-	if ((Item || CharacterMesh || !Equipment.IsEmpty()) && !FMath::IsNearlyZero(DegreesPerSecond))
+	if (!FMath::IsNearlyZero(DegreesPerSecond) && HasPreviewSubjects())
 	{
 		RotatePreview(DegreesPerSecond * Elapsed);
 	}

@@ -37,7 +37,7 @@ static const FRotator Front(0, -12, 0);
 #if !UE_BUILD_SHIPPING
 // Tools/Basecamp/scout.py writes triangle corners in centimetres, with two
 // fractional digits. Each corner has three little-endian int16s and linear RGB8.
-static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>& Data)
+static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>& Data, int32 Light)
 {
 	FMeshDescription Geometry;
 	FStaticMeshAttributes Attributes(Geometry);
@@ -87,7 +87,32 @@ static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>&
 			// StaticMesh.cpp:9235-9251 encodes to sRGB bytes during fast build.
 			// Undo that encoding here so the shader receives the baked linear light.
 			const uint8* RGB = Data.GetData() + 9 * (Index + J) + 6;
-			const FLinearColor Color = FLinearColor::FromSRGBColor(FColor(RGB[0], RGB[1], RGB[2]));
+			FColor Baked(RGB[0], RGB[1], RGB[2]);
+			if (Light != INDEX_NONE)
+			{
+				// The demo's vertex material is unlit. Bake the same three key
+				// directions into the facets for maps without any scene lighting.
+				const float Key = FMath::Max(0.f, FVector3f::DotProduct(Normal, FVector3f(-.37f, -.74f, .56f)));
+				const float Rim = FMath::Max(0.f, FVector3f::DotProduct(Normal, FVector3f(.15f, .86f, .48f)));
+				FLinearColor Gain, Bounce;
+				if (Light == 0)
+				{
+					Gain = FLinearColor(1.0f + .3f * Key, .93f + .2f * Key, .89f + .05f * Key);
+					Bounce = FLinearColor(.07f, .032f, .012f) * Key;
+				}
+				else if (Light == 1)
+				{
+					Gain = FLinearColor(.96f + .22f * Key, .56f + .26f * Key, 1.08f + .31f * Key);
+					Bounce = FLinearColor(.14f, .025f, .22f) * Rim + FLinearColor(.08f, .01f, .055f) * Key;
+				}
+				else
+				{
+					Gain = FLinearColor(.35f + .19f * Key, .65f + .48f * Key, 1.f + .37f * Key);
+					Bounce = FLinearColor(.01f, .34f, .30f) * Rim + FLinearColor(.01f, .065f, .10f) * Key;
+				}
+				Baked = (Baked.ReinterpretAsLinear() * Gain + Bounce).ToFColor(false);
+			}
+			const FLinearColor Color = FLinearColor::FromSRGBColor(Baked);
 			Colors[Instance] = FVector4f(Color.R, Color.G, Color.B, 1.f);
 			UVs.Set(Instance, 0, FVector2f(J == 1 ? 1.f : 0.f, J == 2 ? 1.f : 0.f));
 		}
@@ -111,7 +136,7 @@ static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>&
 	return Mesh->BuildFromMeshDescriptions({&Geometry}, Build) ? Mesh : nullptr;
 }
 
-static bool LoadOutfit(int32 Index, FVaCuusScoutOutfit& Out)
+static bool LoadOutfit(int32 Index, int32 Light, FVaCuusScoutOutfit& Out)
 {
 	static const TSet<FName> Joints = {TEXT("boots"), TEXT("torso"), TEXT("head"), TEXT("eyes"), TEXT("hair"),
 		TEXT("goggles"), TEXT("pack"), TEXT("left"), TEXT("right"), TEXT("scarf"), TEXT("trim")};
@@ -119,12 +144,12 @@ static bool LoadOutfit(int32 Index, FVaCuusScoutOutfit& Out)
 	const FString Path = Root / FString::Printf(TEXT("Basecamp/character/scout-%d.mesh.json"), Index);
 	FString Source;
 	TSharedPtr<FJsonObject> Document;
-	const TArray<TSharedPtr<FJsonValue>>* Pieces;
+	const TArray<TSharedPtr<FJsonValue>>* Pieces = nullptr;
 	FString Format;
 	if (Root.IsEmpty() || !FFileHelper::LoadFileToString(Source, *Path) || Source.Len() > 1024 * 1024 ||
 		!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Source), Document) || !Document ||
 		!Document->TryGetStringField(TEXT("format"), Format) || Format != TEXT("northbound-1") ||
-		!Document->TryGetArrayField(TEXT("pieces"), Pieces) || Pieces->Num() != Joints.Num())
+		!Document->TryGetArrayField(TEXT("pieces"), Pieces) || !Pieces || Pieces->Num() != Joints.Num())
 	{
 		return false;
 	}
@@ -136,16 +161,18 @@ static bool LoadOutfit(int32 Index, FVaCuusScoutOutfit& Out)
 	}
 
 	FVaCuusScoutOutfit Result;
+	Result.Light = Light;
 	for (const auto& Piece : *Pieces)
 	{
-		const TSharedPtr<FJsonObject>* Object;
-		const TArray<TSharedPtr<FJsonValue>>* Pivot;
+		const TSharedPtr<FJsonObject>* Object = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* Pivot = nullptr;
 		FString Name, Encoded;
-		int32 Faces;
-		FVector Anchor;
-		if (!Piece || !Piece->TryGetObject(Object) || !(*Object)->TryGetStringField(TEXT("name"), Name) ||
+		int32 Faces = 0;
+		FVector Anchor = FVector::ZeroVector;
+		if (!Piece || !Piece->TryGetObject(Object) || !Object || !Object->IsValid() ||
+			!(*Object)->TryGetStringField(TEXT("name"), Name) ||
 			Name.Len() > 16 || !(*Object)->TryGetNumberField(TEXT("faces"), Faces) || Faces < 1 || Faces > 4096 ||
-			!(*Object)->TryGetArrayField(TEXT("pivot"), Pivot) || Pivot->Num() != 3 ||
+			!(*Object)->TryGetArrayField(TEXT("pivot"), Pivot) || !Pivot || Pivot->Num() != 3 ||
 			!(*Pivot)[0]->TryGetNumber(Anchor.X) || !(*Pivot)[1]->TryGetNumber(Anchor.Y) ||
 			!(*Pivot)[2]->TryGetNumber(Anchor.Z) || Anchor.ContainsNaN() || Anchor.GetAbsMax() > 300 ||
 			!(*Object)->TryGetStringField(TEXT("vertices"), Encoded))
@@ -162,7 +189,7 @@ static bool LoadOutfit(int32 Index, FVaCuusScoutOutfit& Out)
 		{
 			return false;
 		}
-		UStaticMesh* Mesh = BuildPart(Surface, Data);
+		UStaticMesh* Mesh = BuildPart(Surface, Data, Light);
 		if (!Mesh)
 		{
 			return false;
@@ -270,21 +297,22 @@ void UVaCuusBasecampHero::OnScoutEvent(FName Name, const TArray<FVaCuusJsKeyValu
 	}
 }
 
-bool UVaCuusBasecampHero::SelectOutfit(int32 Index)
+bool UVaCuusBasecampHero::SelectOutfit(int32 Index, int32 Light)
 {
 #if UE_BUILD_SHIPPING
 	return false;
 #else
-	if (!Outfits.IsValidIndex(Index) || !GetPreviewTexture())
+	if (Outfits.IsEmpty()) Outfits.SetNum(3);
+	if (!Outfits.IsValidIndex(Index) || !GetPreviewMeshComponent() || Light < INDEX_NONE || Light > 2)
 	{
 		return false;
 	}
-	if (Index == Current)
+	if (Index == Current && Outfits[Index].Light == Light)
 	{
 		return true;
 	}
 	auto& Outfit = Outfits[Index];
-	if (Outfit.Pieces.IsEmpty() && !VaCuusBasecamp::LoadOutfit(Index, Outfit))
+	if ((Outfit.Pieces.IsEmpty() || Outfit.Light != Light) && !VaCuusBasecamp::LoadOutfit(Index, Light, Outfit))
 	{
 		return false;
 	}
@@ -303,7 +331,7 @@ bool UVaCuusBasecampHero::SelectOutfit(int32 Index)
 
 bool UVaCuusBasecampHero::AdvancePreviewPose(float Seconds)
 {
-	if (!Outfits.IsValidIndex(Current))
+	if (!Outfits.IsValidIndex(Current) || (!bIdleMotion && Seconds > 0))
 	{
 		return false;
 	}
@@ -318,7 +346,9 @@ bool UVaCuusBasecampHero::AdvancePreviewPose(float Seconds)
 	{
 		const FVector Pivot = Pivots.FindChecked(Slot);
 		const FQuat Q = Rotation.Quaternion();
-		const FVector Scale(1,1,ScaleZ);
+		// In the close three-person formation leave the neighbor's face clear.
+		const bool bShortScarf = Outfits[Current].Light != INDEX_NONE && Slot == TEXT("scarf");
+		const FVector Scale(1, bShortScarf ? .84 : 1., ScaleZ);
 		return FTransform(Q, Pivot - Q.RotateVector(Pivot * Scale), Scale);
 	};
 	const FTransform BreathPose = Rotate(TEXT("torso"), FRotator(.8 * Breath, 0, 0));

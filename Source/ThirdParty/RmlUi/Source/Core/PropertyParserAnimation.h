@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../Include/RmlUi/Core/PropertyParser.h"
+#include "../../Include/RmlUi/Core/Tween.h"
 #include "ControlledLifetimeResource.h"
 
 namespace Rml {
@@ -15,6 +16,8 @@ public:
 
 	/// Constructs the parser for either the animation or the transition type.
 	PropertyParserAnimation(Type type);
+
+	static const char* GetCssTimingName(Tween::CallbackFnc callback);
 
 	/// Called to parse a RCSS animation or transition declaration.
 	/// @param[out] property The property to set the parsed value on.

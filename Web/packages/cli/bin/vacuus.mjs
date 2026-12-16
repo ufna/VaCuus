@@ -62,6 +62,8 @@ async function main() {
 		case 'types': return (await import('../lib/schema.mjs')).runSchema(args);
 		case 'doctor': return (await import('../lib/doctor.mjs')).runDoctor(args);
 		case 'assets': return (await import('../lib/assets.mjs')).runAssets(args);
+		case 'verify-stage': return (await import('../lib/verify-stage.mjs')).runVerifyStage(args);
+		case 'import-ui': return (await import('../lib/import-ui.mjs')).runImportUI(args);
 		case 'tokens': return (await import('../lib/tokens.mjs')).runTokens(args);
 		case 'create': {
 			const appsDir = flag(args, '--apps-dir');
@@ -100,7 +102,7 @@ async function main() {
 			break;
 	}
 
-	console.error('usage: vacuus <types|doctor|assets|tokens|capture|record|mcp> --help | vacuus serve --help | vacuus expect --help | vacuus explore --help | vacuus audit --help | vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
+	console.error('usage: vacuus <types|doctor|assets|verify-stage|import-ui|tokens|capture|record|mcp> --help | vacuus serve --help | vacuus expect --help | vacuus explore --help | vacuus audit --help | vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
 	console.error('       build --app <dir> [--devui-dir <dir>] | dev --app <dir> [--devui-dir <dir>] |');
 	console.error('       lint <files...> | symbolicate --bundle <js> [--stack <file>] | manifest [--check]');
 	return 2;

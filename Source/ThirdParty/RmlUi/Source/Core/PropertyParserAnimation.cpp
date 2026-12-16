@@ -4,6 +4,9 @@
 #include "../../Include/RmlUi/Core/StringUtilities.h"
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "PropertyShorthandDefinition.h"
+#include "PropertyParserCalc.h"
+#include <cmath>
+#include <cstdlib>
 
 namespace Rml {
 
@@ -23,6 +26,63 @@ struct Keyword {
 	}
 };
 
+namespace {
+
+// CSS timing curves are parametric. Solve x(u) = t before evaluating
+// y(u). Bisection also works when the tangent at an endpoint is flat.
+template <int X1, int Y1, int X2, int Y2>
+float CssEase(float t)
+{
+	if (t <= 0.f || t >= 1.f)
+		return t;
+	auto curve = [](float u, int a, int b) {
+		const float v = 1.f - u;
+		return u * (0.03f * v * (float(a) * v + float(b) * u) + u * u);
+	};
+	float low = 0.f, high = 1.f;
+	for (int i = 0; i < 16; ++i)
+	{
+		const float mid = 0.5f * (low + high);
+		if (curve(mid, X1, X2) < t) low = mid;
+		else high = mid;
+	}
+	return curve(0.5f * (low + high), Y1, Y2);
+}
+
+enum class TimingArgument { Name, Number, Time, Invalid };
+
+TimingArgument ParseTiming(const String& token, float& value)
+{
+	if (token.compare(0, 5, "calc(") == 0)
+	{
+		if (ParseCalculatedValue(token, CalcDimension::Time, value)) return TimingArgument::Time;
+		if (ParseCalculatedValue(token, CalcDimension::Number, value)) return TimingArgument::Number;
+		return TimingArgument::Invalid;
+	}
+	if (token.find_first_of("()") != String::npos)
+		return TimingArgument::Invalid;
+	char* end = nullptr;
+	value = std::strtof(token.c_str(), &end);
+	if (end == token.c_str()) return TimingArgument::Name;
+	if (!std::isfinite(value)) return TimingArgument::Invalid;
+	if (!*end) return TimingArgument::Number;
+	const String suffix = StringUtilities::ToLower(end);
+	if (suffix == "ms") value *= 0.001f;
+	else if (suffix != "s") return TimingArgument::Invalid;
+	return TimingArgument::Time;
+}
+
+} // namespace
+
+const char* PropertyParserAnimation::GetCssTimingName(Tween::CallbackFnc callback)
+{
+	if (callback == &CssEase<25, 10, 25, 100>) return "ease";
+	if (callback == &CssEase<42, 0, 100, 100>) return "ease-in";
+	if (callback == &CssEase<0, 0, 58, 100>) return "ease-out";
+	if (callback == &CssEase<42, 0, 58, 100>) return "ease-in-out";
+	return nullptr;
+}
+
 struct PropertyParserAnimationData {
 	const UnorderedMap<String, Keyword> keywords = {
 		{"none", {KeywordType::None}},
@@ -30,6 +90,12 @@ struct PropertyParserAnimationData {
 		{"alternate", {KeywordType::Alternate}},
 		{"infinite", {KeywordType::Infinite}},
 		{"paused", {KeywordType::Paused}},
+
+		{"linear", {Tween{Tween::Linear, Tween::In}}},
+		{"ease", {Tween{&CssEase<25, 10, 25, 100>}}},
+		{"ease-in", {Tween{&CssEase<42, 0, 100, 100>}}},
+		{"ease-out", {Tween{&CssEase<0, 0, 58, 100>}}},
+		{"ease-in-out", {Tween{&CssEase<42, 0, 58, 100>}}},
 
 		{"back-in", {Tween{Tween::Back, Tween::In}}},
 		{"back-out", {Tween{Tween::Back, Tween::Out}}},
@@ -94,7 +160,7 @@ PropertyParserAnimation::PropertyParserAnimation(Type type) : type(type) {}
 bool PropertyParserAnimation::ParseValue(Property& property, const String& value, const ParameterMap& /*parameters*/) const
 {
 	StringList list_of_values;
-	StringUtilities::ExpandString(list_of_values, value, ',');
+	StringUtilities::ExpandString(list_of_values, value, ',', '(', ')', false);
 
 	bool result = false;
 	if (type == ANIMATION_PARSER)
@@ -118,7 +184,7 @@ bool PropertyParserAnimation::ParseAnimation(Property& property, const StringLis
 		Animation animation;
 
 		StringList arguments;
-		StringUtilities::ExpandString(arguments, single_animation_value, ' ');
+		StringUtilities::ExpandString(arguments, single_animation_value, ' ', '(', ')', true);
 
 		bool duration_found = false;
 		bool delay_found = false;
@@ -159,12 +225,12 @@ bool PropertyParserAnimation::ParseAnimation(Property& property, const StringLis
 			{
 				// Either <duration>, <delay>, <num_iterations> or a <keyframes-name>
 				float number = 0.0f;
-				int count = 0;
-
-				if (sscanf(argument.c_str(), "%fs%n", &number, &count) == 1)
+				const TimingArgument kind = ParseTiming(argument, number);
+				if (kind == TimingArgument::Invalid)
+					return false;
+				if (kind != TimingArgument::Name)
 				{
-					// Found a number, if there was an 's' unit, count will be positive
-					if (count > 0)
+					if (kind == TimingArgument::Time)
 					{
 						// Duration or delay was assigned
 						if (!duration_found)
@@ -185,6 +251,8 @@ bool PropertyParserAnimation::ParseAnimation(Property& property, const StringLis
 						// No 's' unit means num_iterations was found
 						if (!num_iterations_found)
 						{
+							if (number > 1e9f || number < -1.f)
+								return false;
 							animation.num_iterations = Math::RoundToInteger(number);
 							num_iterations_found = true;
 						}
@@ -194,7 +262,8 @@ bool PropertyParserAnimation::ParseAnimation(Property& property, const StringLis
 				}
 				else
 				{
-					// Must be an animation name
+					if (!animation.name.empty())
+						return false;
 					animation.name = argument;
 				}
 			}
@@ -225,7 +294,7 @@ bool PropertyParserAnimation::ParseTransition(Property& property, const StringLi
 		PropertyIdSet target_property_ids;
 
 		StringList arguments;
-		StringUtilities::ExpandString(arguments, single_transition_value, ' ');
+		StringUtilities::ExpandString(arguments, single_transition_value, ' ', '(', ')', true);
 
 		bool duration_found = false;
 		bool delay_found = false;
@@ -237,7 +306,7 @@ bool PropertyParserAnimation::ParseTransition(Property& property, const StringLi
 				continue;
 
 			// See if we have a <keyword> or <tween> specifier as defined in keywords
-			auto it = parser_data->keywords.find(argument);
+			auto it = parser_data->keywords.find(StringUtilities::ToLower(argument));
 			if (it != parser_data->keywords.end() && it->second.ValidTransition())
 			{
 				if (it->second.type == KeywordType::None)
@@ -262,12 +331,12 @@ bool PropertyParserAnimation::ParseTransition(Property& property, const StringLi
 			{
 				// Either <duration>, <delay> or a <property name>
 				float number = 0.0f;
-				int count = 0;
-
-				if (sscanf(argument.c_str(), "%fs%n", &number, &count) == 1)
+				const TimingArgument kind = ParseTiming(argument, number);
+				if (kind == TimingArgument::Invalid)
+					return false;
+				if (kind != TimingArgument::Name)
 				{
-					// Found a number, if there was an 's' unit, count will be positive
-					if (count > 0)
+					if (kind == TimingArgument::Time)
 					{
 						// Duration or delay was assigned
 						if (!duration_found)

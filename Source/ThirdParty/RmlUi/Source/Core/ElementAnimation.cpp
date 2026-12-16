@@ -11,6 +11,7 @@
 #include "../../Include/RmlUi/Core/Transform.h"
 #include "../../Include/RmlUi/Core/TransformPrimitive.h"
 #include "ComputeProperty.h"
+#include "PropertyParserCalc.h"
 #include "ElementStyle.h"
 #include "TransformUtilities.h"
 
@@ -182,7 +183,7 @@ static NumericValue InterpolateNumericValue(NumericValue v0, NumericValue v1, fl
 	if (Any(v0.unit & Unit::LENGTH) && Any(v1.unit & Unit::LENGTH))
 	{
 		float f0 = element.ResolveLength(v0);
-		float f1 = element.ResolveLength(v0);
+		float f1 = element.ResolveLength(v1);
 		return NumericValue{Mix(f0, f1, alpha), Unit::PX};
 	}
 
@@ -199,6 +200,40 @@ static NumericValue InterpolateNumericValue(NumericValue v0, NumericValue v1, fl
 static Property InterpolateProperties(const Property& p0, const Property& p1, float alpha, Element& element, const PropertyDefinition* definition)
 {
 	const Property& p_discrete = (alpha < 0.5f ? p0 : p1);
+
+	if ((p0.unit == Unit::CALC || p1.unit == Unit::CALC) && definition)
+	{
+		// Keep the percentage component unresolved. During animation update
+		// the containing block (or the border box for origins) may itself
+		// still be in the middle of a resize.
+		auto resolve = [&](const Property& p, Vector2f& value) {
+			auto add = [&](NumericValue term) {
+				if (term.unit == Unit::PERCENT) value.y += term.number;
+				else value.x += element.GetStyle()->ResolveRelativeLength(term, definition->GetRelativeTarget());
+			};
+			if (p.unit == Unit::CALC)
+			{
+				Vector<NumericValue> terms;
+				if (!ParseCalculatedTerms(p.Get<String>(), true, terms))
+					return false;
+				for (const auto& term : terms)
+					add(term);
+			}
+			else if (Any(p.unit & Unit::NUMBER_LENGTH_PERCENT))
+				add(p.GetNumericValue());
+			else
+				return false;
+			return true;
+		};
+		Vector2f a(0.f), b(0.f);
+		if (!resolve(p0, a) || !resolve(p1, b))
+			return p_discrete;
+		const float pixels = Mix(a.x, b.x, alpha);
+		const float percent = Mix(a.y, b.y, alpha);
+		if (percent == 0.f)
+			return Property{pixels, Unit::PX};
+		return Property{CreateString("calc(%.9g%% + %.9gpx)", double(percent), double(pixels)), Unit::CALC};
+	}
 
 	if (Any(p0.unit & Unit::NUMERIC) && Any(p1.unit & Unit::NUMERIC))
 	{
@@ -638,7 +673,7 @@ ElementAnimation::ElementAnimation(PropertyId property_id, ElementAnimationOrigi
 bool ElementAnimation::InternalAddKey(float time, const Property& in_property, Element& element, Tween tween)
 {
 	const Units valid_units =
-		(Unit::NUMBER_LENGTH_PERCENT | Unit::ANGLE | Unit::COLOUR | Unit::TRANSFORM | Unit::KEYWORD | Unit::DECORATOR | Unit::FILTER);
+		(Unit::NUMBER_LENGTH_PERCENT | Unit::CALC | Unit::ANGLE | Unit::COLOUR | Unit::TRANSFORM | Unit::KEYWORD | Unit::DECORATOR | Unit::FILTER);
 
 	if (!Any(in_property.unit & valid_units))
 	{

@@ -158,7 +158,10 @@ class Images final : public RenderInterface_GL3
         {
             Turntable model;
             model.id = path.substr(fragment+1);
-            if (model.id.empty() || models.size() >= 8 ||
+            // Expedition keeps a texture per suit and view. Three party slots
+            // can each display all three suits without an unbounded pose cache.
+            constexpr size_t MaxTurntables = 3 * 3;
+            if (model.id.empty() || models.size() >= MaxTurntables ||
                 !Rml::GetFileInterface()->LoadFile(path.substr(0,fragment),bytes) || !model.Load(bytes)) return {};
             size = {Turntable::Size,Turntable::Size};
             std::vector<Rml::byte> blank(size.x*size.y*4);

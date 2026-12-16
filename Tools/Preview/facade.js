@@ -43,6 +43,10 @@
         set data(v) { op(this.key, 'text', String(v)); }
         get nodeValue() { return this.data; }
         set nodeValue(v) { this.data = v; }
+        getBoundingClientRect() {
+            const [x,y,width,height] = op(this.key, 'rect') ?? [0,0,0,0];
+            return {x, y, left:x, top:y, width, height, right:x+width, bottom:y+height};
+        }
         getAttribute(k) { return op(this.key, 'attr', k); }
         setAttribute(k,v) { op(this.key, 'attr', k, String(v)); }
         removeAttribute(k) { op(this.key, 'del', k); }

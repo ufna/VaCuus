@@ -115,3 +115,7 @@ export type { GridInventoryProps } from './inventory';
 export { BranchingDialogue } from './branching-dialogue';
 export type { BranchingDialogueProps, DialogueNode, DialogueHistoryEntry } from './branching-dialogue';
 export { cue, installFeedback } from './feedback';
+export { MomentumRail, SceneTransition, railDestination, advanceScene } from './journey';
+export type { MomentumRailProps, RailItem, SceneTransitionProps, SceneSample } from './journey';
+export { PartyRoster, TradePanel, QuestBoard, SaveSlots, RouteConditions, canClaim, exchange } from './expedition-kit';
+export type { CrewMember, Resources, Exchange, ExchangeResult, TradeOffer, QuestObjective, SaveSlot, RouteForecast } from './expedition-kit';

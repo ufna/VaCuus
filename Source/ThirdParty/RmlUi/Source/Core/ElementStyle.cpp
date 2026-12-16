@@ -1,4 +1,5 @@
 #include "ElementStyle.h"
+#include "StyleDeclarationHint.h"
 #include "../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../Include/RmlUi/Core/Context.h"
 #include "../../Include/RmlUi/Core/Core.h"
@@ -307,8 +308,9 @@ const Property* ElementStyle::ResolveVariables(const PropertySources& sources, c
 
 	if (!property_definition->ParseValue(property_storage, substitution_result))
 	{
-		Log::Message(Log::LT_ERROR, "Invalid substitution, property '%s' has invalid value: %s", StyleSheetSpecification::GetPropertyName(id).c_str(),
-			substitution_result.c_str());
+		const auto& name = StyleSheetSpecification::GetPropertyName(id);
+		Log::Message(Log::LT_ERROR, "Invalid substitution, property '%s' has invalid value: %s.%s", name.c_str(),
+			substitution_result.c_str(), StyleDeclarationHint(name, substitution_result));
 		return nullptr;
 	}
 	return &property_storage;
@@ -884,7 +886,7 @@ void ElementStyle::DirtyPropertiesWithUnits(Units units)
 		auto name_property_pair = *it;
 		PropertyId id = name_property_pair.first;
 		const Property& property = name_property_pair.second;
-		if (Any(property.unit & units) || property.unit == Unit::CALC || property.unit == Unit::VAR_EXPRESSION ||
+		if (Any(property.unit & units) || property.unit == Unit::CALC || property.unit == Unit::TRANSFORM || property.unit == Unit::VAR_EXPRESSION ||
 			property.unit == Unit::SHORTHAND_PLACEHOLDER || (id >= PropertyId::GridTemplateColumns && id <= PropertyId::GridAutoRows))
 			DirtyProperty(id);
 	}
@@ -1066,7 +1068,7 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 				dirty_properties.Insert(id);
 		}
 
-		if (dirty_em_properties && (property->unit == Unit::EM || property->unit == Unit::CALC ||
+		if (dirty_em_properties && (property->unit == Unit::EM || property->unit == Unit::CALC || property->unit == Unit::TRANSFORM ||
 			(id >= PropertyId::GridTemplateColumns && id <= PropertyId::GridAutoRows)))
 			dirty_properties.Insert(id);
 

@@ -295,3 +295,42 @@ fn locale_matrix_exercises_real_layout_and_direction() {
     );
     assert_eq!(batch["count"], 4);
 }
+
+#[test]
+fn geometry_matches_unreal_after_write_transform_and_detach() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let doc = r#"<rml><head><style>
+body{font-family:LatoLatin;font-size:16px;}
+#parent{position:absolute;left:12px;top:17px;transform:scale(0.5);}
+#child{display:block;width:20px;height:30px;}
+</style><script>
+const el=document.getElementById('child');
+el.style.width='48px';
+const r=el.getBoundingClientRect();
+el.remove();
+const z=el.getBoundingClientRect();
+document.getElementById('result').innerRML=[r.x,r.left,r.top,r.y,r.width,r.height,r.right,r.bottom,z.left,z.width].join(',');
+</script></head><body><div id="parent"><div id="child"></div></div><div id="result">none</div></body></rml>"#;
+    fs::write(root.join("box.rml"), doc).unwrap();
+    fs::write(
+        root.join("box.json"),
+        r#"[{"expect":{"id":"result","text":"12,12,17,17,48,30,60,47,0,0"}}]"#,
+    )
+    .unwrap();
+    tool(
+        root,
+        &[
+            "preview",
+            "box.rml",
+            "--root",
+            ".",
+            "--scenario",
+            "box.json",
+            "--out",
+            "view.png",
+            "--strict",
+        ],
+        0,
+    );
+}

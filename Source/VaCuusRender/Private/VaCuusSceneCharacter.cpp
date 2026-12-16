@@ -38,7 +38,7 @@ static void ConfigureSubject(UMeshComponent* Component)
 void UVaCuusScenePreviewComponent::SetPreviewCamera(float Zoom, FVector2D Offset)
 {
 	check(IsInGameThread());
-	if (!FMath::IsFinite(Zoom) || Offset.ContainsNaN())
+	if (bSharedCamera || !FMath::IsFinite(Zoom) || Offset.ContainsNaN())
 	{
 		return;
 	}

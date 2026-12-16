@@ -39,6 +39,9 @@ public class VaCuusEditor : ModuleRules
 
 			"Slate",
 			"SlateCore",
+			"Json",
+			"UMG",
+			"UMGEditor",
 			"UnrealEd"
 		});
 	}

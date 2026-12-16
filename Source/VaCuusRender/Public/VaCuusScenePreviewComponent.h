@@ -76,7 +76,7 @@ public:
 
 	/** Releases the capture resources, unbinds effects and gives up the key if we still own it. */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")
-	void StopPreview();
+	virtual void StopPreview();
 
 	/** Null removes the item and leaves an effects-only overlay. */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")
@@ -165,10 +165,19 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 
 protected:
+	virtual bool HasPreviewSubjects() const { return Item || CharacterMesh || !Equipment.IsEmpty(); }
+
 	/** Runs at capture cadence after the visibility check. Return true after changing an articulated subject. */
 	virtual bool AdvancePreviewPose(float Seconds) { return false; }
 
 private:
+	friend class UVaCuusPartyPreviewComponent;
+	// Party members have independent subjects but borrow the group's show-only camera.
+	TWeakObjectPtr<UVaCuusScenePreviewComponent> SharedOwner;
+	bool bSharedCamera = false;
+	void CreateItemComponent();
+	bool IsWaitingForMeshes() const;
+
 	UFUNCTION()
 	void HandlePreviewControl(FName Name, const TArray<FVaCuusJsKeyValue>& Payload);
 

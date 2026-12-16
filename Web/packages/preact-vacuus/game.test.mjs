@@ -249,9 +249,9 @@ test('an unrelated game component omits both implementations and the Unicode tab
 	assert.match(code, /UNICODE LICENSE/);
 });
 
-test('the public library exports 45 components and tree-shakes text out of a vector-only bundle', () => {
+test('the public library exports 52 components and tree-shakes text out of a vector-only bundle', () => {
 	const components = Object.keys(fixture().api).filter(key => /^[A-Z]/.test(key));
-	assert.equal(components.length, 45, components.join(', '));
+	assert.equal(components.length, 52, components.join(', '));
 	assert.doesNotMatch(bundle('ArcMeter'), /UNICODE LICENSE|Grapheme_Extend|Gamepad_FaceButton|vc-typewriter/);
 });
 
@@ -1296,4 +1296,183 @@ test('voice cleanup stays paired with its original player across prop updates', 
 	await f.click('line-advance');
 	f.close();
 	assert.deepEqual(calls,[[1,'start','greeting'],[1,'stop','greeting'],[2,'start','reply'],[2,'stop','reply']]);
+});
+
+test('scene retarget keeps cover continuous, swaps once, discards stale RAF and chains at rest', async () => {
+    const f=fixture();
+    const events=[];
+    const draw=(target,paused=false)=>f.show('SceneTransition',{
+        id:'route',target,duration:200,paused,
+        onInterrupt:name=>events.push('interrupt '+name),
+        onSwap:name=>events.push('swap '+name),
+        onRest:name=>events.push('rest '+name),
+    },name=>f.api.h('div',{id:'visible'},name));
+    draw('menu');
+    assert.equal(f.frames.size,0);
+    draw('crew');
+    await f.frame(0);
+    await f.frame(50);
+    const alpha=()=>f.get('route-curtain')?.firstChild.style.opacity;
+    assert.equal(alpha(),'0.5');
+    assert.equal(f.get('visible').text,'menu');
+    const stale=[...f.frames.values()][0];
+    draw('map',true);
+    stale(300);
+    await f.frame(600);
+    assert.equal(alpha(),'0.5');
+    assert.equal(f.frames.size,0);
+    draw('map');
+    await f.frame(700);
+    await f.frame(750);
+    assert.equal(f.get('visible').text,'map');
+    assert.equal(alpha(),'1');
+    await f.frame(850);
+    assert.equal(alpha(),undefined);
+    assert.deepEqual(events,['interrupt crew','swap map','rest map']);
+    draw('hud');
+    await f.frame(900);
+    await f.frame(950);
+    draw('map');
+    await f.frame(1000);
+    await f.frame(1050);
+    assert.equal(alpha(),undefined);
+    assert.equal(f.get('visible').text,'map');
+    assert.deepEqual(events.slice(3),['interrupt hud','rest map']);
+    draw('goals');
+    f.close();
+    assert.equal(f.frames.size,0);
+});
+
+test('scene transitions can chain routes immediately and skip animation under reduced motion', async () => {
+    const f=fixture();
+    const log=[];
+    const draw=(target,duration)=>f.show('SceneTransition',{
+        id:'stage',target,duration,
+        onSwap:name=>log.push('in '+name),
+        onRest:name=>log.push('open '+name),
+    },String,{reducedMotion:true});
+    draw('first',1000);
+    draw('second',1000);
+    await Promise.resolve();
+    assert.equal(f.root.text,'second');
+    draw('third',0);
+    await Promise.resolve();
+    assert.equal(f.root.text,'third');
+    assert.deepEqual(log,['in second','open second','in third','open third']);
+    assert.equal(f.frames.size,0);
+    const {advanceScene}=f.api;
+    assert.equal(advanceScene({scene:'a',cover:.4},'b',10000,300).cover,0);
+    assert.equal(advanceScene({scene:'a',cover:.4},'b',-100,300).cover,.4);
+});
+
+test('momentum rail projects flick speed, decays on hold, clamps edges and cancels an unfinished gesture', async () => {
+    const f=fixture();
+    const {railDestination}=f.api;
+    assert.equal(railDestination(1,5,100,-18,-1200),3);
+    assert.equal(railDestination(1,5,100,-18,0),1);
+    assert.equal(railDestination(1,5,100,-1111,0),4);
+    assert.equal(railDestination(1,5,100,1111,0),0);
+    assert.equal(railDestination(1,0,100,0,0),-1);
+    const picked=[];
+    const draw=(reduce=false)=>f.show('MomentumRail',{
+        id:'skins',index:1,items:['a','b','c','d'].map(id=>({id,label:id})),
+        label:'Jacket',spacing:100,width:300,height:70,onChange:i=>picked.push(i),
+    },undefined,{reducedMotion:reduce});
+    draw();
+    const rail=f.get('skins');
+    async function flick(t,hold) {
+        rail.event('mousedown',{button:0,mouseX:190});
+        await f.frame(t);
+        rail.event('mousemove',{mouseX:164});
+        await f.frame(t+16);
+        if(hold)await f.frame(t+1000);
+        rail.event('mouseup');
+        await f.click('skins-a');
+        await f.frame(t+1100);
+    }
+    await flick(0,false);
+    assert.deepEqual(picked,[2]);
+    await flick(2000,true);
+    assert.deepEqual(picked,[2]);
+    draw(true);
+    await flick(4000,false);
+    assert.deepEqual(picked,[2]);
+    assert.ok(rail.event('keydown',{keyIdentifier:90}).stopped);
+    assert.ok(rail.event('mousescroll',{params:{wheel_delta_y:1}}).stopped);
+    await f.click('skins-d');
+    assert.deepEqual(picked,[2,0,2,3]);
+    rail.event('mousedown',{button:0,mouseX:20});
+    f.close();
+    assert.equal(f.frames.size,0);
+    assert.throws(()=>fixture().show('MomentumRail',{width:20,height:30,spacing:0}),/positive/);
+});
+
+test('exchange checks all costs and grants before changing balances, including unsafe quantities', () => {
+    const {exchange}=fixture().api;
+    const bag=Object.freeze({rope:3,cell:1,beacon:2});
+    const recipe={cost:{rope:1,cell:1},grants:{beacon:1}};
+    const made=exchange(bag,recipe,{beacon:3});
+    assert.equal(made.ok,true);
+    assert.deepEqual({...made.balance},{rope:2,cell:0,beacon:3});
+    assert.equal(exchange(bag,recipe,{beacon:2}).reason,'capacity');
+    assert.equal(exchange({...bag,cell:0},recipe).reason,'missing');
+    for(const bad of [-1,.5,Infinity,NaN,'1',Number.MAX_SAFE_INTEGER+1]) {
+        assert.equal(exchange(bag,{...recipe,cost:{rope:bad}}).reason,'invalid');
+        assert.equal(exchange(bag,{...recipe,grants:{rope:bad}}).reason,'invalid');
+    }
+    assert.equal(exchange(bag,{...recipe,grants:{}}).reason,'invalid');
+    assert.equal(exchange({...bag,beacon:Number.MAX_SAFE_INTEGER},recipe).reason,'invalid');
+    assert.deepEqual(bag,{rope:3,cell:1,beacon:2});
+});
+
+test('party and trade controls forward the selected identity and an atomic trade proposal', async () => {
+    const f=fixture();
+    const picked=[];
+    f.show('PartyRoster',{id:'seat',leader:'l',members:[
+        {id:'l',name:'Lumi',role:'Pilot'},{id:'r',name:'Rio',role:'Engineer'},
+    ],onLead:id=>picked.push(id)});
+    assert.equal(f.get('seat-l').attrs['aria-pressed'],'true');
+    assert.equal(f.get('seat-r').attrs['aria-label'],'Rio, Engineer');
+    await f.click('seat-r');
+    assert.deepEqual(picked,['r']);
+    const offer={id:'cord',title:'Rope',icon:'rope.svg',action:'Buy',detail:'A spool',cost:{gold:3},grants:{rope:1}};
+    const draw=gold=>f.show('TradePanel',{id:'shop',offers:[offer],balance:{gold},
+        onTrade:(item,proposal)=>picked.push(item.id,proposal.ok?proposal.balance.gold:proposal.reason)});
+    draw(1);
+    assert.match(f.get('shop-cord').attrs.class,/vc-unavailable/);
+    await f.click('shop-cord');
+    draw(5);
+    assert.doesNotMatch(f.get('shop-cord').attrs.class,/vc-unavailable/);
+    await f.click('shop-cord');
+    assert.deepEqual(picked,['r','cord','missing','cord',2]);
+});
+
+test('quests block early and repeat claims, save slots block empty loads and busy writes, forecast updates', async () => {
+    const f=fixture();
+    const events=[];
+    const objective=(current,claimed)=>f.show('QuestBoard',{id:'goal',
+        objectives:[{id:'a',title:'Collect',current,goal:3,claimed,reward:'Coins'}],onClaim:id=>events.push(id)});
+    objective(1,false);
+    await f.click('goal-a');
+    objective(3,false);
+    assert.match(f.get('goal-a').attrs.class,/vc-ready/);
+    await f.click('goal-a');
+    objective(3,true);
+    await f.click('goal-a');
+    assert.deepEqual(events,['a']);
+    const slots=(occupied,busy)=>f.show('SaveSlots',{id:'slot',
+        slots:[{id:'two',title:'Second',summary:'Peak',occupied,busy}],
+        onRead:id=>events.push('load '+id),onWrite:id=>events.push('write '+id)});
+    for(const [occupied,busy] of [[false,false],[true,true],[true,false]]) {
+        slots(occupied,busy);
+        await f.click('slot-two-write');
+        await f.click('slot-two-read');
+    }
+    assert.deepEqual(events,['a','write two','write two','load two']);
+    const weather=summary=>f.show('RouteConditions',{id:'forecast',
+        forecast:{summary,icon:'sun.svg',temperature:'3C',wind:'20 mph',visibility:'6 km'}});
+    weather('Snow');
+    weather('Clear');
+    assert.equal(f.get('forecast').attrs.role,'status');
+    assert.match(f.get('forecast').text,/Clear.*20 mph.*6 km/);
 });

@@ -999,3 +999,21 @@ fn safe_area_reaches_the_preview_facade_and_rejects_empty_viewports() {
     assert_eq!(status["debug"][0]["message"], "5/12/9/24");
     scene.run("bad.png", &["--insets", "200,1,130,0"], 2);
 }
+
+#[test]
+fn turntable_allows_three_outfits_per_party_slot_and_rejects_a_tenth_binding() {
+    let source = |count: usize| {
+        let images = (0..count)
+            .map(|i| {
+                format!(r#"<img id="p{i}" width="28" height="28" src="coat.mesh.json#p{i}"/>"#)
+            })
+            .collect::<String>();
+        format!("<rml><body>{images}</body></rml>")
+    };
+    let scene = Scene::new(&source(9));
+    let model = r#"{"format":"northbound-1","pieces":[{"faces":1,"vertices":"eJxjYDjw4M3D/6vcGBgc5KEMBoYl8kAGALQ1DCo="}]}"#;
+    scene.write("coat.mesh.json", model);
+    scene.run("full.png", &["--strict"], 0);
+    scene.write("scene.rml", &source(10));
+    scene.run("extra.png", &["--strict"], 1);
+}

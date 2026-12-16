@@ -1,0 +1,41 @@
+/* Styles for the seven journey components. Stage dimensions are local pixels. */
+.vc-scenes, .vc-scene, .vc-curtain, .vc-veil { display:block; position:absolute; left:0; top:0; width:100%; height:100%; }
+.vc-curtain, .vc-veil { pointer-events:none; }
+.vc-veil { background-color:#06152d; }
+.vc-rail { position:relative; overflow:hidden; tab-index:auto; border-radius:14px; background-color:#05142dda; }
+.vc-strip { position:absolute; left:0; top:0; }
+button.vc-slide { position:absolute; top:0; border-radius:12px; border:3px #142d5100; background-color:#142d5100; }
+button.vc-current { border-color:#ffdc2f; background-color:#544331; }
+.vc-slide svg { position:absolute; top:4px; left:18px; width:96px; height:91px; }
+.vc-rail:focus-visible { background-color:#11b9bf; }
+button.vc-seat { width:100%; height:98px; margin-bottom:12px; text-align:left; }
+button.vc-captain { border-color:#ffdc2f; background-color:#3a3850; }
+.vc-seat svg { position:absolute; top:2px; left:14px; width:87px; height:87px; }
+.vc-seat-name, .vc-seat-role { position:absolute; left:121px; top:1px; }
+.vc-seat-name { font-size:42px; }
+.vc-seat-role { top:55px; font-size:21px; color:#bcd8ff; }
+button.vc-offer { width:465px; height:488px; }
+.vc-offer svg { position:absolute; top:17px; width:182px; height:182px; left:138px; }
+.vc-offer-title, .vc-offer-note, .vc-offer-price, .vc-offer-action { position:absolute; left:0; width:100%; }
+.vc-offer-title { top:197px; font-size:46px; }
+.vc-offer-note { top:267px; padding:0 40px; white-space:normal; line-height:29px; color:#d5e9ff; }
+.vc-offer-price { top:341px; font-size:23px; color:#ffdf53; }
+.vc-offer-action { bottom:22px; left:23px; width:413px; background-color:#ffd528; color:#061537; height:71px; font-size:35px; line-height:69px; border-radius:9px; }
+.vc-unavailable .vc-offer-action { color:#b9d1f6; background-color:#243958; }
+button.vc-objective, .vc-save { width:100%; height:149px; margin-bottom:21px; text-align:left; }
+.vc-goal-title, .vc-goal-reward, .vc-goal-status, .vc-goal-strip, .vc-save-title, .vc-save-note { position:absolute; }
+.vc-goal-title, .vc-save-title { left:30px; top:15px; font-size:39px; }
+.vc-goal-reward, .vc-save-note { left:30px; top:72px; color:#91e8ff; font-size:23px; }
+.vc-goal-status { top:27px; right:29px; color:#b3cae5; width:192px; font-size:34px; line-height:59px; text-align:center; }
+.vc-ready .vc-goal-status { color:#061537; background-color:#ffd528; border-radius:10px; }
+.vc-goal-strip { left:30px; right:30px; bottom:21px; height:8px; border-radius:4px; background-color:#294769; }
+.vc-goal-strip div { height:100%; border-radius:4px; background-color:#7efceb; }
+.vc-collected .vc-goal-status { color:#7efceb; }
+.vc-save { position:relative; height:142px; border:2px #486694; border-radius:12px; background-color:#091e40f5; }
+.vc-save-note { top:80px; }
+.vc-write, .vc-read { position:absolute; right:283px; top:29px; height:79px; width:229px; }
+.vc-read { right:30px; }
+.vc-conditions { position:relative; text-align:center; }
+.vc-conditions svg { width:108px; height:108px; margin:0 auto 2px; }
+.vc-weather-name { font-size:32px; }
+.vc-weather-readings { margin-top:5px; font-size:21px; color:#cde4ff; }

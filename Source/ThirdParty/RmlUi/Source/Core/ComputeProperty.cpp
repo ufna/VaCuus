@@ -220,6 +220,8 @@ Style::LengthPercentage ComputeOrigin(const Property* property, float font_size,
 	static_assert(
 		(int)OriginX::Left == (int)OriginY::Top && (int)OriginX::Center == (int)OriginY::Center && (int)OriginX::Right == (int)OriginY::Bottom, "");
 
+	if (property->unit == Unit::CALC)
+		return ComputeLengthPercentage(property, font_size, document_font_size, dp_ratio, vp_dimensions);
 	if (property->unit == Unit::KEYWORD)
 	{
 		float percent = 0.0f;

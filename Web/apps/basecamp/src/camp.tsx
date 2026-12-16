@@ -259,7 +259,7 @@ function Expedition({layout}:{layout:ViewLayout}) {
             <ScreenRouter id="camp" initial="home" onChange={()=>showHome(false)} screens={{
                 home:{focus:'sunburst',render:controls},
                 trail:panel('route-'+routes[route].id,r=>
-                    <Trail router={r} route={route} setRoute={track} scale={scale}/>),
+                    <Trail router={r} route={route} setRoute={track}/>),
                 cache:panel('unseal',r=><Cache router={r} claimed={claim} award={award}/>),
                 radio:panel('voice-advance',r=>
                     <Radio router={r} route={route} setRoute={track} heard={()=>answer(true)}/>),
