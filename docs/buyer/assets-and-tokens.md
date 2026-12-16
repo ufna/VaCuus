@@ -1,6 +1,6 @@
 # Sprite atlases and design tokens
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.2.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.3.0) with Git LFS enabled.
 
 Use the Web CLI to turn source art and a theme into files a VaCuus document can load. Keep the originals in your Web project. Put generated images and RCSS in the **consumer project's** `Content/DevUI` so the [shipping bundle](setup.md) picks them up.
 
@@ -123,6 +123,59 @@ The JSON report includes `ok`, `checks`, `documents`, `dependencies` and `bundle
 The audit checks missing and case-mismatched paths, root escapes, unsupported packed extensions, excluded `Tests` directories, excluded plugin demos, shadowed files and differences between loose and cooked lookup. It follows linked sheets and scripts, images, font sources, spritesheets, image and SVG decorators, SVG image links and Lottie image assets. It checks sprite names and PNG rectangle bounds. SVG decorator paths start at the document. Font sources start at DevUI. Raster decorators and sprite sources start at the stylesheet.
 
 The audit records runtime references such as `unreal://` and model expressions separately. It cannot discover paths assembled in JavaScript, evaluate every selector or verify the project's actual cook configuration. Exercise dynamic screens in Preview and check the packaged game.
+
+## Verify a cooked or staged game
+
+Supply `--include-list` for dependencies chosen dynamically by game logic. Each file is a JSON array of DevUI-relative paths. Repeat the flag to combine lists. For instance, Expedition's scripts pick costumes, terrain and items at runtime. The [example list](../../Web/apps/expedition/assets.json) adds those files to the document's static dependencies.
+
+```sh
+vacuus verify-stage Content/DevUI/Expedition/expedition.rml --pack-plugin-demos \
+  --include-list Web/apps/expedition/assets.json --staged Saved/StagedBuilds/Windows \
+  --manifest Reports/UI-pak.log --json
+```
+
+Generate that log with UnrealPak's `-List` option. Both a common mount point followed by relative filenames and full paths are supported. The clip under `Content/Movies` is a separate NonUFS runtime dependency outside DevUI. [Media setup](expedition-integration.md) covers the codec and file location.
+
+**Requires the VaCuus 2.3 Web CLI.** Run `verify-stage` after cooking or packaging. The command first audits source references as above. It then checks the selected documents and every statically reachable dependency against a single game's output. For example, if the panel links an RCSS file that loads an atlas, the check includes all three files. Add repeated `--include` arguments for known paths chosen by scripts or models. Each adds one DevUI-relative file. The report keeps `unreal://` and model expressions in `dependencies` with `runtime: true`.
+
+### Loose development files
+
+```sh
+vacuus verify-stage Content/DevUI/HUD/panel.rml --staged Saved/StagedBuilds/Linux --mode loose --include fonts/LatoLatin-Regular.ttf --json
+```
+
+Pass a platform directory containing the game folder, or the game folder itself. The command distinguishes project `Content/DevUI` from `Plugins/<Name>/Content/DevUI` and engine plugin roots. Use the same `--root`, `--plugin` and `--pack-plugin-demos` options as the audit. For a single project tree you can also point directly at its staged `Content` or `DevUI` folder. Choose **loose** in CI when a missing or stale physical file must fail the build, even if a manifest lists it.
+
+### Pak and IoStore listings
+
+```sh
+vacuus verify-stage Content/DevUI/HUD/panel.rml --staged Saved/StagedBuilds/Windows --mode manifest --manifest Logs/Manifest_UFSFiles_Win64.txt --json
+```
+
+The CLI looks for `Manifest_UFSFiles_*.txt` at the stage root. Some platforms leave it in the Unreal Automation Tool log directory. Use `--manifest` to supply the matching UFS file, a PrePak UFS mapping, UnrealPak `-List` output, UnrealPak CSV or IoStore `-List=<file.utoc> -CSV=<list.csv>` output. Explicit listings replace automatic discovery. Pass multiple files in load order, with patch CSVs after the base. The CLI honors CSV deletion records and matches IoStore container names to staged pairs. Check NonUFS files on disk.
+
+Use listings from the **same build and platform**. The check needs a nonempty `.pak` or matching nonempty `.utoc` and `.ucas` files. It does not open or decrypt archives. A UFS listing can describe packaging inputs and a detached listing can be stale. Use loose mode on a trusted extraction for byte comparisons.
+
+### Cooked VaCuus bundle
+
+Use the full `BundleAssetPath` from the [shipping setup](setup.md). Run `vacuus.DumpBundle` in a packaged Development game after the bundle mounts. Supply its log with the stage from that run.
+
+```sh
+vacuus verify-stage Content/DevUI/HUD/panel.rml --staged Saved/StagedBuilds/Linux --bundle /Game/Bundles/MyUIBundle.MyUIBundle --manifest Logs/Manifest_UFSFiles_Linux.txt --bundle-dump Logs/Game.log --json
+```
+
+A cooked package can contain hundreds of UI files under one `.uasset` name. The command checks for the package on disk or in a listing, then selects the matching **MOUNTED** record from the last dump. It checks index completeness, alignment, paths and source file sizes. The JSON includes the recorded hash. Equal-length edits can go undetected because the CLI does not recompute the bundle hash. A package without a dump gives `stage.index` and exits with an error. For a Shipping build without console or log access, compare the cook hash to your validated build and smoke-test the packaged UI.
+
+### Interpret the result
+
+| `stage.evidence` | What a successful check establishes |
+| --- | --- |
+| `loose-bytes` | Every required file matched its source byte for byte at the correct mount point. |
+| `manifest-paths` | The supplied or discovered listings contain the required paths. |
+| `bundle-index` | The package was found and its reported mounted index matches the expected names and sizes. |
+| `unverified` | The available artifacts cannot establish coverage. This fails the check. |
+
+Default `--mode auto` selects bundle verification with `--bundle`, otherwise prefers a loose check as soon as any required file is present on disk. A partial loose tree fails even if the remaining names appear in a listing. With containers alone, the command requires listing evidence. An opaque archive without a listing gives `stage.opaque`. Check the top-level `ok` value and exit code before using `stage.evidence`. The `stage.files` array shows each dependency and result. The spelling `vacuus assets verify-stage` also works.
 
 ## Catch stale generated files
 

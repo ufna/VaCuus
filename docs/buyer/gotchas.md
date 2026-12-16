@@ -15,7 +15,7 @@ Do: link `vacuus-base.rcss` FIRST in every document (the CLI template ships it:
 
 **2. A static `box-shadow` renders, but a transition on it produces a warning.**
 RmlUi rejects shadow values in transitions and keyframes
-(`Source/ThirdParty/RmlUi/Source/Core/ElementAnimation.cpp:640-648`). Animate the
+(`Source/ThirdParty/RmlUi/Source/Core/ElementAnimation.cpp:673-683`). Animate the
 element's opacity or transform instead. For an independent shadow fade, put the
 shadow on a separate element and animate that element's opacity.
 
@@ -24,62 +24,22 @@ Masks use alpha. Opaque black and opaque white both pass every pixel.
 Try `mask-image: linear-gradient(to right, #FFFFFF, #FFFFFF00)` to fade the
 right edge. See [shadows, masks and blur](layers.md) for examples and costs.
 
-**3. `transition: opacity 0.3s ease-in-out;` drops the ENTIRE declaration — there is no
-`ease` family in RmlUi.**
-Cause: the complete tween keyword table is eleven families —
-`back bounce circular cubic elastic exponential linear quadratic quartic quintic sine`,
-each with `-in`, `-out` and `-in-out`
-(`Source/ThirdParty/RmlUi/Source/Core/PropertyParserAnimation.cpp:27-77`). No `ease`,
-no `ease-in`, no `ease-out`, no `ease-in-out`. A token that is not in that map is not a
-tween, so `ParseTransition` tries the other two shapes: the `%fs` sscanf for a duration
-fails (`:267`), and the property-name branch gets null from both `GetShorthand` and
-`GetProperty`, which returns false (`:301-315`). One false return discards the whole
-`transition` property — not just the bad token — and RCSS reports it as a single generic
-line:
+**3. A transition snaps to its target.**
 
-```
-Warning: [Rml] Syntax error parsing property declaration 'transition: opacity 0.3s ease-in-out;' in 2d6/components.rcss: 16.
-```
+Use `transition: opacity 200ms ease-in-out` or an RCSS tween such as `cubic-in-out`.
+VaCuus accepts `linear`, `ease`, `ease-in`, `ease-out` and `ease-in-out`. An unsupported
+function such as `steps(4)` rejects the declaration, including other transitions
+in the same comma-separated list. Check the warning and source line with
+`vacuus preview menu.rml --strict --styles --out menu.png`.
 
-Measured in a running engine with the two spellings side by side in one sheet:
-`ease-in-out` produced that warning and no transition; `cubic-in-out` was silent and
-applied.
-Do: **`cubic-in-out` is the closest thing to CSS's `ease-in-out`** — that is the direct
-substitution when you port a browser stylesheet. And write tween keywords **lowercase**:
-`animation` lowercases each token before the keyword lookup (`:133`) and `transition`
-does **not** (`:240`), so `Cubic-Out` animates fine and silently kills a transition. The
-canonical property-duration-tween order still holds; the lint pass is the backstop for
-`box-shadow` only, not for this.
+**3b. A transition depends on a custom property.**
 
-**3b. `transition: opacity var(--t-fast) cubic-in-out;` — the other silent way to lose a
-whole transition. FIXED 2026-08-06 in the vendored tree; read this if you build against
-stock RmlUi or are wondering why an older build never animated.**
-Symptom: identical to #3 — the element snaps — but with **no warning at all**, not even the
-generic syntax-error line #3 gives you. Nothing in the log, at any level, in a debug build.
-Cause: a value containing `var()` is stored **unparsed**, as
-`Property{value, Unit::VAR_EXPRESSION}`
-(`Source/ThirdParty/RmlUi/Source/Core/PropertySpecification.cpp:265-272`), and resolved at
-**compute** time. That late resolution is exactly why `var()` works for every other
-property — and `transition` is the one property read *before* it, deliberately:
-`ElementStyle::TransitionPropertyChanges` takes the local property "to intercept property
-changes even before the computed values are ready" (`ElementStyle.cpp:416`) and then dropped
-anything that was not already a parsed transition list. A raw string is not, so the whole
-declaration vanished.
-
-Use custom properties for reusable theme and timing tokens. In the 2d6 demo this bug affected
-**~30 transitions across four component batches and three screens**, through a
-screenshot-reviewed component catalogue, and went unnoticed for days.
-
-**`animation` was never affected** — its own value may contain `var()` and always could,
-because it is read through `ComputedValues::animation()`, which resolves
-(`ComputedValues.cpp:8-16`). So did `var()` inside `@keyframes` values. Only `transition`.
-
-Do: **nothing, on this plugin** — the vendored tree resolves it now
-(`Source/ThirdParty/RmlUi/VENDORED_TAG.txt`, patch #4; bead `VaCuus-6gj`), pinned by
-`VaCuus.Core.Style.TransitionVariable`, which reports `expected opacity 1.0000, got 0.2500`
-the moment that patch goes missing. On stock RmlUi, spell transition timings as literals.
-Either way #3 still applies to the tween keyword, and the two traps stack: a `var()` that
-substitutes to a value containing `ease-in-out` fails at #3 instead, which at least logs.
+The timing token and the animated endpoints can use `var()` and `calc()`.
+Keep a time unit in duration and delay calculations, for example
+`transition: transform calc(var(--speed, 100ms) * 2) linear`.
+The duration must be positive. An unresolved variable without a fallback
+produces a substitution error. See [transforms and transitions](layout.md#transforms-and-transitions)
+for valid units and the supported curves.
 
 **4. `position: absolute` lands somewhere unexpected.**
 Cause: it resolves against the nearest ancestor with `position: relative|absolute` —
@@ -239,7 +199,7 @@ background and borders at `ElementBackgroundBorder.cpp:166-173`, text at
 `:265`, `:434`, `:631` and `DecoratorShader.cpp:42`. Inheritance means *copy*, not
 *compose*: `ComputeValues` copies the parent's inherited block wholesale
 (`ComputedValues.h:394`, `inherited = parent.inherited`) and a local declaration then
-**overwrites** it (`ElementStyle.cpp:1284`, `values.opacity(p->Get<float>())`). Nothing
+**overwrites** it (`ElementStyle.cpp:1297`, `values.opacity(p->Get<float>())`). Nothing
 anywhere multiplies the two together.
 Do, and the right answer differs by what the child is:
 - **Do not redeclare `opacity` on a descendant** if any ancestor animates or toggles its

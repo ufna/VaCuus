@@ -70,7 +70,7 @@ Both file types use this parser. [See CSS compatibility and rounded shapes](rend
 | `color` | `white` | yes | no | color |  |
 | `caret-color` | `auto` | yes | no | keyword: auto; color |  |
 | `image-color` | `white` | no | no | color |  |
-| `opacity` | `1` | yes | no | number |  |
+| `opacity` | `1` | yes | no | number; calc: number | Accepts a unitless number or a unitless `calc()` expression. |
 | `font-family` | `` (empty) | yes | yes | string |  |
 | `font-style` | `normal` | yes | yes | keyword: normal, italic |  |
 | `font-weight` | `normal` | yes | yes | keyword: normal=400, bold=700; number |  |
@@ -98,22 +98,22 @@ Both file types use this parser. [See CSS compatibility and rounded shapes](rend
 | `layout-boundary` | `off` | no | yes | keyword: off, on | VaCuus patch #25. `on`: a layout change inside the element lays out that element alone, not the document; a full pass follows only if its own box, overflow or baseline moved. Must be `position: absolute` or `fixed`, else it warns once and does nothing. Fits an edge-pinned overlay (`position: absolute` on all four edges). See perf-guide.md, "Layout boundaries". |
 | `pointer-events` | `auto` | yes | no | keyword: none, auto | Inherited, but there is no subtree pruning -- `none` on a parent still walks children during hit tests (docs/research/m2-api-notes/rmlui-input.md:198). |
 | `perspective` | `none` | no | no | keyword: none; length; calc: length |  |
-| `perspective-origin-x` | `50%` | no | no | keyword: left, center, right; length_percent |  |
-| `perspective-origin-y` | `50%` | no | no | keyword: top, center, bottom; length_percent |  |
-| `transform` | `none` | no | no | transform |  |
-| `transform-origin-x` | `50%` | no | no | keyword: left, center, right; length_percent |  |
-| `transform-origin-y` | `50%` | no | no | keyword: top, center, bottom; length_percent |  |
+| `perspective-origin-x` | `50%` | no | no | keyword: left, center, right; length_percent; calc |  |
+| `perspective-origin-y` | `50%` | no | no | keyword: top, center, bottom; length_percent; calc |  |
+| `transform` | `none` | no | no | transform | Use `calc()` with lengths and percentages in X/Y translations, angles in rotations or unitless numbers in scale functions. See [examples](layout.md#transforms-and-transitions). |
+| `transform-origin-x` | `50%` | no | no | keyword: left, center, right; length_percent; calc |  |
+| `transform-origin-y` | `50%` | no | no | keyword: top, center, bottom; length_percent; calc |  |
 | `transform-origin-z` | `0` | no | no | length; calc: length |  |
-| `transition` | `none` | no | no | transition | THERE IS NO `ease` FAMILY. The complete tween table is eleven families -- back bounce circular cubic elastic exponential linear quadratic quartic quintic sine -- each with -in/-out/-in-out (PropertyParserAnimation.cpp:27-77). `ease-in-out` is not in it, and an unrecognized token drops the WHOLE declaration with one generic "Syntax error parsing property declaration" (:240 misses the map, :267 fails the duration sscanf, :301-315 returns false). Use `cubic-in-out` for CSS's `ease-in-out`. Keywords must be LOWERCASE here: `transition` does not lowercase its token (:240) while `animation` does (:133). gotchas.md #3. Timing tokens MAY come from `var()`, but only because the vendored tree is patched for it (VENDORED_TAG.txt patch #4, bead VaCuus-6gj): upstream reads this property before computed values exist (ElementStyle.cpp:416) and drops the whole declaration with no diagnostic at all. gotchas.md #3b. |
-| `animation` | `none` | no | no | animation | Same tween table as `transition` (PropertyParserAnimation.cpp:27-77), but this parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently kills a `transition`. Keyframe values may contain `var()` (Element.cpp:2784-2798), and so may this property's own value -- it is read through ComputedValues::animation(), which resolves variables (ComputedValues.cpp:33-41), so unlike `transition` it never needed a patch. |
+| `transition` | `none` | no | no | transition | Use positive durations in `s` or `ms`, including `calc()` and `var()`. Accepts `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out` and RCSS tweens. See [timing and interpolation](layout.md#transforms-and-transitions). |
+| `animation` | `none` | no | no | animation | Uses the same timing and tween keywords as `transition`. Keyframe values can include custom properties and calculated lengths. |
 | `decorator` | `` (empty) | no | no | decorator | Renders through the recorder; `shader(...)` values resolve builtin names then registered UMaterial style keys (see the decorators section below). |
 | `mask-image` | `` (empty) | no | no | decorator | The alpha channel of a decorator masks the element and its children. Nested masks multiply coverage. See [layers](layers.md). |
 | `font-effect` | `` (empty) | yes | no | font_effect | Glyph generation for effects (glow/outline) is the measured spike class -- ~4.2 ms on the reference HUD's FIRST Record, UI thread, before first publish (perf-guide.md, Exp-GLYPH-WARMUP). Budget it at load, not per frame. |
 | `filter` | `` (empty) | no | no | filter: filter | Use `filter: blur(4px)` to soften the element and its contents. Other filter types produce a warning and are skipped. See [layers](layers.md). |
 | `backdrop-filter` | `` (empty) | no | no | filter | `backdrop-filter: blur(...)` is the shipped glass path -- distilled at record time and re-blurred every engine frame at composite time (arch spec 5, M5 amendment). The glass fades with the element's opacity, so a panel fading in takes its blur with it; at opacity 0 there is no glass (RmlUi patch #22). Non-blur backdrop filters are refused like element filters. |
-| `box-shadow` | `none` | no | no | box_shadow | Outer and inset shadows render into a cached texture with the background and border. Use static values. RmlUi refuses shadow transitions and keyframes (ElementAnimation.cpp:640-648). See [layers](layers.md). |
+| `box-shadow` | `none` | no | no | box_shadow | Outer and inset shadows render into a cached texture with the background and border. Use static values. RmlUi refuses shadow transitions and keyframes (ElementAnimation.cpp:673-683). See [layers](layers.md). |
 | `fill-image` | `` (empty) | no | no | string |  |
-| `grid-template-columns` | `none` | no | yes | grid: tracks | Accepts lengths, percentages, `auto`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md). |
+| `grid-template-columns` | `none` | no | yes | grid: tracks | Accepts lengths, percentages, `auto`, `min-content`, `max-content`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md). |
 | `grid-template-rows` | `none` | no | yes | grid: tracks |  |
 | `grid-auto-columns` | `auto` | no | yes | grid: implicit |  |
 | `grid-auto-rows` | `auto` | no | yes | grid: implicit |  |
@@ -122,7 +122,7 @@ Both file types use this parser. [See CSS compatibility and rounded shapes](rend
 | `grid-row-start` | `auto` | no | yes | grid: line |  |
 | `grid-row-end` | `auto` | no | yes | grid: line |  |
 | `grid-template-areas` | `none` | no | yes | grid: areas | Each quoted row has the same number of cells. Names must fill rectangles. See [named regions](layout.md#named-regions). |
-| `grid-auto-flow` | `row` | no | yes | keyword: row, row dense, column, column dense, dense=1 |  |
+| `grid-auto-flow` | `row` | no | yes | keyword: row, row dense, column, column dense, dense=1, dense row=1, dense column=3 |  |
 | `justify-items` | `stretch` | no | yes | keyword: start, end, center, stretch |  |
 | `justify-self` | `auto` | no | yes | keyword: start, end, center, stretch, auto |  |
 | `align-content` | `stretch` | no | yes | keyword: flex-start, flex-end, center, space-between, space-around, space-evenly, stretch, start=0, end=1 |  |
@@ -163,7 +163,7 @@ Both file types use this parser. [See CSS compatibility and rounded shapes](rend
 | `grid-row` | grid-row-start, grid-row-end | GridPlacement |  |
 | `grid-area` | grid-row-start, grid-column-start, grid-row-end, grid-column-end | GridPlacement | Use one area name or row start / column start / row end / column end. |
 | `grid-template` | grid-template-areas, grid-template-rows, grid-template-columns | GridTemplate | Rows / columns or quoted named regions with optional row sizes. |
-| `grid` | grid-template-areas, grid-template-rows, grid-template-columns, grid-auto-rows, grid-auto-columns, grid-auto-flow | GridTemplate | Same template forms as `grid-template`. Resets implicit tracks and flow. |
+| `grid` | grid-template-areas, grid-template-rows, grid-template-columns, grid-auto-rows, grid-auto-columns, grid-auto-flow | GridTemplate | Accepts the `grid-template` forms and `auto-flow` on either side of the slash. Resets implicit tracks and flow. |
 | `place-items` | align-items, justify-items | Replicate |  |
 | `place-self` | align-self, justify-self | Replicate |  |
 | `place-content` | align-content, justify-content | Replicate | Flex content distribution on the cross axis followed by the main axis. One value sets both. |
@@ -333,7 +333,7 @@ static instances, one file per weight.
 
 ## Custom properties and `var()` -- the only theming layer
 
-Custom properties can supply values inside [`calc()` and grid tracks](layout.md).
+Custom properties work in [grid tracks, transforms and calculated timing values](layout.md).
 
 ```css
 body { --accent: #38BDF8; --pad: 12px; }
@@ -356,15 +356,8 @@ body { --accent: #38BDF8; --pad: 12px; }
   one write, not a stylesheet swap.
 - **Works inside `@keyframes`**: keyframe properties are resolved through the same
   substitution path (Element.cpp:2784-2798).
-- **Works in `transition` and `animation` timing** -- `transition` only because the
-  vendored tree is patched for it. Resolution happens at COMPUTE time, and those two
-  are the only properties read before that: upstream's `transition` read
-  (ElementStyle.cpp:416) saw the unresolved string and dropped the entire declaration
-  with no warning, no error and no log line, so a theme that put its durations in
-  custom properties -- the obvious thing to do, and what this section recommends --
-  simply never animated. `animation` was never affected (ComputedValues.cpp:33-41).
-  VENDORED_TAG.txt patch #4, bead VaCuus-6gj, pinned by
-  VaCuus.Core.Style.TransitionVariable; gotchas.md #3b.
+- Use a time token for `transition` and `animation`, e.g. `--duration: 120ms`.
+  The [timing guide](layout.md#transforms-and-transitions) shows arithmetic on these tokens.
 
 Unknown variable with no fallback is an Error and the declaration is dropped, so
 `LogVaCuus: Error: [Rml] Invalid substitution, variable '--x' not defined` is the

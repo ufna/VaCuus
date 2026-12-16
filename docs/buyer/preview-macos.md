@@ -1,16 +1,16 @@
 # Standalone Preview on macOS
 
-[Download VaCuus Preview 2.2.0 for Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.2.0/VaCuus-2.2.0-Preview-macOS-arm64.zip) or build the CLI and its C++ renderer from the VaCuus checkout. Both run without Unreal. The renderer creates a hidden SDL OpenGL window, so use a Mac with a logged-in desktop session. You can run commands over SSH into that session. Leave `SDL_VIDEODRIVER` unset.
+[Download VaCuus Preview 2.3.0 for Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.3.0/VaCuus-2.3.0-Preview-macOS-arm64.zip) or build the CLI and its C++ renderer from the VaCuus checkout. Both run without Unreal. The renderer creates a hidden SDL OpenGL window, so use a Mac with a logged-in desktop session. You can run commands over SSH into that session. Leave `SDL_VIDEODRIVER` unset.
 
 ## Run the portable archive
 
 The arm64 package targets macOS 13. It was tested on Apple Silicon running macOS 27.2.1. Its binaries have local ad hoc signatures. If your Mac requires notarized binaries, use the source build below. The package includes its own libraries and licenses. You supply the plugin’s `Content/DevUI` fonts and samples, plus FFmpeg with libx264 for optional video.
 
-Start at the root of the unpacked VaCuus 2.2.0 plugin or a matching Git checkout with LFS assets present. Extract into a fresh `Intermediate/Preview` directory, keeping the executables and `lib` together.
+Start at the root of the unpacked VaCuus 2.3.0 plugin or a matching Git checkout with LFS assets present. Extract into a fresh `Intermediate/Preview` directory, keeping the executables and `lib` together.
 
 ```sh
 mkdir -p Intermediate/Preview Saved/Preview
-ditto -x -k "$HOME/Downloads/VaCuus-2.2.0-Preview-macOS-arm64.zip" Intermediate/Preview
+ditto -x -k "$HOME/Downloads/VaCuus-2.3.0-Preview-macOS-arm64.zip" Intermediate/Preview
 V="$PWD/Intermediate/Preview/vacuus"
 doc="$PWD/Content/DevUI/Northbound/northbound.rml"
 "$V" preview "$doc" --size 1600x900 --frame 95 --strict --a11y --expect equip \

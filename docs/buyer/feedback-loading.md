@@ -1,6 +1,6 @@
 # Feedback cues and loading screens
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.2.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.3.0) with Git LFS enabled.
 
 Use a cue name to connect a button to game audio or controller vibration. Use the loading screen subsystem to show progress while Unreal streams assets, or prepare a Slate screen before blocking map travel.
 

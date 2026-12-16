@@ -31,15 +31,13 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
 
 1. **RCSS is not CSS, and it fails in three different ways — know which one you are in.**
    The style language is RmlUi's: a deliberate subset with its own additions.
-   - *Rejected at parse* → a Warning naming file and line. This is the common case and the
-     one to check for first. Example: `transition: opacity .3s ease-in-out` — there is no
-     `ease` family in RCSS, and one bad token discards the **whole** declaration.
+   - *Rejected at parse* → a warning names the file and line. An unsupported timing
+     function such as `steps(4)` discards the entire transition declaration.
    - *Parsed, then skipped* → a filter like `grayscale` parses, but the renderer
      warns and skips it. Only `blur` is supported for element and backdrop filters.
-   - *Genuinely silent* → the small dangerous set. A tween keyword with a capital letter
-     (`Cubic-Out`) kills a transition without a word, because `transition` does not
-     lowercase its tokens and `animation` does. `var()` inside a `transition` value is the
-     other one.
+   - *Invalid substitution* → a missing variable without a fallback or incompatible
+     units can invalidate an otherwise valid declaration. Inspect resolved values
+     with `preview --styles`.
 2. **`rcss-matrix.md` is generated from the exact engine in this package.** It is the
    authority, not your training data and not this page. Check a property there *before*
    you write it. If it is not in that file, it does not exist.
@@ -72,9 +70,8 @@ The entries most likely to bite a model working from web habits:
   link `vacuus-base.rcss` first or nothing has `display: block`.
 - **#2 / #2b** — use static `box-shadow` values and alpha in `mask-image`.
   [Layer examples](layers.md) cover nesting and GPU costs.
-- **#3 / #3b** — a `transition` shorthand with an unsupported timing function drops the
-  **entire declaration**; there is no partial application. `cubic-in-out` is the direct
-  substitution for CSS's `ease-in-out`, and tween keywords must be lowercase.
+- **#3 / #3b** — use `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out` or an RCSS
+  tween. Duration and delay accept `s`, `ms` and [calculations](layout.md#transforms-and-transitions).
 - **#5** — `@font-face src` is **root-relative**, the opposite of every other path.
 - **#9** — bind data models **before** `LoadDocument`, or the model binds to nothing.
 - **#13** — check [supported Grid syntax](layout.md) before choosing tracks.

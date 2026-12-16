@@ -128,10 +128,24 @@ present "Content/DevUI/vacuus-systems.rcss"
 for asset in branching-dialogue.tsx comparison.tsx inventory.tsx radial.tsx packing.ts feedback.ts reload.js; do
 	present "Web/packages/preact-vacuus/src/$asset"
 done
-for lib in assets doctor project-assets project-build project schema tokens; do
+present "Content/Movies/expedition-sky.webm"
+for asset in expedition.rml expedition.rcss expedition.js expedition.provenance.json cloud.svg shelf.svg skyline.svg sun.svg widgets.rcss; do
+	present "Content/DevUI/Expedition/$asset"
+done
+for asset in src/expedition.tsx src/camp.tsx src/bridge.ts src/ascent.tsx src/model.ts assets.json career.json controls.json crew.json gestures.json settings.json profiles.json tour.json; do
+	present "Web/apps/expedition/$asset"
+done
+for component in expedition-kit journey; do
+	present "Web/packages/preact-vacuus/src/$component.tsx"
+done
+present "Source/VaCuusEditor/Private/VaCuusWidgetExport.cpp"
+for api in VaCuusGameSettings VaCuusMediaSurface VaCuusPartyPreviewComponent; do
+	present "Source/VaCuusRender/Public/$api.h"
+done
+for lib in assets doctor import-ui verify-stage project-assets project-build project schema tokens; do
 	present "Web/packages/cli/lib/$lib.mjs"
 done
-for guide in project-tools capture agent-qa visual-audit basecamp gameplay-systems feedback-loading assets-and-tokens runtime-iteration model-integrations multiplayer-input; do
+for guide in project-tools capture agent-qa expedition expedition-integration import-ui visual-audit basecamp gameplay-systems feedback-loading assets-and-tokens runtime-iteration model-integrations multiplayer-input; do
 	present "docs/buyer/$guide.md"
 done
 present "Web/apps/summit-ops/src/ops.tsx"

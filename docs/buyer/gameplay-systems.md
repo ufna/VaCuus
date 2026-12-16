@@ -1,6 +1,6 @@
 # Gameplay systems
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.2.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.3.0) with Git LFS enabled.
 
 Import the controls from `@vacuus/preact/game` and hooks and `h` from `@vacuus/preact`. Link both stylesheets before your theme. These paths assume the document sits one directory below `Content/DevUI`.
 
@@ -48,7 +48,7 @@ The first item sits at twelve o'clock. Other entries follow clockwise, including
 
 For direct analog aiming, pass the game's current normalized vector as `stick={{x, y}}`. Screen Y grows downward. Negate Y if your axis grows upward. The center dead zone defaults to 0.25 and retains the last highlight. Use `radialIndex(count, x, y, deadZone)` to compute the same zero-based sector in game code. It returns -1 inside the dead zone. The standard VaCuus widget supplies directional repeats. Supply an analog vector yourself only if you need continuous angles.
 
-`size` uses local pixels. For a scaled canvas pass its uniform scale as `pointerScale`. RmlUi already projects the pointer into the layout coordinate system. The scale sets a minimum four-screen-pixel center tolerance. Preview can target each button as `wheel-map`, `wheel-radio` and so on. Its script facade lacks the engine's full rectangle query, so test pointer gaps between buttons in the game.
+`size` uses local pixels. For a scaled canvas pass its uniform scale as `pointerScale`. RmlUi already projects the pointer into the layout coordinate system. The scale sets a minimum four-screen-pixel center tolerance. Preview can target each button as `wheel-map`, `wheel-radio` and so on. From 2.3 the Preview facade also exposes local layout rectangles. The Basecamp `wheel.json` scenario clicks the hub to cancel after highlighting a sector. The viewport tests repeat this at 880×495, 1600×900 and 2560×1080.
 
 `StatComparison` displays the proposed value and the signed change from `base`. Only the bar clamps to the range between `min` (default 0) and `max`. The colored part spans the difference. Set `lowerIsBetter` for costs or elapsed times. A malformed range displays an em dash. Each row has an ID such as `stats-warmth` and gains `vc-gain` or `vc-loss` when the displayed change is nonzero.
 

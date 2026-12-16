@@ -60,4 +60,8 @@ run completes.
 | Why is this behaving strangely? | [`docs/buyer/gotchas.md`](docs/buyer/gotchas.md) — 27 numbered findings |
 | What does it cost, and what is the budget? | [`docs/buyer/perf-guide.md`](docs/buyer/perf-guide.md) |
 | How do I ship in more than one language? | [`docs/buyer/localization.md`](docs/buyer/localization.md) — and read it before the first non-Latin script |
+| How do I generate and replay UI tests? | [Agent QA](docs/buyer/agent-qa.md) |
+| How can I migrate a screen? | [Widget Blueprint and Figma imports](docs/buyer/import-ui.md) |
+| How do I build a complete frontend? | [Expedition](docs/buyer/expedition.md) and [Unreal integration](docs/buyer/expedition-integration.md) |
+| How do I check packaged assets? | [Staged files and manifests](docs/buyer/assets-and-tokens.md) |
 | The full agent briefing | [`docs/buyer/ai-guide.md`](docs/buyer/ai-guide.md) |

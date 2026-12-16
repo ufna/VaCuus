@@ -1,6 +1,6 @@
 # Preact components for games
 
-The source package contains 41 components. See [advanced game UI](advanced-game-ui.md) for virtual collections, navigation, inventory, safe zones, maps, skill trees and effects. Start with the [trail console](#trail-console) for an interactive example, or go straight to [player controls](#player-preferences-and-controls), [graphics](#live-vector-graphics), [motion](#sequencing-and-motion), [game models](#game-models) or [dialogue](#dialogue-and-input-prompts).
+The source package contains 52 components. [Northbound Expedition](expedition.md) introduces shopping, crafting, quests, save slots, party selection, gestures and transitions. See [advanced game UI](advanced-game-ui.md) for virtual collections, navigation, inventory, safe zones, maps, skill trees and effects. Start with the [trail console](#trail-console) for an interactive example, or go straight to [player controls](#player-preferences-and-controls), [graphics](#live-vector-graphics), [motion](#sequencing-and-motion), [game models](#game-models) or [dialogue](#dialogue-and-input-prompts).
 
 Import components from `@vacuus/preact/game` and link `vacuus-game.rcss` before your theme. The stylesheet ships in the plugin's `Content/DevUI`. Resolve the link relative to your document. Use `href="../vacuus-game.rcss"` when the document lives one directory below the root. Put your own theme and scripts under the project's `Content/DevUI` and use `display:block` for the body and mount element.
 

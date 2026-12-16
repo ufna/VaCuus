@@ -15,6 +15,12 @@ to capture the same action for keyboard, gamepad and touch.
 
 [Replay three design briefs](/#agent) to see the source, preview command and report for each screen.
 
+## Northbound Expedition
+
+Try this task with [Expedition](/docs/expedition). Buy a power cell, craft a beacon, claim the reward and make sure a second claim cannot grant more shards. Use [Agent QA](/docs/agent-qa) to generate checks for the balance and the disabled button. Replay the test at a second viewport size.
+
+For an existing interface, start from a [Widget Blueprint or Figma export](/docs/import-ui). Use the generated node IDs to connect actions, then [verify assets in the staged game](/docs/assets-and-tokens#verify-a-cooked-or-staged-game).
+
 ## Expedition Basecamp
 
 **VaCuus 2.1** Give an agent this test. Equip Afterglow, answer the radio and collect the supply drop twice. The shard count should rise from 1,250 to 1,400 only once.

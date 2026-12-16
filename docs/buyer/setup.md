@@ -22,7 +22,7 @@ are Epic's build of that source for your engine version.
 repository. This route goes into `<Project>/Plugins/VaCuus` and **does** compile on your
 machine, so it needs a C++ project:
 
-> Download the ZIP for your engine, such as `VaCuus-2.2.0-UE5.9.zip`.
+> Download the ZIP for your engine, such as `VaCuus-2.3.0-UE5.9.zip`.
 > Each archive contains one `VaCuus/` directory. Check it against
 > `SHA256SUMS.txt` on the same release page.
 
@@ -48,7 +48,7 @@ neither of which the engine tells you about:
   packages: `bEnabledByDefault` is cleared and `bInstalled` is set to true
   (`BuildPluginCommand.Automation.cs:434-445`). So step 2 below is not optional
   housekeeping — without it the plugin sits in your `Plugins/` folder doing nothing.
-- **It is stamped with an engine version.** The [2.2.0 release](https://github.com/ufna/VaCuus/releases/tag/v2.2.0)
+- **It is stamped with an engine version.** The [2.3.0 release](https://github.com/ufna/VaCuus/releases/tag/v2.3.0)
   ships separate source ZIPs for UE 5.6, 5.7, 5.8 and 5.9. Each uses the same plugin
   source with a matching `EngineVersion` in the descriptor. The release notes and
   `PACKAGE-MANIFEST.txt` describe how each archive was produced.
