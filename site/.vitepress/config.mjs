@@ -166,6 +166,7 @@ export default defineConfig({
             { text: 'MCP and agent tools', link: '/docs/agent-tools' },
             { text: 'TypeScript and project checks', link: '/docs/project-tools' },
             { text: 'Capture and record', link: '/docs/capture' },
+            { text: 'Agent QA and exploration', link: '/docs/agent-qa' },
             { text: 'Visual audits', link: '/docs/visual-audit' },
             { text: 'Expedition Basecamp', link: '/docs/basecamp' },
             { text: 'Gameplay systems', link: '/docs/gameplay-systems' },

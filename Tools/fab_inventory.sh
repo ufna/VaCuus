@@ -131,7 +131,7 @@ done
 for lib in assets doctor project-assets project-build project schema tokens; do
 	present "Web/packages/cli/lib/$lib.mjs"
 done
-for guide in project-tools capture visual-audit basecamp gameplay-systems feedback-loading assets-and-tokens runtime-iteration model-integrations multiplayer-input; do
+for guide in project-tools capture agent-qa visual-audit basecamp gameplay-systems feedback-loading assets-and-tokens runtime-iteration model-integrations multiplayer-input; do
 	present "docs/buyer/$guide.md"
 done
 present "Web/apps/summit-ops/src/ops.tsx"

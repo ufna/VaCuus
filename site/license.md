@@ -17,7 +17,7 @@ next: false
 **Already bought VaCuus 1.x directly from the author?** Your licence now covers
 every **2.x** release for the same title at no extra cost. Your original
 certificate remains valid. Use the link in your purchase email to download the
-updated PDF. You can [download VaCuus 2.1.0](https://github.com/ufna/VaCuus/releases/tag/v2.1.0)
+updated PDF. You can [download VaCuus 2.2.0](https://github.com/ufna/VaCuus/releases/tag/v2.2.0)
 and keep working without buying again.
 
 VaCuus is **source-available**: not open source, and not shareware either. The whole plugin —
@@ -74,7 +74,7 @@ These terms apply to direct purchases from the author. Purchases through Fab or 
 - **Scope** — one title, any team size. A second title needs a second licence.
 - **Term** — perpetual. It covers the release you ship; there is no renewal to forget.
 - **Updates** — every **1.x and 2.x** release, including support for newly added engine versions.
-- **Engines** — Unreal Engine 5.6–5.9. [Install the 2.1.0 archive for your engine](/docs/setup).
+- **Engines** — Unreal Engine 5.6–5.9. [Install the 2.2.0 archive for your engine](/docs/setup).
 - **Platforms** — Windows, macOS, Linux, Android and iOS. Consoles on request.
 - **Source** — the full source, in every channel, bought or not.
 

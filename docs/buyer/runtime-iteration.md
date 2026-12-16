@@ -1,6 +1,6 @@
 # Keep your place while editing a running UI
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.2.0) with Git LFS enabled.
 
 Open the Unreal console during Play in Editor and enter `vacuus.LiveReload.PreserveState 1`. Change a file in a watched `Content/DevUI` directory and save. Try typing a draft, scrolling down a list, then editing the list's stylesheet. The edited view should keep the draft, focused element and scroll position.
 

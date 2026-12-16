@@ -1,12 +1,12 @@
 # Drive a VaCuus model from GAS or a ViewModel
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.2.0) with Git LFS enabled.
 
 The two optional source plugins work independently. **VaCuus GAS** shows the local state of an Ability System Component. **VaCuus MVVM** lets the same ViewModel drive UMG and an RML document through Unreal's field notifications. The main VaCuus plugin requires neither integration.
 
 ## Install the companions you need
 
-Get the [GAS](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-GAS.zip) or [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-MVVM.zip) source archive, or use the folders below from the checkout. Copy each selected folder into your C++ project's `Plugins/` directory alongside `VaCuus/`. Unreal stops looking for plugins beneath an existing plugin descriptor. Both companions start disabled.
+Get the [GAS](https://github.com/ufna/VaCuus/releases/download/v2.2.0/VaCuus-2.2.0-GAS.zip) or [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.2.0/VaCuus-2.2.0-MVVM.zip) source archive, or use the folders below from the checkout. Copy each selected folder into your C++ project's `Plugins/` directory alongside `VaCuus/`. Unreal stops looking for plugins beneath an existing plugin descriptor. Both companions start disabled.
 
 | Copy from the source checkout | Enable in Plugins | Modules for the C++ caller |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Capture gameplay data and record a scenario
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.2.0) with Git LFS enabled.
 
 Use [Preview](preview.md) with a development build of your game.
 
@@ -51,6 +51,22 @@ The result adds `scenario.json` to the initial fixture. Waits use 60 Hz ticks. C
 ```
 
 To verify the input sequence with Unreal, pass `--scenario Saved/split/scenario.json` to [verify-engine](agent-tools.md#replay-in-unreal). The engine comparison operates on the original project document. It does not inject arbitrary models or callbacks into the game.
+
+## Include live model changes
+
+With VaCuus 2.2 or later, pass `--state` to `record start` or `"state":true` to `vacuus_record_start`. The UI thread records changed top-level fields, including replacement lists, in order with the input. This can include private game data. Record a short interaction with a test account. Check the skipped count and keep the scenario under 1 MiB. Replay model updates offline in Preview. For `verify-engine`, record only input and supply the game logic in Unreal.
+
+To try a live counter, launch the game with `-VaCuusAgent=route -ExecCmds="vacuus.M3Demo"`. Run these commands together. The counter updates every game tick.
+
+```sh
+"$V" record start --project "$UE_PROJECT" --session route --out Saved/ticks --state
+sleep 0.6
+"$V" record stop --project "$UE_PROJECT" --session route --out Saved/ticks
+"$V" expect Saved/ticks --target m3-tick --out Saved/tick-check.json
+"$V" preview Saved/ticks --scenario Saved/tick-check.json --out Saved/result.png --strict
+```
+
+See [Agent QA](agent-qa.md) for recording limits, verified assertions, navigation and motion reports.
 
 ## Recording scope
 

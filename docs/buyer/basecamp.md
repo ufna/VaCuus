@@ -1,6 +1,6 @@
 # Expedition Basecamp
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.2.0) with Git LFS enabled.
 
 Run `vacuus.Feature camp` in a development game viewport to open the Northbound scout's field station. Run it again to close the view. To try the same controls without launching Unreal, run [the recorded tour](#replay-the-tour) in Preview.
 

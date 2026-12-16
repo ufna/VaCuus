@@ -35,6 +35,7 @@ const PAGES = [
   'agent-tools.md',
   'project-tools.md',
   'capture.md',
+  'agent-qa.md',
   'visual-audit.md',
   'basecamp.md',
   'gameplay-systems.md',
