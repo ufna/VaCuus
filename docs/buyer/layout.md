@@ -113,7 +113,9 @@ Use `calc()` on width and height, minimum and maximum sizes, margins, padding, o
 
 In `font-size`, percentages and `em` refer to the parent font size. Percentages in `line-height` refer to the element's computed font size. Percentages in `vertical-align` refer to its line height. A calculated line height and letter spacing pass their resolved pixel values to descendants.
 
-For `border-width`, `border-radius`, their individual edges and corners, `letter-spacing`, `scrollbar-margin`, `perspective` and `transform-origin-z`, use lengths only. These properties reject percentages anywhere in the expression.
+For `border-width` and individual border widths, `letter-spacing`, `scrollbar-margin`, `perspective` and `transform-origin-z`, use lengths only. These properties reject percentages anywhere in the expression.
+
+For `border-radius` and individual corners, percentages resolve against the shorter side of the border box. For example, `calc(50% - 1dp)` follows the box as it resizes. See [rounded shapes and CSS compatibility](rendering-2.md).
 
 Use spaces around binary `+` and `-`. Multiply lengths by numbers and divide by nonzero numbers. Parentheses, nested `calc()` and `var()` substitutions are supported. Expressions such as `calc(2px * 3px)`, `calc(100% / 0)` and `calc(20px + 3)` are invalid. Use `0px` for a zero length inside an expression.
 

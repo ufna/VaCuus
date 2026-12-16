@@ -237,13 +237,10 @@ What does NOT need a boundary: moving a slider bar, transforms, and replacing an
 
 ## Geometry antialiasing: `vacuus.ViewSampleCount`, off by default
 
-Most of a VaCuus frame is antialiased already and costs nothing extra for it: RmlUi's
-layout boxes are axis-aligned so their edges land on pixel boundaries, glyphs come out of
-an antialiased font atlas, and gradient decorators antialias their own stop edges
-analytically in the pixel shader. What is left is **polygon edges** — `border-radius`
-arcs, which RmlUi tessellates into a fan, and anything under a non-axis-aligned
-`transform`. On a single-sampled target those are a hard staircase, which is what a small
-dial ring reads as "broken pixels".
+Solid rounded backgrounds, circles and uniform frames use [analytic coverage](rendering-2.md)
+at the default sample count. Gradient stops also have their own antialiasing and
+glyphs use a font atlas. Multisampling can still help rotated quads, clip masks
+and tessellated shapes such as frames with different colors on each side.
 
 `vacuus.ViewSampleCount` (1 = default, 2, 4, 8) turns on MSAA for the per-view render
 target. The draws land in a multisampled companion and the render pass's own store action
@@ -252,8 +249,10 @@ the Slate composite, the world-panel copy, the mip chain and every screen coordi
 untouched. Values that are not powers of two round down; the platform maximum still
 applies, and the granted count is logged once per view.
 
-**What it buys, counted.** A `border-radius` disc and a rotated bar, measured as pixels
-that are neither the fill colour nor the background (`docs/research/proofs/3tg-view-msaa`):
+**Historical mesh measurements.** Before analytic coverage, the disk and rotated bar
+both used polygon edges. Each count below measures pixels between the fill and
+background colors (`docs/research/proofs/3tg-view-msaa`). The disk row applies
+only to that earlier renderer.
 
 | Shape | `ViewSampleCount 1` | `ViewSampleCount 4` |
 |---|---|---|
@@ -263,9 +262,8 @@ that are neither the fill colour nor the background (`docs/research/proofs/3tg-v
 | **text (control)** | byte-identical | byte-identical |
 | **gradient fill (control)** | byte-identical | byte-identical |
 
-Zero is not "few" — a single-sampled rasterizer produces a step function, so no pixel is
-ever partially covered. The three controls are the other half of the claim: MSAA multiplies
-COVERAGE samples and leaves texture sampling alone, so it cannot soften text or a fill.
+MSAA increases polygon coverage samples. The controls show how texture sampling
+and gradient fills responded on the measured setup.
 
 **What it costs.** Reference HUD (1,732 nodes, 908 draws/frame, publishing 100% by design),
 Dev venue, offscreen 1920×1080, 60 s per row, `vacuus.M1HUD.PerfLog 1`, 2026-08-06:

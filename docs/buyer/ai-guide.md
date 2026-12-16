@@ -6,6 +6,12 @@ capture every target state. Check the JSON diagnostics and geometry, compare
 screenshots and correct the source until the checks pass. Use the Unreal log
 and engine tests for input routing, world panels, game bindings and materials.
 
+Use [the 2.0 agent tools](agent-tools.md) to keep Preview warm between edits,
+check layout jitter, replay a scenario in Unreal or connect to a development
+game over MCP. The live bridge requires an explicit game launch option.
+[Summit Ops](advanced-game-ui.md) includes replayable inventory transfers,
+controller focus checks, a map and a skill tree.
+
 Start with the [game components](game-components.md) for inventories, meters,
 objectives and actions. The [layout guide](layout.md) covers grid tracks and
 length arithmetic. Use [accessibility checks](accessibility.md) when adding controls.

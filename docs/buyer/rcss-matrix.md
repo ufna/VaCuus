@@ -5,7 +5,7 @@
 **GENERATED FILE -- do not edit the tables by hand.** Regenerate after any RmlUi
 bump with `python3 Tools/gen_rcss_matrix.py` (run from the plugin root). The
 property and shorthand tables are parsed mechanically from
-`StyleSheetSpecification::RegisterDefaultProperties` (StyleSheetSpecification.cpp:254-468
+`StyleSheetSpecification::RegisterDefaultProperties` (StyleSheetSpecification.cpp:254-469
 in this vendored tree); the decorator/filter/font-effect names from the
 `Factory::RegisterDefault*Instancers` registrations in Factory.cpp and the enabled SVG plugin. The Notes
 column is hand-maintained inside the generator script (plugin-side truth with
@@ -15,6 +15,9 @@ The value grammar per property is its parser chain: `keyword: a, b` accepts
 those keywords; `length`, `length_percent`, `number`, `color`, `string` etc.
 are the RCSS value parsers registered in RegisterDefaultParsers (same file).
 A property with multiple parsers accepts any of them, tried in order.
+
+Load `.css` and `.rcss` with `<link rel="stylesheet" href="theme.css"/>`.
+Both file types use this parser. [See CSS compatibility and rounded shapes](rendering-2.md).
 
 ## Properties (113)
 
@@ -36,10 +39,10 @@ A property with multiple parsers accepts any of them, tried in order.
 | `border-right-color` | `black` | no | no | color |  |
 | `border-bottom-color` | `black` | no | no | color |  |
 | `border-left-color` | `black` | no | no | color |  |
-| `border-top-left-radius` | `0px` | no | no | length; calc: length |  |
-| `border-top-right-radius` | `0px` | no | no | length; calc: length |  |
-| `border-bottom-right-radius` | `0px` | no | no | length; calc: length |  |
-| `border-bottom-left-radius` | `0px` | no | no | length; calc: length |  |
+| `border-top-left-radius` | `0px` | no | no | length_percent; calc |  |
+| `border-top-right-radius` | `0px` | no | no | length_percent; calc |  |
+| `border-bottom-right-radius` | `0px` | no | no | length_percent; calc |  |
+| `border-bottom-left-radius` | `0px` | no | no | length_percent; calc |  |
 | `display` | `inline` | no | yes | keyword: none, block, inline, inline-block, flow-root, flex, inline-flex, table, inline-table, table-row, table-row-group, table-column, table-column-group, table-cell, grid, inline-grid | For `grid` and `inline-grid`, see [Grid and calc()](layout.md). |
 | `position` | `static` | no | yes | keyword: static, relative, absolute, fixed | absolute resolves against the nearest positioned ancestor; there is no browser-style default-positioned root chain past the document (Content/DevUI/M5Hud/vacuus-base.rcss:29-31). |
 | `top` | `auto` | no | no | keyword: auto; length_percent; calc |  |
@@ -102,7 +105,7 @@ A property with multiple parsers accepts any of them, tried in order.
 | `transform-origin-y` | `50%` | no | no | keyword: top, center, bottom; length_percent |  |
 | `transform-origin-z` | `0` | no | no | length; calc: length |  |
 | `transition` | `none` | no | no | transition | THERE IS NO `ease` FAMILY. The complete tween table is eleven families -- back bounce circular cubic elastic exponential linear quadratic quartic quintic sine -- each with -in/-out/-in-out (PropertyParserAnimation.cpp:27-77). `ease-in-out` is not in it, and an unrecognized token drops the WHOLE declaration with one generic "Syntax error parsing property declaration" (:240 misses the map, :267 fails the duration sscanf, :301-315 returns false). Use `cubic-in-out` for CSS's `ease-in-out`. Keywords must be LOWERCASE here: `transition` does not lowercase its token (:240) while `animation` does (:133). gotchas.md #3. Timing tokens MAY come from `var()`, but only because the vendored tree is patched for it (VENDORED_TAG.txt patch #4, bead VaCuus-6gj): upstream reads this property before computed values exist (ElementStyle.cpp:416) and drops the whole declaration with no diagnostic at all. gotchas.md #3b. |
-| `animation` | `none` | no | no | animation | Same tween table as `transition` (PropertyParserAnimation.cpp:27-77), but this parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently kills a `transition`. Keyframe values may contain `var()` (Element.cpp:2784-2798), and so may this property's own value -- it is read through ComputedValues::animation(), which resolves variables (ComputedValues.cpp:8-16), so unlike `transition` it never needed a patch. |
+| `animation` | `none` | no | no | animation | Same tween table as `transition` (PropertyParserAnimation.cpp:27-77), but this parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently kills a `transition`. Keyframe values may contain `var()` (Element.cpp:2784-2798), and so may this property's own value -- it is read through ComputedValues::animation(), which resolves variables (ComputedValues.cpp:33-41), so unlike `transition` it never needed a patch. |
 | `decorator` | `` (empty) | no | no | decorator | Renders through the recorder; `shader(...)` values resolve builtin names then registered UMaterial style keys (see the decorators section below). |
 | `mask-image` | `` (empty) | no | no | decorator | The alpha channel of a decorator masks the element and its children. Nested masks multiply coverage. See [layers](layers.md). |
 | `font-effect` | `` (empty) | yes | no | font_effect | Glyph generation for effects (glow/outline) is the measured spike class -- ~4.2 ms on the reference HUD's FIRST Record, UI thread, before first publish (perf-guide.md, Exp-GLYPH-WARMUP). Budget it at load, not per frame. |
@@ -122,7 +125,7 @@ A property with multiple parsers accepts any of them, tried in order.
 | `grid-auto-flow` | `row` | no | yes | keyword: row, row dense, column, column dense, dense=1 |  |
 | `justify-items` | `stretch` | no | yes | keyword: start, end, center, stretch |  |
 | `justify-self` | `auto` | no | yes | keyword: start, end, center, stretch, auto |  |
-| `align-content` | `stretch` | no | yes | keyword: flex-start, flex-end, center, space-between, space-around, space-evenly, stretch |  |
+| `align-content` | `stretch` | no | yes | keyword: flex-start, flex-end, center, space-between, space-around, space-evenly, stretch, start=0, end=1 |  |
 | `align-items` | `stretch` | no | yes | keyword: flex-start, flex-end, center, baseline, stretch, start=0, end=1 |  |
 | `align-self` | `auto` | no | yes | keyword: auto, flex-start, flex-end, center, baseline, stretch, start=1, end=2 |  |
 | `flex-basis` | `auto` | no | yes | keyword: auto; length_percent; calc |  |
@@ -130,11 +133,11 @@ A property with multiple parsers accepts any of them, tried in order.
 | `flex-grow` | `0` | no | yes | number |  |
 | `flex-shrink` | `1` | no | yes | number |  |
 | `flex-wrap` | `nowrap` | no | yes | keyword: nowrap, wrap, wrap-reverse |  |
-| `justify-content` | `flex-start` | no | yes | keyword: flex-start, flex-end, center, space-between, space-around, space-evenly |  |
+| `justify-content` | `flex-start` | no | yes | keyword: flex-start, flex-end, center, space-between, space-around, space-evenly, start=0, end=1 |  |
 | `-rmlui-language` | `` (empty) | yes | yes | string |  |
 | `-rmlui-direction` | `auto` | yes | yes | keyword: auto, ltr, rtl |  |
 
-## Shorthands (27)
+## Shorthands (28)
 
 | Shorthand | Expands to | Expansion type | Notes |
 |---|---|---|---|
@@ -146,8 +149,8 @@ A property with multiple parsers accepts any of them, tried in order.
 | `border-right` | border-right-width, border-right-color | FallThrough |  |
 | `border-bottom` | border-bottom-width, border-bottom-color | FallThrough |  |
 | `border-left` | border-left-width, border-left-color | FallThrough |  |
-| `border` | border-top, border-right, border-bottom, border-left | RecursiveRepeat |  |
-| `border-radius` | border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius | Box |  |
+| `border` | border-top, border-right, border-bottom, border-left | RecursiveRepeat | Optional `solid` and width/color in either order. `none` clears the width. [Scope and examples](rendering-2.md). |
+| `border-radius` | border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius | Box | Percentages and mixed `calc()` use the shorter border-box side. [Analytic edges](rendering-2.md). |
 | `inset` | top, right, bottom, left | Box |  |
 | `overflow` | overflow-x, overflow-y | Replicate |  |
 | `background` | background-color | FallThrough |  |
@@ -163,6 +166,7 @@ A property with multiple parsers accepts any of them, tried in order.
 | `grid` | grid-template-areas, grid-template-rows, grid-template-columns, grid-auto-rows, grid-auto-columns, grid-auto-flow | GridTemplate | Same template forms as `grid-template`. Resets implicit tracks and flow. |
 | `place-items` | align-items, justify-items | Replicate |  |
 | `place-self` | align-self, justify-self | Replicate |  |
+| `place-content` | align-content, justify-content | Replicate | Flex content distribution on the cross axis followed by the main axis. One value sets both. |
 | `flex` | flex-grow, flex-shrink, flex-basis | Flex |  |
 | `flex-flow` | flex-direction, flex-wrap | FallThrough |  |
 
@@ -214,22 +218,12 @@ gradient gets the same treatment at its period edge as at its interior stops,
 and once its bands shrink past about two pixels it fades to the period's mean
 colour rather than aliasing (VaCuusGradient.usf).
 
-This covers the gradient FILL only. Element outlines -- notably `border-radius`
-arcs -- are tessellated geometry, and geometry is antialiased by a separate,
-OPT-IN knob: `vacuus.ViewSampleCount` (1 by default, 2/4/8) multisamples the
-per-view render target. Off, a curve's outline is a hard staircase -- a
-206x206 `border-radius` disc measures exactly **0** partially covered pixels,
-because a single-sampled rasterizer produces a step function; at 4x it measures
-432, and text, axis-aligned edges and gradient fills come back byte-identical.
-The knob adds a multisampled target per view and per active layer (`N x 7.91 MiB` at 1080p,
-on top of the RT it resolves into), which is why it is off: see
-`perf-guide.md`'s cost table and `docs/research/proofs/3tg-view-msaa`.
-
-`border-radius` takes a LENGTH ONLY, not a percentage -- all four longhands
-register the `"length"` parser and nothing else
-(StyleSheetSpecification.cpp:300-303), so `border-radius: 50%` does not parse
-and the corner stays square. Spell a circle as half its own side
-(`width: 64px; border-radius: 32px`).
+A rounded background with a uniform border draws as a single quad with
+analytic coverage at one sample in Unreal and Preview. A square with
+`border-radius: 50%` draws a disk. A wider box draws a capsule.
+Mixed border widths or colors retain the mesh path. For those shapes and
+other polygon edges, Unreal also offers `vacuus.ViewSampleCount`.
+See [rounded shapes](rendering-2.md) and [MSAA costs](perf-guide.md).
 
 | Decorator | Registration |
 |---|---|
@@ -368,7 +362,7 @@ body { --accent: #38BDF8; --pad: 12px; }
   (ElementStyle.cpp:416) saw the unresolved string and dropped the entire declaration
   with no warning, no error and no log line, so a theme that put its durations in
   custom properties -- the obvious thing to do, and what this section recommends --
-  simply never animated. `animation` was never affected (ComputedValues.cpp:8-16).
+  simply never animated. `animation` was never affected (ComputedValues.cpp:33-41).
   VENDORED_TAG.txt patch #4, bead VaCuus-6gj, pinned by
   VaCuus.Core.Style.TransitionVariable; gotchas.md #3b.
 

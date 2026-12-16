@@ -58,7 +58,7 @@ delayed action. Keyboard editing continues through the host widget and its IME.
 
 The [radio example](game-components.md#dialogue-and-input-prompts) publishes the complete line through `aria-label` while the animated fragment stays in an `aria-hidden` child. A player can skip the animation or choose instant text. Give each action a stable name independent of the icon displayed for the current device.
 
-Run `VaCuus.Js.Preact.RadioLog` to check the full line in the Unreal accessibility snapshot, live controller prompts and the skip action. The standalone audit also checks native links, images with `role="img"` and disabled controls. Native screen reader announcements still need a platform test.
+Run `VaCuus.Js.Preact.RadioLog` to check the full line in the Unreal accessibility snapshot, live controller prompts and the skip action. The standalone audit also checks native links, images with `role="img"` and disabled controls. The separate reader probe below exercises the announcement channel. Also check native desktop readers on the platforms you ship.
 
 ## Scope and verification
 
@@ -74,3 +74,13 @@ roles, password redaction, checkbox actions and a reload with an action pending.
 On each shipping platform, also verify the menu with its screen reader enabled.
 Check the spoken order, names, focus changes and disabled states after opening
 and closing a modal.
+
+## Check actual Unreal ScreenReader announcements
+
+The optional test host under `Tools/ReaderProbe` enables Unreal's experimental ScreenReader and TextToSpeech plugins for a separate development project. The shipping plugin has no dependency on either. Run this manually from a Linux source checkout with Unreal available.
+
+```sh
+UE_ROOT=/path/to/UE Tools/check_reader.sh
+```
+
+The test passes live Slate proxies to `FScreenReaderAnnouncementChannel::RequestSpeakWidget` and records the exact phrases at the speech synthesizer input. It checks the button label, hidden controls, a protected field and the transition from Unchecked to Checked. See `Saved/ReaderProbe.log`. No audio output or desktop reader is required. This covers Unreal's reader. Native NVDA, Narrator and VoiceOver use separate platform paths.

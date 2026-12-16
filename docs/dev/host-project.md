@@ -86,11 +86,11 @@ Tools/ci_unreal.sh
 
 The script builds both Development targets and runs the VaCuus suite on NullRHI. It checks the number of discovered tests, the individual outcomes, selected test names and the final automation exit status. For a Vulkan host, [build Preview](../buyer/preview.md#build-once-on-linux) first, then run `UE_VULKAN=1 Tools/ci_unreal.sh`. This adds the GPU suite and an exact pixel comparison on the rounded Grid fixture. Logs and images go into a new directory under `Saved/UnrealCI` or `UE_REPORTS`.
 
-The Game UI workflow runs the component tests and Linux Preview on GitHub runners. Its separate Unreal job requires an isolated, ephemeral Linux x64 runner with the `vacuus-ue` label, Git LFS, a licensed Unreal installation and the Linux toolchain. Restrict its runner group to the trusted workflow on master. Never attach a personal workstation to a public pull request workflow. The job accepts pushes to master and manual runs on master. It uses the project in `Tools/Benchmark` as a host with benchmarking disabled.
+The Game UI workflow runs the component tests and Linux Preview on GitHub runners. Its separate Unreal job requires an isolated, ephemeral Linux x64 runner with the `vacuus-ue` label, Git LFS, a licensed Unreal installation and the Linux toolchain. Restrict its runner group to the trusted workflow on master. Never attach a personal workstation to a public pull request workflow. Only a manual workflow run on master with `run_unreal` checked can start the engine. Pushes and pull requests always skip it. It uses the project in `Tools/Benchmark` as a host with benchmarking disabled.
 
 | Repository variable | Value |
 | --- | --- |
-| `VACUUS_UNREAL_CI` | `1` enables the Unreal job on a configured runner. Otherwise it is skipped. |
+| `VACUUS_UNREAL_CI` | `1` allows a manually requested Unreal job on a configured runner. Otherwise it is skipped. |
 | `VACUUS_UE_ROOT` | Path to the Unreal installation on that runner. |
 | `VACUUS_UE_VULKAN` | `1` also requires a working Vulkan device and the Preview build dependencies. |
 

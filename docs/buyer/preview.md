@@ -2,6 +2,8 @@
 
 VaCuus Preview renders a document on Windows x64, macOS on Apple Silicon or Linux without launching Unreal. Each capture gives your agent a PNG and a JSON report.
 
+For the persistent renderer, MCP, layout jitter, profiling and translation checks see [agent tools](agent-tools.md).
+
 For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 1.8.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.
 
 For the newest tools and samples, clone master with Git LFS enabled. To reproduce the [1.8.0 release](https://github.com/ufna/VaCuus/tree/v1.8.0), replace `master` with `v1.8.0`. Engine ZIPs omit the standalone build tools and OpenGL backend.
@@ -55,7 +57,7 @@ Use a separate output per state. The last command requires the model and the cli
 - `--click ID` dispatches a programmatic click after the initial update. `--focus ID` requests focus before capture. Check hit testing, game input and controller navigation in the engine.
 - `--input-device keyboard|gamepad|touch` selects the initial prompt family. The default is `keyboard`, including mouse controls. Try the [radio demo](game-components.md#check-the-radio-demo) with each value. Scenarios can change the active device during a capture.
 - `--expect ID` requires a visible, nonempty box. Repeat it for each required ID. Inspect coordinates to check clipping and overlap. `--a11y` checks control names, tab reachability and image descriptions. Always use unique IDs.
-- `--watch` observes the document, model, baseline and loaded dependencies. It emits one JSON line per capture and stays alive after errors. Run the existing `vacuus dev` bundler alongside it for TSX changes.
+- `--watch` observes the document, model, baseline and loaded dependencies. It keeps the renderer warm, emits one JSON line per capture and stays alive after errors. Run the existing `vacuus dev` bundler alongside it for TSX changes.
 
 ## Replay a scenario
 
@@ -88,9 +90,10 @@ Each step takes one operation. Steps run in order at the same tick until `wait` 
 | Operation | Argument and effect |
 | --- | --- |
 | `hover`, `click` | Move to the center of the transformed box. A covered target fails the hit test. A click also sends mouse down and up. |
+| `drag` | Give `from` and `to` element IDs. The pointer travels between their hit-tested centres. |
 | `activate`, `focus` | Activate a control programmatically or request keyboard focus by ID. |
 | `text` | Insert a string through the focused control's text input path. |
-| `key` | Press and release `tab`, `shift+tab`, `enter`, `escape`, `space`, `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown`, `left`, `right`, `up` or `down`. |
+| `key` | Press and release `tab`, `shift+tab`, `enter`, `escape`, `back`, `space`, `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown`, `left`, `right`, `up` or `down`. |
 | `device` | Change to `keyboard`, `gamepad` or `touch` and notify subscribed scripts. |
 | `expect` | Give an `id` and optionally `text`, `contains`, `value`, `class`, `visible`, `focused` or `disabled`. Visibility defaults to true. A sole `visible: false` also matches a missing element. |
 
@@ -115,7 +118,7 @@ V=Intermediate/Preview/vacuus
 "$V" batch Tools/Preview/screens.json --columns 4 --baseline Saved/Preview/before --out Saved/Preview/after
 ```
 
-Paths inside the manifest are relative to that file. Specify `sizes`, optional `devices` and a `screens` array. Give each screen a unique `name` and a `document`. Optional fields are `root`, `data`, `scenario`, `frame`, `dpi`, `expect` (an ID array), `strict`, `styles`, `a11y`, `layout`, `contrast`, `pseudo` and `simulate`. The sample covers two resolutions and two initial devices for three screens. A scenario can switch devices during a run. Keep the matrix to 128 captures or fewer with one to four parallel workers.
+Paths inside the manifest are relative to that file. Specify `sizes`, optional `devices`, optional [locale files](agent-tools.md#check-translations-and-right-to-left-layouts) in `locales` and a `screens` array. Give each screen a unique `name` and a `document`. Optional fields are `root`, `data`, `scenario`, `frame`, `dpi`, `expect` (an ID array), `strict`, `styles`, `a11y`, `layout`, `contrast`, `pseudo`, `font`, `profile`, `stable` (an ID array), `maxShift` and `simulate`. The sample covers two resolutions and two initial devices for four screens. A scenario can switch devices during a run. Keep the matrix to 128 captures or fewer with one to four parallel workers.
 
 Use an empty output directory. Inspect `sheet.png` in manifest order and read `batch.json` for every result, including failures. Each case has a stable name derived from screen, dimensions and initial device. Baselines use those names. The same `--tolerance` and `--max-changed` settings apply to each case.
 
@@ -129,7 +132,7 @@ Intermediate/Preview/vacuus verify-engine Content/DevUI/Tests/preview_parity.rml
   --out Saved/Preview/grid-check
 ```
 
-The command runs `VaCuus.Render.PreviewParity` in a fresh offscreen editor with a rendering RHI. It compares a GPU readback of the view against Preview, before Slate composition. Both clocks start at zero. `--pulses 45` captures tick 44 at 60 Hz. The default is eight pulses and the maximum is 120. The document must resolve to the same installed file in both hosts. Use a self-contained document with deterministic data. Live input, gameplay and scenario replay are outside this comparison.
+The command runs `VaCuus.Render.PreviewParity` in a fresh offscreen editor with a rendering RHI. It compares a GPU readback of the view against Preview, before Slate composition. Both clocks start at zero. `--pulses 45` captures tick 44 at 60 Hz. The default is eight pulses and the maximum is 120. The document must resolve to the same installed file in both hosts. Use a self-contained document with deterministic data. Add [a scenario](agent-tools.md#replay-in-unreal) to exercise scripted input in both renderers. The last wait can extend the capture to tick 3,600. Live gameplay requires a running game.
 
 Open `unreal.png`, `preview.png` and `diff.png` together. Pink marks pixels above the channel tolerance. Read `comparison.json` for the count and `editor.log` for engine diagnostics. The default permits zero changed pixels. Keep exact checks on simple fixtures. Font rasterization, edge sampling, GPU drivers and rendering backends can all affect a full scene. Review differences before setting a per-scene budget.
 

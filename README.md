@@ -56,10 +56,20 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-## On master
+## VaCuus 2.0 on master
+
+| Try it | What to look for |
+| --- | --- |
+| [Connect an AI agent](docs/buyer/agent-tools.md) | Read the in-game UI tree, inspect styles and model fields, click controls and capture the game through MCP. |
+| [Run the same scenario twice](docs/buyer/agent-tools.md#replay-in-unreal) | Use a warm renderer while iterating, then replay JSON in Unreal. Check motion, script events, cost and translated layouts. |
+| [`vacuus.Feature ops`](docs/buyer/advanced-game-ui.md) | Plot a route, drag supplies between slots, browse 10,000 entries by gamepad and unlock skills. |
+| [`vacuus.Feature scene`](docs/buyer/scene-integration.md) | Rotate a 3D item. Anchor Niagara effects to the interface and limit work on distant world panels. |
+| [CSS and rendering](docs/buyer/rendering-2.md) | Try percentage radii, antialiased rings at one sample and standard stylesheet links. |
+| [Accessibility](docs/buyer/accessibility.md#check-actual-unreal-screenreader-announcements) | Verify the words that Unreal ScreenReader sends to the speech synthesizer. |
+
 
 Run `vacuus.Feature trail` to try the [Trail Console](docs/buyer/game-components.md#trail-console) in Unreal.
-The [game library](docs/buyer/game-components.md) now offers 30 Preact components,
+The [game library](docs/buyer/game-components.md) now offers 41 Preact components,
 including live gauges, dialogue choices, subtitles and player preferences.
 Connect [Enhanced Input profiles](docs/buyer/game-input.md) and
 [world markers](docs/buyer/markers.md) to a screen. Enhanced Input must be enabled.
@@ -73,7 +83,7 @@ find clipping or low contrast and [compare a capture with Unreal](docs/buyer/pre
 Intermediate/Preview/vacuus batch Tools/Preview/screens.json --columns 4 --out Saved/Preview/check
 ```
 
-The [screen matrix](docs/buyer/preview.md#test-a-screen-matrix) produces 12 cases, a contact sheet
+The [screen matrix](docs/buyer/preview.md#test-a-screen-matrix) produces 16 cases, a contact sheet
 and machine-readable results. The 1.8 download links below refer to the previous feature set.
 
 ## New in 1.8

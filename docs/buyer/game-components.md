@@ -1,6 +1,6 @@
 # Preact components for games
 
-The source package contains 30 components. Start with the [trail console](#trail-console) for an interactive example, or go straight to [player controls](#player-preferences-and-controls), [graphics](#live-vector-graphics), [motion](#sequencing-and-motion), [game models](#game-models) or [dialogue](#dialogue-and-input-prompts).
+The source package contains 41 components. See [advanced game UI](advanced-game-ui.md) for virtual collections, navigation, inventory, safe zones, maps, skill trees and effects. Start with the [trail console](#trail-console) for an interactive example, or go straight to [player controls](#player-preferences-and-controls), [graphics](#live-vector-graphics), [motion](#sequencing-and-motion), [game models](#game-models) or [dialogue](#dialogue-and-input-prompts).
 
 Import components from `@vacuus/preact/game` and link `vacuus-game.rcss` before your theme. The stylesheet ships in the plugin's `Content/DevUI`. Resolve the link relative to your document. Use `href="../vacuus-game.rcss"` when the document lives one directory below the root. Put your own theme and scripts under the project's `Content/DevUI` and use `display:block` for the body and mount element.
 
@@ -310,8 +310,10 @@ Build the current source in a C++ project and open a game viewport. Use a statio
 | `vacuus.Feature world` | Move the camera after the terminal appears. The departure board stays in the world while the station name stays in the viewport. |
 | `vacuus.Feature glass` | Pause the simulated radio display. The backdrop filter blurs the scene within the rounded panel. |
 | `vacuus.Feature materials` | Compare the changing power bar with the fixed frames. Both use the same nine-slice Unreal material. |
+| `vacuus.Feature scene` | Drag the crystal in the [live scene](scene-integration.md), then restart automatic rotation. |
+| `vacuus.Feature ops` | Set a waypoint, split supplies, browse 10,000 survey sites and unlock skills. |
 | `vacuus.Feature trail` | Start the ascent, share supplies, answer the radio and test player preferences. |
 | `vacuus.Feature radio` | Skip a transmission, change input device or enable instant text. |
 | `vacuus.Feature vectors` | Watch the Lottie rays rotate behind the SVG crest. |
 
-The documents live in `Content/DevUI/Features`, `Content/DevUI/TrailConsole` and `Content/DevUI/RadioLog`. The world and glass scenes place illustrated backdrops in front of the camera when the view opens. The demo assets, model driver and console commands are intended for development builds.
+The documents live in `Content/DevUI/Features`, `Content/DevUI/SummitOps`, `Content/DevUI/TrailConsole` and `Content/DevUI/RadioLog`. The world and glass scenes place illustrated backdrops in front of the camera when the view opens. The demo assets, model driver and console commands are intended for development builds.

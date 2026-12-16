@@ -101,6 +101,22 @@ present "Web/apps/northbound/src/app.tsx"
 present "Web/packages/preact-vacuus/src/game.tsx"
 present "docs/buyer/game-components.md"
 present "docs/buyer/preview.md"
+present "docs/buyer/agent-tools.md"
+present "docs/buyer/advanced-game-ui.md"
+present "docs/buyer/rendering-2.md"
+present "docs/buyer/scene-integration.md"
+present "Content/DevUI/Features/scene.rml"
+present "Content/DevUI/Features/scene.js"
+for asset in ops.rml ops.rcss ops.js topo.svg; do
+	present "Content/DevUI/SummitOps/$asset"
+done
+present "Web/apps/summit-ops/src/ops.tsx"
+for scenario in drag focus operations virtual; do
+	present "Web/apps/summit-ops/$scenario.json"
+done
+for component in virtual focus viewport slots skills map effects; do
+	present "Web/packages/preact-vacuus/src/$component.tsx"
+done
 present "docs/buyer/preview-windows.md"
 present "docs/buyer/preview-macos.md"
 present "docs/buyer/common-ui.md"

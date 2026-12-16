@@ -14,7 +14,9 @@ project, read this page first and then
 
 Keep the UI reproducible from source. With a source checkout, use the
 [automated preview](docs/buyer/preview.md) to check PNGs, JSON fixtures, focus and
-control names after edits. Run engine tests for engine-specific effects and input.
+control names after edits. The [agent tools](docs/buyer/agent-tools.md) cover
+warm previews, MCP and scenario replay. Use a matching CLI. Run engine tests
+for engine-specific effects and input.
 
 ## The five things that will otherwise cost you the session
 
