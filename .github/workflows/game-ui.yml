@@ -1,6 +1,11 @@
 name: Game UI
 on:
   workflow_dispatch:
+    inputs:
+      run_unreal:
+        description: Run Unreal on the configured private runner
+        type: boolean
+        default: false
   push:
     branches: [master, ci/vacuus-ui-automation]
     paths: ['.github/workflows/game-ui.yml', 'Source/**', 'Config/**', 'Shaders/**', 'Content/DevUI/**', 'Web/**', 'Tools/Preview/**', 'Tools/ci_unreal.sh', 'Tools/Benchmark/**', 'VaCuus.uplugin']
@@ -59,7 +64,7 @@ jobs:
 
   unreal:
     name: Unreal Editor, Game and automation
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && vars.VACUUS_UNREAL_CI == '1'
+    if: github.event_name == 'workflow_dispatch' && inputs.run_unreal && github.ref == 'refs/heads/master' && vars.VACUUS_UNREAL_CI == '1'
     runs-on: [self-hosted, linux, x64, vacuus-ue]
     timeout-minutes: 120
     env:
