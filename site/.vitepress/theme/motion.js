@@ -25,7 +25,7 @@ export function usePageMotion(media) {
   return { active, enabled }
 }
 
-function useInView(element, rootMargin = '0px') {
+function useInView(element, rootMargin = '0px', threshold = 0) {
   const visible = ref(false)
   let observer
   onMounted(() => {
@@ -34,8 +34,8 @@ function useInView(element, rootMargin = '0px') {
       return
     }
     observer = new IntersectionObserver(([entry]) => {
-      visible.value = entry.isIntersecting
-    }, { rootMargin })
+      visible.value = entry.isIntersecting && entry.intersectionRatio >= threshold
+    }, { rootMargin, threshold })
     observer.observe(element.value)
   })
   onUnmounted(() => observer?.disconnect())
@@ -101,7 +101,7 @@ export function useSequence(element, durations) {
 // The poster and the full-size player still work when autoplay is unavailable.
 export function useInlineTour(video) {
   const { active } = inject(motionKey)
-  const visible = useInView(video)
+  const visible = useInView(video, '0px', .35)
   watch([active, visible], ([on, inView], _, cleanup) => {
     const player = video.value
     if (!player || !on || !inView || navigator.connection?.saveData) return
@@ -112,21 +112,22 @@ export function useInlineTour(video) {
   })
 }
 
-// Keep the video, controls and hit targets anchored while the scenery moves.
+// Only the three illustration layers move. Buttons and hit targets stay anchored.
 export function useDepth(scene) {
   const { active } = inject(motionKey)
   const visible = useInView(scene)
   watch([visible, active], ([inView, on], previous, cleanup) => {
     if (!inView || !on) return
     const el = scene.value
-    const layers = ['.peaks', '.wind'].map(selector => el.querySelector(selector))
+    const layers = ['.peaks', '.portrait', '.wind'].map(selector => el.querySelector(selector))
     let x = 0, y = 0, frame = 0
     function draw() {
       frame = 0
       const depth = Math.min(1, window.scrollY / el.clientHeight)
       const mobile = el.clientWidth <= 760
       layers[0].style.translate = `${x * -9}px ${y * -6 + depth * (mobile ? 34 : 96)}px`
-      layers[1].style.translate = `${x * 24}px ${y * 14 - depth * 65}px`
+      layers[1].style.translate = `${x * 12}px ${y * 7 + depth * (mobile ? 11 : 33)}px`
+      layers[2].style.translate = `${x * 24}px ${y * 14 - depth * 65}px`
     }
     function queue() {
       if (!frame) frame = requestAnimationFrame(draw)

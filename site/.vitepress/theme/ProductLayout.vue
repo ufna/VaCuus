@@ -23,6 +23,7 @@ const movies = {
     label: 'Expedition Basecamp suit selection, radio call, trail map and cache'
   }
 }
+const movieStart = ref(0)
 const movie = computed(() => movies[media.value])
 const main = ref(null)
 const { active, enabled } = usePageMotion(media)
@@ -41,6 +42,7 @@ function open(kind, index = 0, group = captures) {
     slide.value = index
   }
   if (kind === 'play') item.value = index
+  movieStart.value = kind === 'basecamp' ? index : 0
   media.value = kind
   nextTick(() => dialog.value?.showModal())
 }
@@ -121,7 +123,8 @@ watch(() => route.path, () => {
           </div>
         </template>
         <template v-else-if="movie">
-          <video :src="movie.src" :poster="movie.poster" autoplay controls playsinline muted :aria-label="movie.label"></video>
+          <video :src="movie.src" :poster="movie.poster" autoplay controls playsinline muted :aria-label="movie.label"
+            @loadedmetadata="movieStart && ($event.target.currentTime = movieStart)"></video>
           <div class="viewer-foot"><span>Video without audio</span>
             <a :href="movie.src" download>Save MP4 <Icon name="down" :size="16"/></a></div>
         </template>

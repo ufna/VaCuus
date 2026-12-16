@@ -5,7 +5,8 @@ import { referenceHud } from './captures.js'
 import { gear } from '../../../Web/apps/northbound/src/expedition.ts'
 import Icon from './Icon.vue'
 import Gear from './Gear.vue'
-import { useDepth, useInlineTour } from './motion.js'
+import { useDepth } from './motion.js'
+import BasecampTour from './BasecampTour.vue'
 import CaptureGrid from './CaptureGrid.vue'
 import Workflow from './Workflow.vue'
 import FrameTrace from './FrameTrace.vue'
@@ -14,9 +15,7 @@ import './demos.css'
 const open = inject('openMedia')
 const selected = ref(0)
 const scene = ref(null)
-const tour = ref(null)
 useDepth(scene)
-useInlineTour(tour)
 const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['android','Android'],['ios','iOS']]
 </script>
 
@@ -24,6 +23,13 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
   <section ref="scene" class="scene">
     <div class="peaks" aria-hidden="true"></div>
     <div class="wrap opening">
+      <div class="portrait" aria-hidden="true">
+        <picture>
+          <source media="(max-width:1000px)" srcset="/northbound/pilot-small.webp">
+          <img src="/northbound/pilot.webp" width="1254" height="1254" fetchpriority="high" alt="">
+        </picture>
+        <i class="glint"></i>
+      </div>
       <div class="wind" aria-hidden="true"></div>
       <div class="pitch">
         <div class="eyebrow">
@@ -39,24 +45,13 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
         </div>
         <p class="terms">Free for noncommercial use. <a href="/license">{{PRICE}} per commercial project.</a></p>
       </div>
-      <div class="field-demo">
-        <button class="tour" type="button" aria-label="Watch Basecamp tour in a larger player, 22 seconds" @click="open('basecamp')">
-          <span class="tour-heading">
-            <i class="slashes"></i> Basecamp tour
-            <span class="micro">60 FPS</span><Icon name="expand" :size="18"/>
-          </span>
-          <span class="tour-screen">
-            <video ref="tour" muted loop playsinline preload="none" poster="/northbound/basecamp-cover.webp"
-              width="960" height="540" aria-hidden="true"></video>
-          </span>
-        </button>
-        <div class="belt">
-          <Gear :selected="selected" @select="selected=$event" />
-          <div class="item-info">
-            <span :key="selected" class="item-name" aria-live="polite">{{ gear[selected].name }} <span class="item-weight">{{gear[selected].kg}} KG</span></span>
-            <button type="button" class="launch" @click="open('play',selected)"><Icon name="pad" :size="21"/> Play Northbound <Icon name="external" :size="15"/></button>
-          </div>
+      <div class="belt">
+        <div class="item-info">
+          <span :key="selected" class="item-name" aria-live="polite">{{ gear[selected].name }}</span>
+          <span class="item-weight">{{gear[selected].kg}} KG</span>
         </div>
+        <Gear :selected="selected" @select="selected=$event" />
+        <button class="launch" @click="open('play',selected)"><Icon name="pad" :size="22"/> Play Northbound <Icon name="external" :size="16"/></button>
       </div>
     </div>
   </section>
@@ -71,13 +66,14 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
     </div>
   </div>
 
+  <BasecampTour />
+
   <section class="wrap block gallery">
     <div class="micro kicker">Showcase</div>
     <div class="block-head"><h2>Captured in <em>Unreal</em></h2>
       <a class="text-btn" href="/showcase#features">All features <Icon name="arrow"/></a>
     </div>
     <CaptureGrid featured />
-    <p class="caption">On master after 2.0.0 / <a href="/docs/basecamp">Run the Basecamp tour</a> in Preview or try the scout in Unreal.</p>
     <p class="caption">VaCuus 2.0 / <a href="/docs/scene-integration">Rotate a live 3D model</a>, <a href="/docs/advanced-game-ui">browse 10,000 inventory items</a> or <a href="/docs/agent-tools">connect an agent to a running game</a>.</p>
   </section>
 

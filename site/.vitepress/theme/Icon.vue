@@ -2,6 +2,10 @@
 import icons from './platformIcons.js'
 defineProps({name: String, size: { type: Number, default: 20 }})
 const lines = {
+  jacket:'m9 3 3 4 3-4 4 2 3 10-3 1-2-5v10H7V11l-2 5-3-1L5 5z M12 7v14M9 3h6',
+  radio:'M6 6h12v15H6z M8 6V1m6 5V4h2v2M9 10h6m-6 3h6m-6 4h1',
+  map:'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17m6-14v17',
+  cache:'M3 10V7l3-3h12l3 3v3M3 10h18v10H3z M7 4v6m10-6v6M10 10v4h4v-4',
   layers:'M2 7l10-5 10 5-10 5-10-5zm0 5 10 5 10-5M2 17l10 5 10-5',
   pause: 'M8 5h2v14H8zM15 5h2v14h-2z',
   replay: 'M3 5v6h6M3.3 11a9 9 0 1 1 2.2 7',

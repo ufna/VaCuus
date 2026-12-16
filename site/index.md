@@ -7,7 +7,14 @@ head:
   - - link
     - rel: preload
       as: image
-      href: /northbound/basecamp-cover.webp
+      media: '(width > 1000px)'
+      href: /northbound/pilot.webp
+      fetchpriority: high
+  - - link
+    - rel: preload
+      as: image
+      media: '(max-width:1000px)'
+      href: /northbound/pilot-small.webp
       fetchpriority: high
 ---
 

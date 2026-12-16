@@ -24,22 +24,24 @@
   .product .mast-actions { gap:6px; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .scene :is(.peaks,.wind) { transition:translate .34s cubic-bezier(.15,.55,.3,1); }
+  .scene :is(.portrait,.peaks,.wind) { transition:translate .34s cubic-bezier(.15,.55,.3,1); }
   .scene .peaks { scale:1.04; animation:dawn 1.4s cubic-bezier(.2,.8,.22,1) both; }
-  .scene .tour { animation:approach .75s cubic-bezier(.12,.75,.19,1) both; }
+  .scene .portrait { animation:approach 1.15s cubic-bezier(.12,.75,.19,1) both; }
   .pitch h1 > *, .scene .eyebrow { animation:race .65s cubic-bezier(.16,.76,.22,1) backwards; }
   .pitch h1 > :first-child { animation-delay:.08s; }
   .pitch h1 > :last-child { animation-delay:.19s; }
-  .pitch > p, .pitch .buttons, .scene .item-info {
+  .pitch > p, .pitch .buttons, .scene .launch, .scene .item-info {
     animation:lift .55s .31s cubic-bezier(.18,.84,.21,1) backwards;
   }
   .pitch .buttons { animation-delay:.36s; }
   .pitch .terms { animation-delay:.42s; }
+  .scene .launch { animation-delay:.78s; }
   .scene .item-info { animation-delay:.56s; }
   .scene .slots button { animation:draw-gear .51s calc(.38s + var(--index) * 55ms) cubic-bezier(.2,.9,.3,1.15) backwards; }
   .scene .slots:focus-within button { animation:none; }
   .wind::before { animation:drift 6.2s linear infinite; }
   .wind::after { animation:rush 3.8s linear infinite; }
+  .scene .glint { animation-delay:-2.1s; }
   .product .arrive { animation:lift .68s cubic-bezier(.16,.85,.22,1) backwards; }
   .product .stills .arrive:nth-child(3n+2) { animation-delay:.09s; }
   .product .stills .arrive:nth-child(3n+3) { animation-delay:.18s; }
@@ -49,7 +51,7 @@
   from { scale:1.18; filter:brightness(.5) saturate(.62); }
 }
 @keyframes approach {
-  from { opacity:.25; transform:translateY(25px); }
+  from { opacity:.25; transform:translate(8%,7%) scale(1.1); }
   65% { opacity:1; }
   to { transform:none; }
 }
