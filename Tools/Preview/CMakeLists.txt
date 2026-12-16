@@ -19,6 +19,10 @@ set(lottie "${vendor}/rlottie")
 file(GLOB sources CONFIGURE_DEPENDS "${module}/Gen/*.cpp" "${module}/VectorGen/*.cpp" "${module}/VectorGen/*.c")
 add_library(preview_core STATIC ${sources} "${module}/VaCuusVectorResources.cpp" "${module}/VaCuusScriptDocument.cpp"
     "${rml}/Backends/RmlUi_Renderer_GL3.cpp" "${js}/quickjs.c" "${js}/dtoa.c" "${js}/libregexp.c" "${js}/libunicode.c")
+# VaCuusReplayRenderer.cpp defaults vacuus.ViewSampleCount to one. The GL
+# backend otherwise enables multisampling on edges that Unreal samples once.
+set_source_files_properties("${rml}/Backends/RmlUi_Renderer_GL3.cpp" PROPERTIES
+    COMPILE_DEFINITIONS RMLUI_NUM_MSAA_SAMPLES=0)
 target_include_directories(preview_core PUBLIC "${module}/../Public" "${rml}/Include" "${rml}/Backends" "${js}"
     PRIVATE "${module}" "${rml}/Source/Core" "${rml}/Source/Core/Elements" "${rml}/Source/Core/Layout"
     "${rml}/Source/Core/FontEngineDefault" "${svg}/include" "${svg}/source" "${svg}/plutovg/include" "${svg}/plutovg/source"
