@@ -76,3 +76,36 @@ for (const size of sizes)
             JSON.parse(readFileSync(join(import.meta.dirname, 'gestures.json'), 'utf8'))
         );
     });
+
+// The selected peak is right of the overview centre. At 2x the map's
+// right edge clamps the camera at world x=960, leaving the pin 153px
+// right of centre (102 world units at 1.5px/unit). A drag of that same
+// distance should keep the new position until the next explicit selection.
+for (const size of sizes)
+    test('Expedition zoom tracks the peak, then releases the camera for panning at ' + size, {skip}, () => {
+        const ready = [
+            {wait: 5},
+            {click: 'prepare'},
+            {wait: 24},
+            {click: 'tab-chart'},
+            {wait: 24},
+            {click: 'map-peak'},
+            {click: 'map-in'},
+            {click: 'weather-change'},
+        ];
+        function offset(...steps) {
+            const elements = preview('Expedition/expedition', size, [...ready, ...steps]);
+            const map = elements.find((el) => el.id === 'map');
+            const pin = elements.find((el) => el.id === 'map-peak');
+            assert.ok(pin?.visible && map?.visible, 'Starfall Peak disappeared');
+            assert.ok(pin.x >= map.x && pin.x + pin.width <= map.x + map.width);
+            assert.ok(pin.y >= map.y && pin.y + pin.height <= map.y + map.height);
+            return ((pin.x + pin.width / 2 - map.x - map.width / 2) * 960) / map.width;
+        }
+        const mid = offset({wait: 12});
+        const end = offset({wait: 32});
+        const drag = offset({wait: 32}, {drag: {from: 'map', to: 'map-peak'}}, {wait: 32});
+        assert.ok(mid > 180 && mid < 298, 'Expected a smooth intermediate zoom, got ' + mid);
+        assert.ok(Math.abs(end - 153) < 2, 'Expected a clamped peak at 2x, got ' + end);
+        assert.ok(Math.abs(drag - 2 * end) < 3, 'Manual pan was lost, got ' + drag);
+    });

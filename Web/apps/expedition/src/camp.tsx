@@ -12,6 +12,8 @@ import {
     Spring,
     TacticalMap,
     TradePanel,
+    mapProjection,
+    usePlayerPreferences,
     type FocusLinks,
     type MapCamera,
 } from '@vacuus/preact/game';
@@ -204,11 +206,13 @@ export function Menu({p, go, host}: View) {
 function Guidance({
     view,
     entry,
+    initial = entry,
     links,
     children,
 }: {
     view: View;
     entry: string;
+    initial?: string;
     links: FocusLinks;
     children: import('preact').ComponentChildren;
 }) {
@@ -220,7 +224,7 @@ function Guidance({
     edges['to-menu'] = {right: nav[0], down: entry};
     const ids = Object.keys(edges);
     return (
-        <FocusGroup id="navigation" ids={ids} links={edges} explicitOnly initial={entry}>
+        <FocusGroup id="navigation" ids={ids} links={edges} explicitOnly initial={initial}>
             <button id="to-menu" aria-label="Main menu" onClick={() => go('menu')}>
                 <Crest />
             </button>
@@ -529,45 +533,118 @@ export function Settings(props: View) {
     );
 }
 
+const chart = {width: 960, height: 540, worldWidth: 1280, worldHeight: 720};
+
+function useChartCamera(route: (typeof routes)[number]) {
+    const {reducedMotion} = usePlayerPreferences();
+    // At 1x every target projects to the same viewport. Retain the requested
+    // position separately so the first zoom can move towards the selected pin.
+    const target = useRef<MapCamera>({x: route.x, y: route.y, zoom: 1});
+    const [camera, show] = useState(() => mapProjection(chart, target.current).camera);
+    const frame = useRef(0);
+    useLayoutEffect(() => {
+        if (reducedMotion) show(mapProjection(chart, target.current).camera);
+        return () => cancelAnimationFrame(frame.current);
+    }, [reducedMotion]);
+
+    function move(next: MapCamera, animate: boolean) {
+        cancelAnimationFrame(frame.current);
+        const start = mapProjection(chart, camera);
+        const end = mapProjection(chart, next);
+        const destination = {...next, zoom: end.camera.zoom};
+        target.current = destination;
+        if (
+            !animate ||
+            reducedMotion ||
+            (start.left === end.left && start.top === end.top && start.scale === end.scale)
+        ) {
+            show(end.camera);
+            return;
+        }
+
+        let first: number | undefined;
+        function tick(now: number) {
+            if (target.current !== destination) return;
+            first ??= now;
+            const t = Math.max(0, (now - first) / 400);
+            if (t >= 1) return show(end.camera);
+            // Interpolate the projected offsets and scale. The pin then travels
+            // along a line between two visible positions even near map edges.
+            const eased = t * t * (3 - 2 * t);
+            const mix = (a: number, b: number) => a + (b - a) * eased;
+            const scale = mix(start.scale, end.scale);
+            show({
+                x: (chart.width / 2 - mix(start.left, end.left)) / scale,
+                y: (chart.height / 2 - mix(start.top, end.top)) / scale,
+                zoom: mix(start.camera.zoom, end.camera.zoom),
+            });
+            frame.current = requestAnimationFrame(tick);
+        }
+        frame.current = requestAnimationFrame(tick);
+    }
+
+    function focus(point: (typeof routes)[number]) {
+        move({x: point.x, y: point.y, zoom: target.current.zoom}, true);
+    }
+    function update(next: MapCamera) {
+        if (next.zoom === camera.zoom) {
+            // A drag cancels the flight. Its landing point becomes the new zoom anchor.
+            if (next.x !== camera.x || next.y !== camera.y) move(next, false);
+            return;
+        }
+        const zoom = (target.current.zoom * next.zoom) / camera.zoom;
+        const point = zoom <= 1 ? route : target.current;
+        move({x: point.x, y: point.y, zoom}, true);
+    }
+    return {camera, focus, update};
+}
+
 export function Chart(props: View) {
     const {p, set} = props;
-    const [cam, move] = useState<MapCamera>({x: 640, y: 360, zoom: 1});
     const route = routes[p.route];
+    const {camera, focus, update} = useChartCamera(route);
+    const initial = useRef('map-' + route.id);
+    const projection = mapProjection(chart, camera);
+    // Keep partly clipped labels out of the D-pad graph as the camera travels.
+    const pins = routes.filter((point) => {
+        const x = projection.left + projection.scale * point.x;
+        const y = projection.top + projection.scale * point.y;
+        return x >= 90 && x <= chart.width - 90 && y >= 26 && y <= chart.height - 26;
+    });
+    const entry = pins.includes(route) ? 'map-' + route.id : 'route-change';
+    const zoomControl = camera.zoom >= 8 ? 'map-out' : 'map-in';
     const edges: Record<string, FocusLinks[string]> = {
         'map-out': {up: 'tab-chart', left: 'map-in', right: 'weather-change', down: 'chart-crew'},
         'map-in': {up: 'tab-chart', left: 'map-out', right: 'weather-change', down: 'chart-crew'},
-        'weather-change': {up: 'route-change', down: 'chart-crew', left: 'map-in'},
-        'chart-crew': {up: 'weather-change', down: 'tab-chart', left: 'map-out'},
-        'route-change': {up: 'tab-chart', down: 'weather-change', left: 'map-in'},
+        'weather-change': {up: 'route-change', down: 'chart-crew', left: zoomControl},
+        'chart-crew': {up: 'weather-change', down: 'tab-chart', left: camera.zoom > 1 ? 'map-out' : 'map-in'},
+        'route-change': {up: 'tab-chart', down: 'weather-change', left: zoomControl},
     };
-    routes.forEach((r, i) => {
+    pins.forEach((r, i) => {
         edges['map-' + r.id] = {
             up: 'tab-chart',
-            down: 'map-in',
-            left: i ? 'map-' + routes[i - 1].id : 'route-change',
-            right: i < 2 ? 'map-' + routes[i + 1].id : 'route-change',
+            down: zoomControl,
+            left: i ? 'map-' + pins[i - 1].id : 'route-change',
+            right: i + 1 < pins.length ? 'map-' + pins[i + 1].id : 'route-change',
         };
     });
     function choose(i: number) {
         set((old) => ({...old, route: i}));
-        move({...cam, x: routes[i].x, y: routes[i].y});
+        focus(routes[i]);
     }
     return (
-        <Guidance view={props} entry={'map-' + route.id} links={edges}>
+        <Guidance view={props} entry={entry} initial={initial.current} links={edges}>
             <Heading title="TRAIL MAP" overline="SELECT A DESTINATION" />
             <div id="map-holder" vacuus-interactive="">
                 <TacticalMap
                     id="map"
                     label="Expedition route"
-                    width={960}
-                    height={540}
-                    worldWidth={1280}
-                    worldHeight={720}
+                    {...chart}
                     image="../SummitOps/topo.svg"
-                    pins={routes}
+                    pins={pins}
                     selected={route.id}
-                    camera={cam}
-                    onChange={move}
+                    camera={camera}
+                    onChange={update}
                     onSelect={(id) => choose(routes.findIndex((r) => r.id === id))}
                 />
             </div>
