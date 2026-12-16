@@ -112,13 +112,13 @@ function Pack({router,slots,change}: {router:Router; slots:StackSlot[]; change:(
 			<div class="eyebrow">YOUR PACK</div>
 			<InventorySlots id="pockets" columns={2} slots={slots} quantity={split ? 'half' : 'all'}
 				onChange={(updated,request) => { change(updated); say('Moved ' + request.amount + ' to pocket ' + request.to.toUpperCase()); }}
-				onReject={reason => say('Cannot move · ' + reason)}/>
+				onReject={reason => say('Cannot move / ' + reason)}/>
 			<Toggle id="split" label="Split in half" checked={split} onChange={setSplit}/>
 			<div id="transfer" class="note">{message}</div>
 		</div>
 		<div class="panel">
 			<div class="toolbar">
-				<span class="line" id="stock-info">{'Selected · ' + names[index%6] + ' ' + (index+1)}</span>
+				<span class="line" id="stock-info">{'Selected / ' + names[index%6] + ' ' + (index+1)}</span>
 				<button id="first-stock" class="jump" onClick={()=>seek(0)}>First</button>
 				<button id="last-stock" class="jump" onClick={()=>seek(9999)}>Last</button>
 			</div>
@@ -144,7 +144,7 @@ function Log({router}: {router:Router}) {
 			<div class="place">{location.label}</div>
 			<MiniMap id="local" label="Survey area" {...chart} width={330} height={260}
 				camera={{x:location.x,y:location.y,zoom:1.55}} pins={[]} heading={-32}/>
-			<div class="note">{'Elevation · '+location.elevation+' m'}</div>
+			<div class="note">{'Elevation / '+location.elevation+' m'}</div>
 		</div>
 		<div class="panel">
 			<div class="toolbar">
@@ -182,7 +182,7 @@ function Training({router,owned,unlock}: {router:Router;owned:string[];unlock:(i
 		<div class="panel">
 			<SkillTree id="tree" width={1000} height={510} owned={owned} skills={skills} points={remaining}
 				onUnlock={id => {unlock([...owned,id]);say('Learned ' + skills.find(s=>s.id===id)!.label);}}
-				onInspect={(id,state)=>say(skills.find(s=>s.id===id)!.label + ' · ' + state)}/>
+				onInspect={(id,state)=>say(skills.find(s=>s.id===id)!.label + ' / ' + state)}/>
 		</div>
 	</Page>;
 }
