@@ -1,52 +1,51 @@
 ---
 title: Privacy
-description: What this site collects about a visit, which service collects it, what is deliberately switched off, and how to opt out.
+description: How this site uses Google Analytics and Yandex Metrica, what they measure and how to opt out.
 prev: false
 next: false
 ---
 
-<!-- Version 2026-09-05. Describes the tag in .vitepress/config.mjs as it is on that date; if
-     the tag changes (webvisor, clickmap, a second service), this page changes with it. -->
+<!-- Keep this notice in sync with .vitepress/config.mjs and theme/index.js. -->
 
 # Privacy
 
-**This site counts visits with Yandex Metrica.** That is the one request a page here makes to
-anyone but this domain: fonts, styles and images are served from vacuus.ufna.dev itself.
+**This site uses Google Analytics 4 and Yandex Metrica** to see which pages people visit
+and how they find their way through the documentation.
 
-## What the counter collects
+## What the services measure
 
-- The pages you open and the order you open them in. A page view is sent when a page loads
-  and again on each navigation inside the site.
-- The address you arrived from (the referrer) and the outbound link you leave by, if any.
-- Your browser and device class, screen size and language, and an approximate location that
-  Yandex derives from your IP address.
-- A click map: where on a page you click.
-- Metrica sets its own cookies (named `_ym_*`) to tell a returning browser from a new one.
+- Pages you open, including visits to another page without a full reload.
+- Which site referred you and which outbound links you follow.
+- Browser, device type, screen size, language and approximate location.
+- Where you click on a page. Yandex Metrica uses this information to build a click map.
 
-**Session Replay is off.** Metrica can record a visitor's whole session — pointer movement,
-scrolling, clicks and form input — and this site's tag disables it (`webvisor: false` in
-[the tag source](https://github.com/ufna/VaCuus/blob/master/site/.vitepress/config.mjs)), with
-the matching switch off in the counter's settings.
+Both services can set cookies to distinguish visits and returning browsers. Google Analytics
+uses [`_ga` cookies](https://support.google.com/analytics/answer/11397207) and Metrica uses
+`_ym_*` cookies.
 
-## What it does not collect
+**Session Replay is off.** The [site's analytics code](https://github.com/ufna/VaCuus/blob/master/site/.vitepress/config.mjs)
+disables Yandex Webvisor, Google signals and ad personalization.
 
-Nothing you type. This site has no forms and sets no cookies of its own. Buying a commercial
-licence happens on a separate checkout; what that needs — an email address and a name for the
-certificate — is described on the [terms of sale](/terms) page.
+## Purchases
 
-## Who sees it
+Buying a commercial licence happens on a separate checkout. The [terms of sale](/terms)
+explain how the checkout uses your email address and the name on your certificate.
 
-The statistics are visible to the site's author, Vladimir Alyamkin, in the Metrica interface.
-The data is processed by Yandex under its own terms:
-[Yandex privacy policy](https://yandex.com/legal/confidential/) and
+## Who sees the statistics
+
+The site's author, Vladimir Alyamkin, can view reports in Google Analytics and Yandex Metrica.
+You can read [how Google processes data from partner sites](https://policies.google.com/technologies/partner-sites),
+the [Yandex privacy policy](https://yandex.com/legal/confidential/) and the
 [Metrica terms of use](https://yandex.com/legal/metrica_termsofuse/).
 
 ## How to opt out
 
-- Yandex's own [opt-out add-on](https://yandex.com/support/metrica/general/opt-out.html) blocks
-  Metrica counters on every site in that browser.
-- Any content blocker that blocks `mc.yandex.ru` does the same. The site works fully without
-  the tag.
-- A browser set to block third-party scripts sends nothing to the counter.
+- With JavaScript enabled, this site skips both analytics scripts when your browser sends
+  Do Not Track or Global Privacy Control.
+- Google and Yandex offer browser extensions to opt out of
+  [Google Analytics](https://tools.google.com/dlpage/gaoptout) and
+  [Yandex Metrica](https://yandex.com/support/metrica/en/general/opt-out).
+- You can also block requests to `www.googletagmanager.com` and `mc.yandex.ru`.
+  Blocking the latter also stops Metrica's tracking pixel when JavaScript is disabled.
 
-Questions about this page: <a href="mailto:ufna@ufna.dev">ufna@ufna.dev</a>.
+For questions about this page, email <a href="mailto:ufna@ufna.dev">ufna@ufna.dev</a>.

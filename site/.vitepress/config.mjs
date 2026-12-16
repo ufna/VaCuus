@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
 import icons from './theme/platformIcons.js'
-import { METRIKA_ID } from './analytics.js'
+import { GA4_ID, METRIKA_ID } from './analytics.js'
 
 // package.json overrides Vite to 6.4.4: stable VitePress 1.6.4 pins the
 // vulnerable Vite 5 branch. Its Vue plugin supports Vite 6; retain this pin
@@ -13,30 +13,32 @@ import { METRIKA_ID } from './analytics.js'
 // docs/*.md are copies synced from the repo's docs/buyer/ by scripts/sync-docs.mjs
 // (wired to predev/prebuild) — never edit them here.
 
-// The Yandex Metrika tag as metrika.yandex.ru generates it, with the counter id
-// interpolated in its two places and one deliberate change: `webvisor` is OFF. Session
-// Replay records the visitor's whole session — pointer, scroll, clicks, form input — and
-// that is a weight of consent a documentation site has no reason to carry; a pageview
-// counter and a click map do not. Written as an explicit `false` rather than a deleted key,
-// though false is the default, so that a regenerated snippet pasted over this one shows the
-// difference in the diff instead of restoring recording silently. The counter's own
-// Settings -> Tag checkbox is the other half of the same switch and has to match.
-//
-// `ecommerce:"dataLayer"` is part of the generated snippet — this site pushes no such
-// array, so the tag watches for one that never appears.
-//
-// VitePress runs an inline <script> body through esbuild's minifier and inserts it
-// unescaped — renderHead() in vitepress/dist/node/chunk-*.js, which escapes attributes but
-// not children — so the `<` in the loop condition survives and the shipped tag is minified.
-const METRIKA_TAG = `
-(function(m,e,t,r,i,k,a){
-    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-    m[i].l=1*new Date();
-    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=${METRIKA_ID}', 'ym');
+// VitePress uses the History API. GA4's enhanced measurement tracks those
+// changes, while Metrica needs the explicit navigation hits in theme/index.js.
+const ANALYTICS = `
+if (location.origin === 'https://vacuus.ufna.dev' &&
+    navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
+  const loadTag = src => {
+    const script = document.createElement('script')
+    script.async = true
+    script.src = src
+    document.head.append(script)
+  }
 
-ym(${METRIKA_ID}, 'init', {ssr:true, webvisor:false, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+  window.ym = window.ym || function () { (window.ym.a ||= []).push(arguments) }
+  window.ym.l = Date.now()
+  window.ym(${METRIKA_ID}, 'init', {
+    ssr: true, webvisor: false, clickmap: true, referrer: document.referrer,
+    url: location.href, accurateTrackBounce: true, trackLinks: true
+  })
+  loadTag('https://mc.yandex.ru/metrika/tag.js?id=${METRIKA_ID}')
+
+  window.dataLayer = window.dataLayer || []
+  window.gtag = function () { window.dataLayer.push(arguments) }
+  window.gtag('js', new Date())
+  window.gtag('config', '${GA4_ID}', { allow_google_signals: false, allow_ad_personalization_signals: false })
+  loadTag('https://www.googletagmanager.com/gtag/js?id=${GA4_ID}')
+}
 `
 
 // A new image gets a new preview URL even when the page address stays the same.
@@ -86,7 +88,7 @@ export default defineConfig({
       ['script', {}, `for (const face of document.fonts || []) {
         if (face.family.endsWith(' Screen')) face.load().catch(() => {})
       }`],
-      ['script', {}, METRIKA_TAG],
+      ['script', {}, ANALYTICS],
       ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:url', content: url }],
       ['meta', { property: 'og:title', content: title }],
