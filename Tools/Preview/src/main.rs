@@ -446,8 +446,8 @@ impl Capture {
         if a.styles {
             renderer.env("VACUUS_STYLES", "1");
         }
-        if let Some(mode)=&a.stress_locale {
-            renderer.env("VACUUS_STRESS_LOCALE",mode);
+        if let Some(mode) = &a.stress_locale {
+            renderer.env("VACUUS_STRESS_LOCALE", mode);
         } else {
             renderer.env_remove("VACUUS_STRESS_LOCALE");
         }
@@ -757,8 +757,12 @@ fn main() -> ExitCode {
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("record")) {
             let cmd = live::Record::parse_from(std::iter::once(exe).chain(argv));
-            let action=if cmd.action=="start" {"record_start"} else {"record_stop"};
-            return cmd.live.run(action,cmd.state);
+            let action = if cmd.action == "start" {
+                "record_start"
+            } else {
+                "record_stop"
+            };
+            return cmd.live.run(action, cmd.state);
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("mcp")) {
             return mcp::Mcp::parse_from(std::iter::once(exe).chain(argv)).run();
