@@ -125,6 +125,8 @@ public class VaCuusJs : ModuleRules
 		// gamepad/keyboard presses through the production input path, and
 		// FVaCuusInputEvent's factories take FKeys (EKeys:: symbols live in
 		// InputCore, which VaCuus itself links Publicly for the same reason).
-		PrivateDependencyModuleNames.AddRange(new[] { "Core", "InputCore", "VaCuus", "VaCuusRml" });
+		// VaCuusModelChangeTest owns a UGameInstance and strong object pointers.
+		// Its DLL must link their imports directly on Windows.
+		PrivateDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "VaCuus", "VaCuusRml" });
 	}
 }
