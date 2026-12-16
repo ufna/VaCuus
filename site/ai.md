@@ -47,7 +47,19 @@ Intermediate/Preview/vacuus batch Tools/Preview/screens.json \
   --columns 4 --out Saved/Preview/review
 ```
 
-Open `sheet.png` to review the 12 cases at a glance. Give the agent `batch.json` to locate a failing action. It can [trace a winning CSS declaration](/docs/preview#inspect-a-layout), inspect [player bindings](/docs/game-input), test [world markers](/docs/markers) and [compare the result with Unreal](/docs/preview#compare-with-unreal).
+Open `sheet.png` to review the 16 cases at a glance. Give the agent `batch.json` to locate a failing action. It can [trace a winning CSS declaration](/docs/preview#inspect-a-layout), inspect [player bindings](/docs/game-input), test [world markers](/docs/markers) and [compare the result with Unreal](/docs/preview#compare-with-unreal).
+
+## Inspect the running game
+
+With [VaCuus 2.0 on master](/docs/agent-tools#connect-an-mcp-client), an agent can inspect a live view, read styles and game data, send input and capture the result. Enable the local bridge in a development build and connect your MCP client.
+
+```sh
+"$UE_EDITOR" "$UE_PROJECT" -game -VaCuusAgent=route -ExecCmds="vacuus.Feature ops"
+```
+
+Ask the agent to split a stack between two pockets and check both counts. [Replay the transfer](/docs/agent-tools#replay-in-unreal) in Preview and Unreal to catch regressions. Use [motion checks](/docs/agent-tools#detect-layout-jitter-and-inspect-cost) to check that the counters stay in place as their values change.
+
+[![Summit Ops after a stack transfer in Unreal](/features/ops.webp)](/docs/advanced-game-ui#inventory-transfers)
 
 ## Brief your agent
 
