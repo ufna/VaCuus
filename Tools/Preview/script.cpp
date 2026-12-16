@@ -1,5 +1,6 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 #include "script.h"
+#include "probe.h"
 #include "facade.h"
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/ElementText.h>
@@ -36,7 +37,8 @@ struct PreviewScript::State final : Rml::EventListener
     std::unordered_map<Rml::Element*, Rml::ElementPtr> detached;
     std::vector<std::pair<int, std::string>> listeners;
 
-    explicit State(FVaCuusScriptDocument& doc) : document(doc)
+    PreviewProbe& probe;
+    State(FVaCuusScriptDocument& doc, PreviewProbe& trace) : document(doc), probe(trace)
     {
         if (!runtime) throw std::runtime_error("QuickJS unavailable");
         JS_SetMaxStackSize(runtime, 2 * 1024 * 1024);
@@ -90,6 +92,29 @@ struct PreviewScript::State final : Rml::EventListener
         const auto value = argc > 3 ? String(ctx, argv[3]) : "";
         auto* el = self.Fetch(id);
         if (!el) return JS_NULL;
+        if (cmd == "log")
+        {
+            self.probe.Event(key, value);
+            return JS_UNDEFINED;
+        }
+        if (self.probe.profile)
+        {
+            if (cmd == "attr" && argc >= 4) self.probe.Access(el,true,el->HasAttribute(key) && el->GetAttribute<Rml::String>(key,"")==value);
+            else if (cmd == "text" && argc >= 3)
+            {
+                auto* text=rmlui_dynamic_cast<Rml::ElementText*>(el);
+                self.probe.Access(el,true,text && text->GetText()==key);
+            }
+            else if (cmd == "style")
+            {
+                const auto* old = el->GetLocalProperty(key);
+                self.probe.Access(el,true,old ? old->ToString()==value : value.empty());
+            }
+            else if (cmd=="insert" || cmd=="detach" || cmd=="del" || cmd=="addClass" || cmd=="removeClass"
+                || (cmd=="html" && argc>=3)) self.probe.Access(el,true);
+            else if (cmd.rfind("offset",0)==0 || cmd.rfind("client",0)==0 || cmd.rfind("scroll",0)==0)
+                self.probe.Access(el,argc>=3);
+        }
         if (cmd == "create" || cmd == "newText")
         {
             auto ptr = cmd == "create" ? self.document.CreateElement(key) : self.document.CreateTextNode(key);
@@ -223,7 +248,7 @@ struct PreviewScript::State final : Rml::EventListener
         }
         JS_FreeValue(ctx, result);
     }
-    void Call(const char* name, int count, JSValue* args)
+    int Call(const char* name, int count, JSValue* args)
     {
         JSValue global = JS_GetGlobalObject(ctx);
         JSValue function = JS_GetPropertyStr(ctx, global, name);
@@ -231,27 +256,52 @@ struct PreviewScript::State final : Rml::EventListener
         for (int i=0; i<count; ++i) JS_FreeValue(ctx, args[i]);
         JS_FreeValue(ctx, function);
         JS_FreeValue(ctx, global);
+        int32_t stop = 0;
+        if (JS_IsNumber(result)) JS_ToInt32(ctx, &stop, result);
         Check(result);
+        return stop;
     }
     void ProcessEvent(Rml::Event& event) override
     {
-        JSValue args[] = {Wrap(event.GetCurrentElement()), JS_NewString(ctx, event.GetType().c_str()), Wrap(event.GetTargetElement())};
-        try { Call("__dispatch", 3, args); }
+        if (probe.debug) probe.Event("event",event.GetType(),event.GetCurrentElement()->GetId());
+        JSValue params = JS_NewObject(ctx);
+        for (const auto& [key, value] : event.GetParameters())
+        {
+            using V = Rml::Variant;
+            JSValue js;
+            switch (value.GetType())
+            {
+            case V::STRING: js = JS_NewString(ctx, value.Get<Rml::String>().c_str()); break;
+            case V::INT: case V::FLOAT: case V::DOUBLE: case V::UINT:
+                js = JS_NewFloat64(ctx, value.Get<double>()); break;
+            case V::BOOL: js = JS_NewBool(ctx, value.Get<bool>()); break;
+            default: continue;
+            }
+            JS_SetPropertyStr(ctx, params, key.c_str(), js);
+        }
+        JSValue args[] = {Wrap(event.GetCurrentElement()), JS_NewString(ctx, event.GetType().c_str()), Wrap(event.GetTargetElement()), params};
+        try
+        {
+            const int stop = Call("__dispatch", 4, args);
+            if (stop == 2) event.StopImmediatePropagation();
+            else if (stop) event.StopPropagation();
+        }
         catch (const std::exception& e) { Rml::Log::Message(Rml::Log::LT_ERROR, "%s", e.what()); }
     }
 };
 
-PreviewScript::PreviewScript(FVaCuusScriptDocument& doc, const char* data, int width, int height)
+PreviewScript::PreviewScript(FVaCuusScriptDocument& doc, const char* data, int width, int height, PreviewProbe& probe, const char* locale)
 {
     if (doc.GetCapturedScripts().empty()) return;
-    state = std::make_unique<State>(doc);
+    state = std::make_unique<State>(doc,probe);
     auto* ctx = state->ctx;
     auto bootstrap = std::string("globalThis.__init = ") + Facade;
     state->Check(JS_Eval(ctx, bootstrap.c_str(), bootstrap.size(), "preview.js", JS_EVAL_TYPE_GLOBAL));
     const auto* device = std::getenv("VACUUS_INPUT_DEVICE");
     JSValue args[] = {JS_NewCFunction(ctx, State::Op, "op", 2), JS_ParseJSON(ctx, data, std::strlen(data), "models"),
-                      JS_NewInt32(ctx, width), JS_NewInt32(ctx, height), JS_NewString(ctx, device ? device : "keyboard")};
-    state->Call("__init", 5, args);
+                      JS_NewInt32(ctx, width), JS_NewInt32(ctx, height), JS_NewString(ctx, device ? device : "keyboard"),
+                      JS_NewBool(ctx,probe.debug),JS_ParseJSON(ctx,locale,std::strlen(locale),"locale")};
+    state->Call("__init", 7, args);
     for (const auto& source : doc.GetCapturedScripts())
     {
         Rml::String code = source.Content;
@@ -262,6 +312,14 @@ PreviewScript::PreviewScript(FVaCuusScriptDocument& doc, const char* data, int w
     }
 }
 PreviewScript::~PreviewScript() = default;
+
+int64_t PreviewScript::HeapBytes() const
+{
+    if (!state) return 0;
+    JSMemoryUsage usage{};
+    JS_ComputeMemoryUsage(state->runtime,&usage);
+    return usage.memory_used_size;
+}
 
 // GPU readback and encoder backpressure must not consume the script's execution budget.
 void PreviewScript::ExcludeRenderTime(std::chrono::steady_clock::duration elapsed)

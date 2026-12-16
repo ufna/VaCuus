@@ -4,6 +4,7 @@
 #include "provenance.h"
 #include "scenario.h"
 #include "audit.h"
+#include "probe.h"
 #include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/ElementUtilities.h>
@@ -37,6 +38,18 @@ static void Number(json_object* object, const char* key, double value)
 class System final : public Rml::SystemInterface
 {
 public:
+    json_object* translations = nullptr;
+    int TranslateString(Rml::String& out, const Rml::String& key) override
+    {
+        if (translations)
+            if (auto* value = json_object_object_get(translations,key.c_str()))
+            {
+                out = json_object_get_string(value);
+                return 1;
+            }
+        out = key;
+        return 0;
+    }
     double time = 0;
     int errors = 0, warnings = 0;
     Json diagnostics{json_object_new_array(), json_object_put};
@@ -172,37 +185,61 @@ static void Save(const char* path, int width, int height)
         throw std::runtime_error(png.message);
 }
 
-static void Render(json_object* report, System& system, Files& files, char** args, bool video)
+// GL state survives requests. Each capture owns a fresh RmlUi context, file cache and JS heap.
+struct ContextGL
+{
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window{nullptr, SDL_DestroyWindow};
+    std::unique_ptr<void, decltype(&SDL_GL_DeleteContext)> gl{nullptr, SDL_GL_DeleteContext};
+    ContextGL(int width, int height)
+    {
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+        SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 0);
+        window.reset(SDL_CreateWindow("preview", 0, 0, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN));
+        if (!window) throw std::runtime_error(SDL_GetError());
+        gl.reset(SDL_GL_CreateContext(window.get()));
+        if (!gl) throw std::runtime_error(SDL_GetError());
+        Rml::String message;
+        if (!RmlGL3::Initialize(&message)) throw std::runtime_error(message);
+        // Quantization noise in window-system framebuffers is not a document change.
+        glDisable(GL_DITHER);
+    }
+    ~ContextGL() { RmlGL3::Shutdown(); }
+};
+struct Graphics : ContextGL
+{
+    Images renderer;
+    Graphics(int width, int height) : ContextGL(width, height)
+    {
+        if (!renderer) throw std::runtime_error("Could not initialise GL3 renderer");
+    }
+};
+
+static void Render(std::unique_ptr<Graphics>& backend, json_object* report, System& system, Files& files, char** args, bool video)
 {
     const int width = std::stoi(args[2]), height = std::stoi(args[3]), frame = std::stoi(args[4]);
     const float dpi = std::stof(args[5]);
     if (width < 1 || height < 1 || width > 8192 || height > 8192 || int64_t(width)*height > 16777216 ||
         frame < 0 || frame > 3600 || !(dpi > 0 && dpi <= 8)) throw std::runtime_error("Invalid capture settings");
-    SDL_SetMainReady();
+    if (!backend)
+    {
+        SDL_SetMainReady();
 #ifdef __linux__
-    SDL_setenv("SDL_VIDEODRIVER", "offscreen", 0);
+        SDL_setenv("SDL_VIDEODRIVER", "offscreen", 0);
 #endif
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw std::runtime_error(SDL_GetError());
-    struct Quit { ~Quit() { SDL_Quit(); } } quit;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 0);
-    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
-        SDL_CreateWindow("preview", 0, 0, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN), SDL_DestroyWindow);
-    if (!window) throw std::runtime_error(SDL_GetError());
-    std::unique_ptr<void, decltype(&SDL_GL_DeleteContext)> gl(SDL_GL_CreateContext(window.get()), SDL_GL_DeleteContext);
-    if (!gl) throw std::runtime_error(SDL_GetError());
-    Rml::String message;
-    if (!RmlGL3::Initialize(&message)) throw std::runtime_error(message);
-    struct Unload { ~Unload() { RmlGL3::Shutdown(); } } unload;
-    // Quantization noise in window-system framebuffers is not a document change.
-    glDisable(GL_DITHER);
-    Images renderer;
-    if (!renderer) throw std::runtime_error("Could not initialise GL3 renderer");
+        if (SDL_Init(SDL_INIT_VIDEO) != 0) throw std::runtime_error(SDL_GetError());
+        backend = std::make_unique<Graphics>(width, height);
+    }
+    Images& renderer = backend->renderer;
     renderer.SetViewport(width, height);
 
+    PreviewProbe probe(report);
+    const char* localeFile=std::getenv("VACUUS_LOCALE");
+    Json locale(localeFile ? json_object_from_file(localeFile) : json_object_new_object(),json_object_put);
+    if (!locale) throw std::runtime_error("Invalid locale");
+    system.translations=Scenario::Get(locale.get(),"strings");
     Json models(*args[6] ? json_object_from_file(args[6]) : json_object_new_object(), json_object_put);
     if (!models) throw std::runtime_error("Invalid JSON model file");
     Rml::SetSystemInterface(&system);
@@ -219,8 +256,14 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     PreviewModels::Bind(*context, models.get());
     auto* document = context->LoadDocument(args[1]);
     if (!document || !FVaCuusScriptDocumentInstancer::Get().IsOurs(document)) throw std::runtime_error("Could not load document");
+    if (localeFile)
+    {
+        for (const char* name : {"lang","dir"})
+            if (auto* value=Scenario::Get(locale.get(),name))
+                document->SetAttribute(name,Rml::String(json_object_get_string(value)));
+    }
     document->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
-    PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height);
+    PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height,probe,json_object_to_json_string(locale.get()));
     const bool flash = std::getenv("VACUUS_FLASH") != nullptr;
     PreviewAudit::FlashCheck flashes;
     std::vector<unsigned char> pixels((video || flash) ? size_t(width) * height * 4 : 0);
@@ -241,8 +284,13 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     for (int tick = 0; tick <= frame; ++tick)
     {
         system.time = tick / 60.0;
+        probe.tick=tick;
+        auto phase=PreviewProbe::Clock::now();
         scripts.Tick(system.time * 1000);
+        probe.jsMs+=PreviewProbe::Since(phase);
+        phase=PreviewProbe::Clock::now();
         context->Update();
+        probe.updateMs+=PreviewProbe::Since(phase);
         if (tick == 0 && *args[10])
         {
             auto* target = document->GetElementById(args[10]);
@@ -268,7 +316,7 @@ static void Render(json_object* report, System& system, Files& files, char** arg
             }
             ++cursor;
         }
-        if (tick != frame && !flash && (!video || tick % 2)) continue;
+        if (tick != frame && !probe.active && !flash && (!video || tick % 2)) continue;
         if (tick == frame && *args[9])
         {
             auto* focus = document->GetElementById(args[9]);
@@ -283,15 +331,18 @@ static void Render(json_object* report, System& system, Files& files, char** arg
         }
         const auto start = std::chrono::steady_clock::now();
         paint();
+        probe.paintMs+=PreviewProbe::Since(start);
+        if (probe.active) probe.Sample(*document);
         if (flash || (video && tick % 2 == 0))
         {
             glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
             if (flash) flashes.Sample(pixels,tick);
             if (glGetError() != GL_NO_ERROR || (video && tick % 2 == 0 && !std::cout.write(reinterpret_cast<char*>(pixels.data()), pixels.size())))
                 throw std::runtime_error("Failed to stream preview frame");
-            scripts.ExcludeRenderTime(std::chrono::steady_clock::now() - start);
         }
+        scripts.ExcludeRenderTime(std::chrono::steady_clock::now()-start);
     }
+    probe.Finish(probe.profile ? scripts.HeapBytes() : 0);
     if (flash)
     {
         json_object_object_add(report,"flashTransitions",json_object_new_int(flashes.Peak));
@@ -301,12 +352,16 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     json_object_object_add(report, "elements", elements);
     if (cursor != json_object_array_length(actions.get())) throw std::runtime_error("Incomplete scenario");
     Walk(*document, elements, -1, std::getenv("VACUUS_STYLES") != nullptr);
+    if (localeFile)
+    {
+        const auto dir = document->GetComputedValues().direction();
+        Field(report,"direction",dir==Rml::Style::Direction::Rtl ? "rtl" : dir==Rml::Style::Direction::Ltr ? "ltr" : "auto");
+    }
     Save(args[8], width, height);
 }
 
-int main(int argc, char** argv)
+static int Capture(std::unique_ptr<Graphics>& backend, int argc, char** argv)
 {
-    if (argc != 11 && argc != 12) return 2;
     const bool video = argc == 12;
 #ifdef _WIN32
     if (video) _setmode(_fileno(stdout), _O_BINARY);
@@ -314,7 +369,7 @@ int main(int argc, char** argv)
     System system;
     Files files;
     Json output(json_object_new_object(), json_object_put);
-    try { Render(output.get(), system, files, argv, video); }
+    try { Render(backend, output.get(), system, files, argv, video); }
     catch (const std::exception& e) { system.LogMessage(Rml::Log::LT_ERROR, e.what()); }
     auto* dependencies = json_object_new_array();
     for (const auto& path : files.paths) json_object_array_add(dependencies, json_object_new_string(path.c_str()));
@@ -328,4 +383,45 @@ int main(int argc, char** argv)
     }
     else std::cout << json_object_to_json_string_ext(output.get(), JSON_C_TO_STRING_PLAIN) << std::endl;
     return system.errors ? 1 : 0;
+}
+
+int main(int argc, char** argv)
+{
+    struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    std::unique_ptr<Graphics> backend;
+    if (argc == 11 || argc == 12) return Capture(backend, argc, argv);
+    if (argc != 2 || std::string(argv[1]) != "--worker") return 2;
+    std::string line, dimensions;
+    while (std::getline(std::cin, line))
+    {
+        Json request(json_tokener_parse(line.c_str()), json_object_put);
+        if (!request) return 2;
+        auto* args = Scenario::Get(request.get(), "args");
+        auto* env = Scenario::Get(request.get(), "env");
+        if (!json_object_is_type(args, json_type_array) || json_object_array_length(args) != 10 ||
+            !json_object_is_type(env, json_type_object)) return 2;
+        char* values[11] = {argv[0]};
+        for (size_t i = 0; i < 10; ++i)
+        {
+            auto* item = json_object_array_get_idx(args, i);
+            if (!json_object_is_type(item, json_type_string)) return 2;
+            values[i+1] = const_cast<char*>(json_object_get_string(item));
+        }
+        const auto size = std::string(values[2]) + "x" + values[3];
+        if (!dimensions.empty() && dimensions != size) return 2;
+        dimensions = size;
+        for (const char* key : {"VACUUS_INPUT_DEVICE","VACUUS_SCENARIO","VACUUS_AUDIT","VACUUS_FLASH",
+                 "VACUUS_STYLES","VACUUS_PSEUDO","VACUUS_PROFILE","VACUUS_MOTION","VACUUS_DEBUG","VACUUS_LOCALE"})
+        {
+            const char* value = json_object_get_string(Scenario::Get(env, key));
+#ifdef _WIN32
+            _putenv_s(key, value ? value : "");
+#else
+            if (value) setenv(key, value, 1);
+            else unsetenv(key);
+#endif
+        }
+        Capture(backend, 11, values);
+    }
+    return 0;
 }

@@ -3,11 +3,13 @@
 #include "VaCuusScriptDocument.h"
 #include <memory>
 #include <chrono>
+class PreviewProbe;
 
 class PreviewScript
 {
 public:
-    PreviewScript(FVaCuusScriptDocument& document, const char* data, int width, int height);
+    PreviewScript(FVaCuusScriptDocument& document, const char* data, int width, int height, PreviewProbe& probe, const char* locale);
+    int64_t HeapBytes() const;
     ~PreviewScript();
     void Flush();
     void InputDevice(const char* device);

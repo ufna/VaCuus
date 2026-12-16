@@ -3,7 +3,10 @@ mod audit;
 mod batch;
 mod benchmark;
 mod engine;
+mod inspect;
+mod mcp;
 mod scenario;
+mod server;
 use anyhow::{Context, Result, bail, ensure};
 use clap::Parser;
 use serde_json::{Value, json};
@@ -77,6 +80,24 @@ struct Preview {
     /// Stress-test colour distinctions in the PNG
     #[arg(long, conflicts_with="video",value_parser=["gray","protan","deutan","tritan"])]
     simulate: Option<String>,
+    /// Record per-ID position and size ranges across all ticks
+    #[arg(long)]
+    motion: bool,
+    /// Assert an element remains visible and stationary (repeatable)
+    #[arg(long)]
+    stable: Vec<String>,
+    /// Allowed total excursion per axis in physical pixels
+    #[arg(long, default_value_t = 0.5)]
+    max_shift: f64,
+    /// Attribute DOM writes and layout reads to IDs and sample JS heap, subtree and phase costs
+    #[arg(long)]
+    profile: bool,
+    /// Include timed console messages, JS listeners and host emits
+    #[arg(long)]
+    debug: bool,
+    /// Translation JSON containing lang, dir and strings. Enables layout and glyph checks
+    #[arg(long)]
+    locale: Option<PathBuf>,
     /// Capture after this many fixed 60 Hz ticks
     #[arg(long,default_value_t=2,value_parser=clap::value_parser!(u32).range(0..=3600))]
     frame: u32,
@@ -269,7 +290,12 @@ struct Capture {
     inputs: BTreeMap<PathBuf, Stamp>,
 }
 impl Capture {
-    fn new(args: Preview) -> Result<Self> {
+    fn new(mut args: Preview) -> Result<Self> {
+        ensure!(
+            args.max_shift.is_finite() && args.max_shift >= 0.0,
+            "invalid motion threshold"
+        );
+        args.layout |= args.locale.is_some();
         ensure!(
             !args.video || (args.size.0.is_multiple_of(2) && args.size.1.is_multiple_of(2)),
             "video requires even viewport dimensions"
@@ -320,6 +346,7 @@ impl Capture {
             args.data.as_ref(),
             args.baseline.as_ref(),
             args.scenario.as_ref(),
+            args.locale.as_ref(),
         ]
         .into_iter()
         .flatten()
@@ -343,7 +370,7 @@ impl Capture {
         })
     }
 
-    fn render(&mut self) -> Result<bool> {
+    fn render(&mut self, mut worker: Option<&mut Option<server::Worker>>) -> Result<Value> {
         let start = Instant::now();
         let a = &self.args;
         let dir = self.output.parent().unwrap();
@@ -358,9 +385,20 @@ impl Capture {
         let mut renderer = Command::new(&self.renderer);
         renderer
             .env_remove("VACUUS_SCENARIO")
-            .env_remove("VACUUS_STYLES");
+            .env_remove("VACUUS_STYLES")
+            .env_remove("VACUUS_LOCALE");
+        let locale = if let Some(path) = &a.locale {
+            let spec = inspect::locale(path)?;
+            renderer.env("VACUUS_LOCALE", path.canonicalize()?);
+            Some(spec)
+        } else {
+            None
+        };
         for (key, on) in [
             ("VACUUS_PSEUDO", a.pseudo),
+            ("VACUUS_MOTION", a.motion || !a.stable.is_empty()),
+            ("VACUUS_PROFILE", a.profile),
+            ("VACUUS_DEBUG", a.debug),
             ("VACUUS_FLASH", a.flash_check),
             ("VACUUS_AUDIT", a.layout || a.contrast.is_some()),
         ] {
@@ -464,6 +502,8 @@ impl Capture {
                 movie = Some(mp4);
             }
             (rendered, fs::read(metadata.path())?)
+        } else if let Some(slot) = worker.as_deref_mut() {
+            server::Worker::render(slot, &renderer, a.size)?
         } else {
             let raw = renderer.output()?;
             ensure!(
@@ -503,6 +543,7 @@ impl Capture {
             a,
         );
         scenario::check(&report, &mut issues);
+        inspect::analyze(&mut report, a, frame, locale.as_ref(), &mut issues)?;
         audit::inspect(&mut report, a, &mut issues);
         if a.pseudo {
             report["pseudo"] = json!(true);
@@ -541,6 +582,9 @@ impl Capture {
             mp4.persist(&path)?;
             report["video"] = json!(path);
         }
+        if let Some(Some(worker)) = worker {
+            report["workerPid"] = json!(worker.pid());
+        }
         report["ok"] = json!(ok);
         report["issues"] = json!(issues);
         report["size"] = json!(a.size);
@@ -565,14 +609,20 @@ impl Capture {
                 .map(Vec::len)
                 .unwrap_or_default()
         );
+        report.as_object_mut().unwrap().remove("motion");
         report.as_object_mut().unwrap().remove("elements");
         report.as_object_mut().unwrap().remove("dependencies");
-        writeln!(std::io::stdout().lock(), "{report}")?;
-        Ok(ok)
+        Ok(report)
     }
     fn run(&mut self) -> Result<bool> {
+        let mut worker = None;
         loop {
-            let result = self.render();
+            let result = self
+                .render(self.args.watch.then_some(&mut worker))
+                .and_then(|report| {
+                    writeln!(std::io::stdout().lock(), "{report}")?;
+                    Ok(report["ok"] == true)
+                });
             if let Err(e) = &result {
                 // Invalidate only our own previous report. An input may itself be named scene.json.
                 let path = self.output.with_extension("json");
@@ -652,6 +702,12 @@ fn main() -> ExitCode {
         let mut argv = std::env::args_os();
         let exe = argv.next().unwrap();
         let command = argv.next();
+        if command.as_deref() == Some(std::ffi::OsStr::new("mcp")) {
+            return mcp::Mcp::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
+        if command.as_deref() == Some(std::ffi::OsStr::new("serve")) {
+            return server::Serve::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
         if command.as_deref() == Some(std::ffi::OsStr::new("batch")) {
             return batch::Batch::parse_from(std::iter::once(exe).chain(argv)).run();
         }
@@ -662,7 +718,7 @@ fn main() -> ExitCode {
             return benchmark::Bench::parse_from(std::iter::once(exe).chain(argv)).run();
         }
         if command.as_deref() != Some(std::ffi::OsStr::new("preview")) {
-            bail!("usage: vacuus <preview|batch|verify-engine|benchmark> --help")
+            bail!("usage: vacuus <preview|serve|mcp|batch|verify-engine|benchmark> --help")
         }
         let args = Preview::parse_from(std::iter::once(exe).chain(argv));
         Capture::new(args)?.run()

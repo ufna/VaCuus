@@ -44,6 +44,8 @@ async function main() {
 	switch (command) {
 		case 'batch':
 		case 'verify-engine':
+		case 'serve':
+		case 'mcp':
 		case 'benchmark':
 		case 'preview': {
 			const exe = join(PLUGIN_ROOT, 'Intermediate', 'Preview', process.platform === 'win32' ? 'vacuus.exe' : 'vacuus');
@@ -88,7 +90,7 @@ async function main() {
 			break;
 	}
 
-	console.error('usage: vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
+	console.error('usage: vacuus mcp --help | vacuus serve --help | vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
 	console.error('       build --app <dir> [--devui-dir <dir>] | dev --app <dir> [--devui-dir <dir>] |');
 	console.error('       lint <files...> | symbolicate --bundle <js> [--stack <file>] | manifest [--check]');
 	return 2;

@@ -1,0 +1,9 @@
+{
+    "FileVersion": 3,
+    "Modules": [{"Name": "ReaderProbe", "Type": "Runtime", "LoadingPhase": "Default"}],
+    "Plugins": [
+        {"Name": "ScreenReader", "Enabled": true},
+        {"Name": "TextToSpeech", "Enabled": true},
+        {"Name": "VaCuus", "Enabled": true}
+    ]
+}

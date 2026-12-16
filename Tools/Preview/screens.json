@@ -3,6 +3,13 @@
   "devices": ["keyboard", "gamepad"],
   "screens": [
     {
+      "name": "summit-ops",
+      "document": "../../Content/DevUI/SummitOps/ops.rml",
+      "scenario": "../../Web/apps/summit-ops/drag.json",
+      "strict": true,
+      "a11y": true
+    },
+    {
       "name": "trail",
       "document": "../../Content/DevUI/TrailConsole/trail.rml",
       "scenario": "../../Web/apps/trail-console/scenario.json",

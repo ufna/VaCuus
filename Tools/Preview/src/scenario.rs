@@ -27,6 +27,12 @@ pub fn load(path: &Path) -> Result<(Value, u32)> {
             "click" | "activate" | "focus" | "text" | "key" | "hover" => {
                 ensure!(string(arg), "step {index}: {op} needs a nonempty string");
             }
+            "drag" => ensure!(
+                arg.as_object().is_some_and(|o| o.len() == 2)
+                    && string(&arg["from"])
+                    && string(&arg["to"]),
+                "step {index}: drag needs from and to element IDs"
+            ),
             "device" => ensure!(
                 matches!(arg.as_str(), Some("keyboard" | "gamepad" | "touch")),
                 "step {index}: invalid device"

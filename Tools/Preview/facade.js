@@ -1,5 +1,5 @@
 // Static capture host. All layout, selectors and node ownership stay with RmlUi.
-((op, models, width, height, inputDevice) => {
+((op, models, width, height, inputDevice, debug, locale) => {
     const cache = new Map();
     const wrap = id => id ? (cache.get(id) || cache.set(id, new Element(id)).get(id)) : null;
     const kebab = name => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
@@ -91,14 +91,17 @@
     }
     Object.assign(globalThis, {
         document, window: globalThis,
-        console: {log:empty,info:empty,debug:empty,warn:(...s)=>op(1,'warn',s.join(' ')),error:(...s)=>op(1,'error',s.join(' '))},
+        console: {log:debug?(...s)=>op(1,'log','log',s.join(' ')):empty,
+            info:debug?(...s)=>op(1,'log','info',s.join(' ')):empty,
+            debug:debug?(...s)=>op(1,'log','debug',s.join(' ')):empty,
+            trace:debug?(...s)=>op(1,'log','trace',s.join(' ')+'\n'+new Error().stack):empty,warn:(...s)=>op(1,'warn',s.join(' ')),error:(...s)=>op(1,'error',s.join(' '))},
         vacuus: {
-            view:{width,height}, emit:empty,
+            view:{width,height,safeArea:{left:0,top:0,right:0,bottom:0}}, emit:debug?(name)=>op(1,'log','emit',String(name)):empty,
             inputDevice:() => inputDevice,
             onInputDeviceChange:fn => {deviceListeners.add(fn); return () => deviceListeners.delete(fn);},
             onModelChange:() => empty,
             model: name => ({ get: path => lookup(models[name],path) }),
-            translate: (key, values) => key.replace(/\{([^{}]+)\}/g, (s,k)=>values?.[k] ?? s)
+            translate: (key, values) => (Object.hasOwn(locale.strings || {},key) ? locale.strings[key] : key).replace(/\{([^{}]+)\}/g, (s,k)=>values?.[k] ?? s)
         },
         performance:{now:()=>time},
         requestAnimationFrame: fn => {frames.set(++serial,fn); return serial;},
@@ -121,10 +124,19 @@
             }
             for (const [id,fn] of pending) if (frames.delete(id)) fn(time);
         },
-        __dispatch: (key,type,target) => {
+        __dispatch: (key,type,target,params) => {
             const node=wrap(key);
-            const event={type,target:wrap(target),currentTarget:node,params:{}};
-            for (const fn of node.listeners.get(type) || []) fn.call(node,event);
+            let stop=0;
+            const event={type,target:wrap(target),currentTarget:node,params,
+                preventDefault(){stop ||= 1;},stopPropagation(){stop ||= 1;},stopImmediatePropagation(){stop=2;}};
+            for(const [name,alias] of Object.entries({mouse_x:'mouseX',mouse_y:'mouseY',button:'button',
+                key_identifier:'keyIdentifier',text:'text',shift_key:'shiftKey',ctrl_key:'ctrlKey',alt_key:'altKey',meta_key:'metaKey'}))
+                if (name in params) event[alias]=name.endsWith('_key') ? !!params[name] : params[name];
+            for (const fn of [...(node.listeners.get(type) || [])]) {
+                fn.call(node,event);
+                if (stop===2) break;
+            }
+            return stop;
         }
     });
 })

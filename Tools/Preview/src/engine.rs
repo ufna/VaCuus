@@ -20,6 +20,9 @@ pub struct Verify {
     /// Number of 60 Hz updates, starting at time zero.
     #[arg(long, default_value_t=8,value_parser=clap::value_parser!(u32).range(1..=120))]
     pulses: u32,
+    /// Replay the same timed interactions in both renderers, including state assertions
+    #[arg(long)]
+    scenario: Option<PathBuf>,
     #[arg(long, default_value_t = 0)]
     max_changed: usize,
     #[arg(long, default_value_t = 0)]
@@ -30,7 +33,15 @@ pub struct Verify {
 }
 
 impl Verify {
-    pub fn run(self) -> Result<bool> {
+    pub fn run(mut self) -> Result<bool> {
+        let replay = self
+            .scenario
+            .as_ref()
+            .map(|p| scenario::load(p))
+            .transpose()?;
+        if let Some((_, ticks)) = &replay {
+            self.pulses = self.pulses.max(ticks + 1);
+        }
         let project = self.project.canonicalize().context("missing .uproject")?;
         ensure!(
             project.is_file() && project.extension().is_some_and(|s| s == "uproject"),
@@ -93,8 +104,24 @@ impl Verify {
             .join("Saved/Automation/VaCuus")
             .join(format!("{id}.png"));
         ensure!(!source.exists(), "stale engine capture");
+        let actions = source.with_extension("actions");
+        let trace = source.with_extension("trace");
+        let _cleanup = if let Some((steps, _)) = &replay {
+            ensure!(!trace.exists(), "stale engine trace");
+            fs::create_dir_all(source.parent().unwrap())?;
+            let mut file = NamedTempFile::new_in(source.parent().unwrap())?;
+            serde_json::to_writer(&mut file, steps)?;
+            file.persist_noclobber(&actions)?;
+            Some((
+                tempfile::TempPath::try_from_path(&actions)?,
+                tempfile::TempPath::try_from_path(&trace)?,
+            ))
+        } else {
+            None
+        };
         let mut child = Command::new(editor)
             .arg(&project)
+            .args(self.scenario.as_ref().map(|_| "-VaCuusReplay"))
             .args([
                 "-unattended",
                 "-nosplash",
@@ -136,7 +163,7 @@ impl Verify {
             log.display()
         );
         let before = decode(&reference, self.size)?;
-        let (capture, info) = super::run_capture(&[
+        let mut args = vec![
             "preview".into(),
             doc.into_os_string(),
             "--frame".into(),
@@ -151,7 +178,35 @@ impl Verify {
             self.max_changed.to_string().into(),
             "--tolerance".into(),
             self.tolerance.to_string().into(),
-        ])?;
+        ];
+        let mut issues = Vec::new();
+        if let Some(scenario_path) = self.scenario {
+            args.extend(["--scenario".into(), scenario_path.into_os_string()]);
+            let steps: Vec<Value> = serde_json::from_slice(
+                &fs::read(&trace).context("engine did not export a scenario trace")?,
+            )?;
+            let actions = replay.as_ref().unwrap().0.as_array().unwrap();
+            ensure!(steps.len() == actions.len(), "engine skipped steps");
+            for (step, action) in steps.iter().zip(actions) {
+                ensure!(
+                    ["step", "tick", "op"]
+                        .iter()
+                        .all(|k| step[*k] == action[*k]),
+                    "mismatched engine timeline"
+                );
+                if step["ok"] != true {
+                    issues.push(json!({"code":"engine-action","result":step}));
+                }
+                if step["op"] == "expect" && step["ok"] == true {
+                    ensure!(step["expect"] == action["arg"], "missing engine assertion");
+                }
+            }
+            let report = json!({"steps":steps});
+            scenario::check(&report, &mut issues);
+            fs::write(out.join("unreal.json"), serde_json::to_vec_pretty(&report)?)?;
+        }
+        let (capture, info) = super::run_capture(&args)?;
+        let capture = capture && issues.is_empty();
         ensure!(
             info["changedPixels"].is_number(),
             "Preview comparison did not run: {info}"
@@ -177,7 +232,7 @@ impl Verify {
         }
         let diff = out.join("diff.png");
         super::write_png(&diff, self.size, &pixels)?;
-        let summary = json!({"ok":capture,"document":relative,"pulses":self.pulses,"size":self.size,"tolerance":self.tolerance,"maxChanged":self.max_changed,"changedPixels":info["changedPixels"],"preview":info["image"],"engine":reference,"diff":diff,"log":log});
+        let summary = json!({"ok":capture,"engineIssues":issues,"previewIssues":info["issues"],"document":relative,"pulses":self.pulses,"size":self.size,"tolerance":self.tolerance,"maxChanged":self.max_changed,"changedPixels":info["changedPixels"],"preview":info["image"],"engine":reference,"diff":diff,"log":log});
         fs::write(
             out.join("comparison.json"),
             serde_json::to_vec_pretty(&summary)?,

@@ -1,6 +1,7 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 #pragma once
 #include "script.h"
+#include "VaCuusScenario.h"
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <RmlUi/Core/ElementText.h>
@@ -16,41 +17,8 @@ inline json_object* Get(json_object* object, const char* field)
     return json_object_object_get(object, field);
 }
 
-inline void Text(Rml::Element& node, Rml::String& out)
-{
-    if (auto* t = rmlui_dynamic_cast<Rml::ElementText*>(&node)) out += t->GetText();
-    for (int i = 0; i < node.GetNumChildren(); ++i) Text(*node.GetChild(i), out);
-}
-
-inline bool Visible(Rml::Element* node, Rml::Context& context, Rml::Rectanglef& box)
-{
-    if (!node || !node->IsVisible(true) || !Rml::ElementUtilities::GetBoundingBox(box,node,Rml::BoxArea::Border))
-        return false;
-    const auto origin = box.Position();
-    const auto size = box.Size();
-    const auto viewport = context.GetDimensions();
-    return size.x > 0 && size.y > 0 && origin.x < viewport.x && origin.y < viewport.y &&
-        origin.x + size.x > 0 && origin.y + size.y > 0;
-}
-
-inline void Key(Rml::Context& context, const std::string& name)
-{
-    using namespace Rml::Input;
-    static const std::pair<const char*,KeyIdentifier> Keys[] = {
-        {"tab",KI_TAB}, {"shift+tab",KI_TAB}, {"enter",KI_RETURN}, {"escape",KI_ESCAPE},
-        {"left",KI_LEFT}, {"right",KI_RIGHT}, {"up",KI_UP}, {"down",KI_DOWN}, {"space",KI_SPACE},
-        {"backspace",KI_BACK}, {"delete",KI_DELETE}, {"home",KI_HOME}, {"end",KI_END},
-        {"pageup",KI_PRIOR}, {"pagedown",KI_NEXT}
-    };
-    KeyIdentifier key = KI_UNKNOWN;
-    for (const auto& pair : Keys) if (name == pair.first) key = pair.second;
-    if (name.size()==1 && name[0]>='a' && name[0]<='z') key = KeyIdentifier(KI_A + (name[0]-'a'));
-    if (name.size()==1 && name[0]>='0' && name[0]<='9') key = KeyIdentifier(KI_0 + (name[0]-'0'));
-    if (key==KI_UNKNOWN) throw std::runtime_error("Unknown scenario key: " + name);
-    const int modifiers = name == "shift+tab" ? KM_SHIFT : 0;
-    context.ProcessKeyDown(key, modifiers);
-    context.ProcessKeyUp(key, modifiers);
-}
+using VaCuusScenario::Text;
+using VaCuusScenario::Visible;
 
 inline void Run(json_object* action, json_object* trace, Rml::Context& context, Rml::ElementDocument& document, PreviewScript& scripts)
 {
@@ -81,7 +49,20 @@ inline void Run(json_object* action, json_object* trace, Rml::Context& context, 
         return;
     }
     const std::string value = json_object_get_string(arg);
-    if (op=="key") Key(context, value);
+    if (op=="drag")
+    {
+        if (!VaCuusScenario::Drag(context,document,json_object_get_string(Get(arg,"from")),json_object_get_string(Get(arg,"to"))))
+            throw std::runtime_error("Drag target unavailable");
+    }
+    else if (op=="key")
+    {
+        if (value=="back")
+        {
+            if (auto* focus=context.GetFocusElement(); focus && focus->DispatchEvent("vacuusback", {}))
+                document.Focus();
+        }
+        else if (!VaCuusScenario::Key(context, value)) throw std::runtime_error("Unknown scenario key: " + value);
+    }
     else if (op=="device") scripts.InputDevice(value.c_str());
     else if (op=="text")
     {

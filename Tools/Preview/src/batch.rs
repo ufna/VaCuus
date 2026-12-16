@@ -29,6 +29,7 @@ pub struct Batch {
 struct Manifest {
     sizes: Vec<String>,
     devices: Option<Vec<String>>,
+    locales: Option<Vec<PathBuf>>,
     screens: Vec<Screen>,
 }
 #[derive(Deserialize)]
@@ -39,6 +40,11 @@ struct Screen {
     root: Option<PathBuf>,
     data: Option<PathBuf>,
     scenario: Option<PathBuf>,
+    font: Option<PathBuf>,
+    stable: Option<Vec<String>>,
+    max_shift: Option<f64>,
+    #[serde(default)]
+    profile: bool,
     frame: Option<u32>,
     dpi: Option<f32>,
     expect: Option<Vec<String>>,
@@ -112,11 +118,34 @@ impl Batch {
         let root = file.parent().unwrap();
         let m: Manifest = serde_json::from_slice(&fs::read(&file)?)?;
         let devices = m.devices.unwrap_or_else(|| vec!["keyboard".to_owned()]);
+        let mut locales = vec![(String::new(), None)];
+        if let Some(paths) = m.locales {
+            ensure!(paths.len() <= 128, "too many locales");
+            locales.clear();
+            let mut required = HashSet::new();
+            for path in paths {
+                let path = root.join(path);
+                let spec = inspect::locale(&path)?;
+                let strings = spec["strings"].as_object().unwrap();
+                if locales.is_empty() {
+                    required.extend(strings.keys().cloned());
+                }
+                for key in &required {
+                    ensure!(
+                        strings.contains_key(key),
+                        "{} missing translation {key}",
+                        path.display()
+                    );
+                }
+                locales.push((format!("-{}", spec["lang"].as_str().unwrap()), Some(path)));
+            }
+        }
         let count = m
             .screens
             .len()
             .saturating_mul(m.sizes.len())
-            .saturating_mul(devices.len());
+            .saturating_mul(devices.len())
+            .saturating_mul(locales.len());
         ensure!((1..=128).contains(&count), "expected 1 to 128 captures");
         let columns = self.columns.min(count as u32);
         let dims = (columns * TILE.0, (count as u32).div_ceil(columns) * TILE.1);
@@ -137,79 +166,93 @@ impl Batch {
                         .all(|c| c.is_ascii_alphanumeric() || b"_-".contains(&c)),
                 "invalid screen name"
             );
-            for resolution in &m.sizes {
-                let dimensions = size(resolution)?;
-                for device in &devices {
-                    ensure!(
-                        matches!(device.as_str(), "keyboard" | "gamepad" | "touch"),
-                        "unknown device"
-                    );
-                    let key = format!("{}-{}x{}-{device}", screen.name, dimensions.0, dimensions.1);
-                    ensure!(
-                        names.insert(key.to_ascii_lowercase()),
-                        "duplicate case {key}"
-                    );
-                    let filename = format!("{key}.png");
-                    let image = out.join(&filename);
-                    let mut args = vec![
-                        "preview".into(),
-                        root.join(&screen.document).into_os_string(),
-                        "--size".into(),
-                        resolution.into(),
-                        "--input-device".into(),
-                        device.into(),
-                        "--out".into(),
-                        image.clone().into_os_string(),
-                    ];
-                    for (flag, value) in [
-                        ("--root", &screen.root),
-                        ("--data", &screen.data),
-                        ("--scenario", &screen.scenario),
-                    ] {
-                        if let Some(value) = value {
-                            args.extend([flag.into(), root.join(value).into_os_string()]);
+            for (suffix, language) in &locales {
+                for resolution in &m.sizes {
+                    let dimensions = size(resolution)?;
+                    for device in &devices {
+                        ensure!(
+                            matches!(device.as_str(), "keyboard" | "gamepad" | "touch"),
+                            "unknown device"
+                        );
+                        let key = format!(
+                            "{}-{}x{}-{device}{suffix}",
+                            screen.name, dimensions.0, dimensions.1
+                        );
+                        ensure!(
+                            names.insert(key.to_ascii_lowercase()),
+                            "duplicate case {key}"
+                        );
+                        let filename = format!("{key}.png");
+                        let image = out.join(&filename);
+                        let mut args = vec![
+                            "preview".into(),
+                            root.join(&screen.document).into_os_string(),
+                            "--size".into(),
+                            resolution.into(),
+                            "--input-device".into(),
+                            device.into(),
+                            "--out".into(),
+                            image.clone().into_os_string(),
+                        ];
+                        for (flag, value) in [
+                            ("--root", &screen.root),
+                            ("--data", &screen.data),
+                            ("--scenario", &screen.scenario),
+                            ("--locale", language),
+                        ] {
+                            if let Some(value) = value {
+                                args.extend([flag.into(), root.join(value).into_os_string()]);
+                            }
                         }
-                    }
-                    for (flag, value) in [
-                        ("--frame", screen.frame.map(|v| v.to_string())),
-                        ("--dpi", screen.dpi.map(|v| v.to_string())),
-                        ("--contrast", screen.contrast.map(|v| v.to_string())),
-                        ("--simulate", screen.simulate.clone()),
-                    ] {
-                        if let Some(value) = value {
-                            args.extend([flag.into(), value.into()]);
+                        for (flag, value) in [
+                            ("--frame", screen.frame.map(|v| v.to_string())),
+                            ("--max-shift", screen.max_shift.map(|v| v.to_string())),
+                            ("--dpi", screen.dpi.map(|v| v.to_string())),
+                            ("--contrast", screen.contrast.map(|v| v.to_string())),
+                            ("--simulate", screen.simulate.clone()),
+                        ] {
+                            if let Some(value) = value {
+                                args.extend([flag.into(), value.into()]);
+                            }
                         }
-                    }
-                    for (flag, on) in [
-                        ("--strict", screen.strict),
-                        ("--styles", screen.styles),
-                        ("--a11y", screen.a11y),
-                        ("--layout", screen.layout),
-                        ("--pseudo", screen.pseudo),
-                    ] {
-                        if on {
-                            args.push(flag.into());
+                        for (flag, on) in [
+                            ("--strict", screen.strict),
+                            ("--profile", screen.profile),
+                            ("--styles", screen.styles),
+                            ("--a11y", screen.a11y),
+                            ("--layout", screen.layout),
+                            ("--pseudo", screen.pseudo),
+                        ] {
+                            if on {
+                                args.push(flag.into());
+                            }
                         }
+                        if let Some(font) = &screen.font {
+                            args.extend(["--font".into(), font.into()]);
+                        }
+                        for id in screen.stable.iter().flatten() {
+                            args.extend(["--stable".into(), id.into()]);
+                        }
+                        for id in screen.expect.iter().flatten() {
+                            args.extend(["--expect".into(), id.into()]);
+                        }
+                        if let Some(base) = &self.baseline {
+                            args.extend([
+                                "--baseline".into(),
+                                base.join(&filename).into_os_string(),
+                                "--tolerance".into(),
+                                self.tolerance.to_string().into(),
+                                "--max-changed".into(),
+                                self.max_changed.to_string().into(),
+                            ]);
+                        }
+                        jobs.push(Job {
+                            key,
+                            args,
+                            size: dimensions,
+                            image,
+                        });
                     }
-                    for id in screen.expect.iter().flatten() {
-                        args.extend(["--expect".into(), id.into()]);
-                    }
-                    if let Some(base) = &self.baseline {
-                        args.extend([
-                            "--baseline".into(),
-                            base.join(&filename).into_os_string(),
-                            "--tolerance".into(),
-                            self.tolerance.to_string().into(),
-                            "--max-changed".into(),
-                            self.max_changed.to_string().into(),
-                        ]);
-                    }
-                    jobs.push(Job {
-                        key,
-                        args,
-                        size: dimensions,
-                        image,
-                    });
                 }
             }
         }

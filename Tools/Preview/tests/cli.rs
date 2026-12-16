@@ -757,3 +757,168 @@ fn batch_keeps_all_results_when_a_baseline_changes() {
     assert_eq!(details["cases"][0]["case"], "hud-120x80-gamepad");
     assert_eq!(details["cases"][0]["result"]["changedPixels"], 120 * 80);
 }
+
+fn stdio(scene: &Scene, args: &[&str], input: &[Value]) -> Vec<Value> {
+    use std::io::Write;
+    let mut child = Command::new(scene.preview().get_program())
+        .current_dir(scene.0.path())
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut pipe = child.stdin.take().unwrap();
+    for request in input {
+        writeln!(pipe, "{request}").unwrap();
+    }
+    drop(pipe);
+    let result = child.wait_with_output().unwrap();
+    assert!(result.status.success(), "{result:?}");
+    String::from_utf8(result.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect()
+}
+
+#[test]
+fn warm_renderer_resets_vm_and_options_even_after_bad_source() {
+    let scene = Scene::new(
+        r#"<rml><head><style>body{display:block;width:100%;height:100%;font-family:LatoLatin;font-size:15px;}</style>
+    <script>if(globalThis.loaded)throw Error('leaked VM');globalThis.loaded=true;console.log('fresh');</script></head><body>Hi</body></rml>"#,
+    );
+    scene.write(
+        "bad.rml",
+        "<rml><head><script>throw Error('bad input')</script></head><body/></rml>",
+    );
+    let out = stdio(
+        &scene,
+        &["serve"],
+        &[
+            json!({"id":1,"args":["scene.rml","--out","a.png","--size","300x120","--debug","--profile"]}),
+            json!({"id":2,"args":["bad.rml","--out","b.png","--size","300x120"]}),
+            json!({"id":3,"args":["scene.rml","--out","c.png","--size","300x120","--baseline","a.png"]}),
+        ],
+    );
+    assert_eq!(out.len(), 3);
+    assert_eq!(out[0]["debug"][0]["message"], "fresh", "{out:?}");
+    assert!(
+        out[0]["workerPid"].is_number() && out[0]["profile"]["jsHeapBytes"].as_f64().unwrap() > 0.
+    );
+    assert_eq!(out[1]["ok"], false);
+    assert_eq!(out[2]["workerPid"], out[0]["workerPid"]);
+    assert_eq!(out[2]["changedPixels"], 0);
+    assert_eq!(out[2]["ok"], true);
+    assert!(out[2].get("debug").is_none() && out[2].get("motionSummary").is_none());
+}
+
+#[test]
+fn motion_catches_transient_sibling_jitter_even_at_identical_endpoints() {
+    let scene = Scene::new(
+        r#"<rml><head><style>body{display:flex;width:330px;height:40px;}div{width:30px;height:30px;}</style>
+    <script>setTimeout(()=>{document.getElementById('score').style.width='52px'},12);
+    setTimeout(()=>{document.getElementById('score').style.width='30px'},28)</script></head>
+    <body><div id="score"/><div id="unit"/></body></rml>"#,
+    );
+    let report = scene.run(
+        "view.png",
+        &[
+            "--frame",
+            "3",
+            "--stable",
+            "score",
+            "--stable",
+            "unit",
+            "--profile",
+        ],
+        1,
+    );
+    let issues = report["issues"].as_array().unwrap();
+    assert_eq!(issues.len(), 2, "{report}");
+    assert_eq!(issues[0]["range"][2], 22.0);
+    assert_eq!(issues[1]["range"][0], 22.0);
+    assert_eq!(issues[1]["code"], "layout-shift");
+    assert_eq!(report["motionSummary"]["writes"][0]["id"], "score");
+    assert_eq!(report["motionSummary"]["writes"][0]["count"], 2);
+    scene.run("pass.png", &["--stable", "unit", "--max-shift", "22"], 0);
+}
+
+#[test]
+fn locale_exercises_real_text_direction_clipping_and_glyph_coverage() {
+    let scene = Scene::new(
+        r#"<rml><head><style>body{display:block;width:100%;height:100%;font-family:LatoLatin;font-size:16px;}
+    div{display:block;width:80px;height:20px;overflow:hidden;white-space:nowrap;}</style></head>
+    <body><div id="label">start</div></body></rml>"#,
+    );
+    scene.write(
+        "ok.json",
+        r#"{"lang":"en","dir":"ltr","strings":{"start":"Launch"}}"#,
+    );
+    scene.run("view.png", &["--locale", "ok.json"], 0);
+    assert!(
+        scene.details()["elements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["text"] == "Launch")
+    );
+    scene.write(
+        "test.json",
+        r#"{"lang":"ar","dir":"rtl","strings":{"start":"Extra long name for testing \u0378"}}"#,
+    );
+    let report = scene.run("view.png", &["--locale", "test.json"], 1);
+    assert_eq!(report["direction"], "rtl");
+    for code in ["missing-glyph", "clipped-content"] {
+        assert!(
+            report["issues"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v["code"] == code),
+            "{report}"
+        );
+    }
+    scene.write("batch.json",r#"{"locales":["ok.json","test.json"],"sizes":["330x100"],"screens":[{"name":"launch","document":"scene.rml"}]}"#);
+    let result = Command::new(scene.preview().get_program())
+        .current_dir(scene.0.path())
+        .args(["batch", "batch.json", "--out", "audit"])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(1), "{result:?}");
+    for lang in ["en", "ar"] {
+        assert!(
+            scene
+                .0
+                .path()
+                .join(format!("audit/launch-330x100-keyboard-{lang}.png"))
+                .is_file()
+        );
+    }
+}
+
+#[test]
+fn mcp_negotiates_and_rejects_access_outside_its_asset_root() {
+    let scene = Scene::new("<rml><body/></rml>");
+    scene.write("outside.rml", "<rml><body/></rml>");
+    fs::create_dir(scene.0.path().join("assets")).unwrap();
+    scene.write("assets/inside.rml", "<rml><body/></rml>");
+    let out = stdio(
+        &scene,
+        &["mcp", "--root", "assets"],
+        &[
+            json!({"id":1,"jsonrpc":"2.0","method":"initialize","params":{"protocolVersion":"2025-06-18"}}),
+            json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+            json!({"id":2,"jsonrpc":"2.0","method":"tools/list"}),
+            json!({"id":3,"jsonrpc":"2.0","method":"tools/call","params":{"name":"vacuus_preview","arguments":{"document":"../outside.rml"}}}),
+            json!({"id":4,"jsonrpc":"2.0","method":"tools/call","params":{"name":"vacuus_preview","arguments":{"document":"inside.rml","size":"40x40"}}}),
+            json!({"id":5,"jsonrpc":"2.0","method":"tools/call","params":{"name":"vacuus_preview","arguments":{"document":"inside.rml","out":"untrusted.png"}}}),
+        ],
+    );
+    assert_eq!(out.len(), 5);
+    assert_eq!(out[0]["result"]["protocolVersion"], "2025-06-18");
+    assert_eq!(out[1]["result"]["tools"].as_array().unwrap().len(), 1);
+    assert_eq!(out[2]["result"]["isError"], true);
+    assert_eq!(out[3]["result"]["content"][1]["mimeType"], "image/png");
+    assert_eq!(out[4]["result"]["isError"], true);
+    assert!(!scene.0.path().join("untrusted.png").exists());
+}
