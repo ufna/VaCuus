@@ -1,11 +1,13 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
-import { h, useLayoutEffect, useRef, useState } from './index.js';
+import { h, useLayoutEffect, useMemo, useRef, useState } from './index.js';
 import { graphemeEnds } from './graphemes';
+import { usePlayerPreferences } from './preferences';
+import { plainText, renderRuns, styledRuns, type DialogueText } from './rich-text';
 
 export type RevealReason = 'complete' | 'skipped' | 'instant';
 export type TypewriterProps = {
 	id: string;
-	text: string;
+	text: DialogueText;
 	/** Extended grapheme clusters per second. Zero displays the whole line. */
 	speed?: number;
 	/** Reveal the current line immediately. Reset when advancing to the next line. */
@@ -15,11 +17,13 @@ export type TypewriterProps = {
 	onComplete?: (reason: RevealReason) => void;
 };
 
-function Line({id, text, speed = 32, skip = false, instant = false, onComplete}: TypewriterProps) {
+function Line({id, text: source, speed = 32, skip = false, instant = false, onComplete, label: text}: TypewriterProps & {label: string}) {
+	const settings = usePlayerPreferences();
 	const [ends] = useState(() => graphemeEnds(text));
+	const runs = useMemo(() => styledRuns(source, text, ends), [source, ends]);
 	const [cursor, setCursor] = useState(0);
 	const notified = useRef(false);
-	const immediate = instant || !Number.isFinite(speed) || speed <= 0;
+	const immediate = settings.reducedMotion || settings.instantText || instant || !Number.isFinite(speed) || speed <= 0;
 	const done = skip || immediate || cursor >= ends.length || notified.current;
 
 	useLayoutEffect(() => {
@@ -57,11 +61,12 @@ function Line({id, text, speed = 32, skip = false, instant = false, onComplete}:
 	// The accessible name stays complete while the visible text changes. Text
 	// children also keep player-supplied markup and model expressions literal.
 	return <div class="vc-typewriter" id={id} role="status" aria-label={text} aria-live="polite" aria-atomic="true">
-		<span aria-hidden="true">{done ? text : cursor ? text.slice(0, ends[cursor - 1]) : ''}</span>
+		<span aria-hidden="true">{renderRuns(text, runs, done ? text.length : cursor ? ends[cursor - 1] : 0)}</span>
 	</div>;
 }
 
 export function Typewriter(props: TypewriterProps) {
 	// Replacing a line cancels the previous frame before revealing the new text.
-	return <Line key={props.text} {...props} />;
+	const label = plainText(props.text);
+	return <Line key={label} {...props} label={label} />;
 }

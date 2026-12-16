@@ -105,6 +105,7 @@ public:
 	// is to be indistinguishable from the real host, and a silently-inherited default would make
 	// `vacuus.onLanguageChanged` untestable through the rig while working in production.
 	virtual void OnInputDevice(uint32 Id, EVaCuusInputDevice Device) override { Real->OnInputDevice(Id, Device); }
+	virtual void OnModelChanged(uint32 Id, FName Model) override { Real->OnModelChanged(Id, Model); }
 	virtual void OnTranslationTableChanged(const FString& Tag) override { Real->OnTranslationTableChanged(Tag); }
 	virtual void PumpFrame(double NowSeconds) override
 	{

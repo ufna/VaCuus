@@ -19,6 +19,7 @@ class ITextInputMethodContext;
 class ITextInputMethodSystem;
 class UScriptStruct;
 class UVaCuusSubsystem;
+class UVaCuusInputProfile;
 struct FVaCuusElementBoundsQuery;
 struct FVaCuusInputEvent;
 struct FVaCuusViewStatus;
@@ -406,6 +407,9 @@ public:
 	/** True while a model of that name is bound to this view. Game thread. */
 	bool HasModel(FName ModelName) const;
 
+	/** Bind on first use. Reject a different struct or document spelling on subsequent writes. */
+	bool BindOrUpdateModel(const FString& ModelName, const UScriptStruct* Type, const void* Data);
+
 	/**
 	 * The recompile refusal's per-view walk (VaCuus-akj.16, spec M6 2(j)), called from
 	 * UVaCuusSubsystem::NotifyStructPreRecompile inside the struct editor's PreChange window.
@@ -718,6 +722,11 @@ public:
 	//~ End UObject
 
 private:
+	friend class UVaCuusInputProfile;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UVaCuusInputProfile> InputProfile;
+
 	/** Copies the newest published snapshot into CachedSnapshot, if there is a newer one. */
 	void RefreshSnapshot();
 

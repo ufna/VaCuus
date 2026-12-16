@@ -5,7 +5,7 @@
 **GENERATED FILE -- do not edit the tables by hand.** Regenerate after any RmlUi
 bump with `python3 Tools/gen_rcss_matrix.py` (run from the plugin root). The
 property and shorthand tables are parsed mechanically from
-`StyleSheetSpecification::RegisterDefaultProperties` (StyleSheetSpecification.cpp:254-457
+`StyleSheetSpecification::RegisterDefaultProperties` (StyleSheetSpecification.cpp:254-468
 in this vendored tree); the decorator/filter/font-effect names from the
 `Factory::RegisterDefault*Instancers` registrations in Factory.cpp and the enabled SVG plugin. The Notes
 column is hand-maintained inside the generator script (plugin-side truth with
@@ -16,7 +16,7 @@ those keywords; `length`, `length_percent`, `number`, `color`, `string` etc.
 are the RCSS value parsers registered in RegisterDefaultParsers (same file).
 A property with multiple parsers accepts any of them, tried in order.
 
-## Properties (110)
+## Properties (113)
 
 | Property | Default | Inherited | Affects layout | Accepted values | Notes |
 |---|---|---|---|---|---|
@@ -28,18 +28,18 @@ A property with multiple parsers accepts any of them, tried in order.
 | `padding-right` | `0px` | no | yes | length_percent; calc |  |
 | `padding-bottom` | `0px` | no | yes | length_percent; calc |  |
 | `padding-left` | `0px` | no | yes | length_percent; calc |  |
-| `border-top-width` | `0px` | no | yes | length |  |
-| `border-right-width` | `0px` | no | yes | length |  |
-| `border-bottom-width` | `0px` | no | yes | length |  |
-| `border-left-width` | `0px` | no | yes | length |  |
+| `border-top-width` | `0px` | no | yes | length; calc: length |  |
+| `border-right-width` | `0px` | no | yes | length; calc: length |  |
+| `border-bottom-width` | `0px` | no | yes | length; calc: length |  |
+| `border-left-width` | `0px` | no | yes | length; calc: length |  |
 | `border-top-color` | `black` | no | no | color |  |
 | `border-right-color` | `black` | no | no | color |  |
 | `border-bottom-color` | `black` | no | no | color |  |
 | `border-left-color` | `black` | no | no | color |  |
-| `border-top-left-radius` | `0px` | no | no | length |  |
-| `border-top-right-radius` | `0px` | no | no | length |  |
-| `border-bottom-right-radius` | `0px` | no | no | length |  |
-| `border-bottom-left-radius` | `0px` | no | no | length |  |
+| `border-top-left-radius` | `0px` | no | no | length; calc: length |  |
+| `border-top-right-radius` | `0px` | no | no | length; calc: length |  |
+| `border-bottom-right-radius` | `0px` | no | no | length; calc: length |  |
+| `border-bottom-left-radius` | `0px` | no | no | length; calc: length |  |
 | `display` | `inline` | no | yes | keyword: none, block, inline, inline-block, flow-root, flex, inline-flex, table, inline-table, table-row, table-row-group, table-column, table-column-group, table-cell, grid, inline-grid | For `grid` and `inline-grid`, see [Grid and calc()](layout.md). |
 | `position` | `static` | no | yes | keyword: static, relative, absolute, fixed | absolute resolves against the nearest positioned ancestor; there is no browser-style default-positioned root chain past the document (Content/DevUI/M5Hud/vacuus-base.rcss:29-31). |
 | `top` | `auto` | no | no | keyword: auto; length_percent; calc |  |
@@ -56,8 +56,8 @@ A property with multiple parsers accepts any of them, tried in order.
 | `height` | `auto` | no | yes | keyword: auto; length_percent; calc |  |
 | `min-height` | `0px` | no | yes | length_percent; calc |  |
 | `max-height` | `none` | no | yes | keyword: none; length_percent; calc |  |
-| `line-height` | `1.2` | yes | yes | number_length_percent |  |
-| `vertical-align` | `baseline` | no | yes | keyword: baseline, middle, sub, super, text-top, text-bottom, top, center, bottom; length_percent |  |
+| `line-height` | `1.2` | yes | yes | number_length_percent; calc |  |
+| `vertical-align` | `baseline` | no | yes | keyword: baseline, middle, sub, super, text-top, text-bottom, top, center, bottom; length_percent; calc |  |
 | `overflow-x` | `visible` | no | yes | keyword: visible, hidden, auto, scroll |  |
 | `overflow-y` | `visible` | no | yes | keyword: visible, hidden, auto, scroll |  |
 | `clip` | `auto` | no | no | keyword: auto, none, always; number |  |
@@ -71,10 +71,10 @@ A property with multiple parsers accepts any of them, tried in order.
 | `font-family` | `` (empty) | yes | yes | string |  |
 | `font-style` | `normal` | yes | yes | keyword: normal, italic |  |
 | `font-weight` | `normal` | yes | yes | keyword: normal=400, bold=700; number |  |
-| `font-size` | `12px` | yes | yes | length; length_percent |  |
+| `font-size` | `12px` | yes | yes | length; length_percent; calc |  |
 | `font-rendering` | `auto` | yes | yes | keyword: auto, shaped, msdf | Complex scripts are shaped automatically. Use shaped for OpenType on Latin runs or msdf for a scalable atlas. See [typography](typography.md) for fallbacks. |
 | `font-kerning` | `auto` | yes | yes | keyword: auto, normal, none |  |
-| `letter-spacing` | `normal` | yes | yes | keyword: normal; length |  |
+| `letter-spacing` | `normal` | yes | yes | keyword: normal; length; calc: length |  |
 | `text-align` | `left` | yes | yes | keyword: left, right, center, justify |  |
 | `text-decoration` | `none` | yes | no | keyword: none, underline, overline, line-through |  |
 | `text-transform` | `none` | yes | yes | keyword: none, capitalize, uppercase, lowercase |  |
@@ -90,17 +90,17 @@ A property with multiple parsers accepts any of them, tried in order.
 | `nav-right` | `none` | no | no | keyword: none, auto, horizontal, vertical, tree-order; string | See nav-up. |
 | `nav-down` | `none` | no | no | keyword: none, auto, horizontal, vertical, tree-order; string | See nav-up. |
 | `nav-left` | `none` | no | no | keyword: none, auto, horizontal, vertical, tree-order; string | See nav-up. |
-| `scrollbar-margin` | `0` | no | no | length |  |
+| `scrollbar-margin` | `0` | no | no | length; calc: length |  |
 | `overscroll-behavior` | `auto` | no | no | keyword: auto, contain |  |
 | `layout-boundary` | `off` | no | yes | keyword: off, on | VaCuus patch #25. `on`: a layout change inside the element lays out that element alone, not the document; a full pass follows only if its own box, overflow or baseline moved. Must be `position: absolute` or `fixed`, else it warns once and does nothing. Fits an edge-pinned overlay (`position: absolute` on all four edges). See perf-guide.md, "Layout boundaries". |
 | `pointer-events` | `auto` | yes | no | keyword: none, auto | Inherited, but there is no subtree pruning -- `none` on a parent still walks children during hit tests (docs/research/m2-api-notes/rmlui-input.md:198). |
-| `perspective` | `none` | no | no | keyword: none; length |  |
+| `perspective` | `none` | no | no | keyword: none; length; calc: length |  |
 | `perspective-origin-x` | `50%` | no | no | keyword: left, center, right; length_percent |  |
 | `perspective-origin-y` | `50%` | no | no | keyword: top, center, bottom; length_percent |  |
 | `transform` | `none` | no | no | transform |  |
 | `transform-origin-x` | `50%` | no | no | keyword: left, center, right; length_percent |  |
 | `transform-origin-y` | `50%` | no | no | keyword: top, center, bottom; length_percent |  |
-| `transform-origin-z` | `0` | no | no | length |  |
+| `transform-origin-z` | `0` | no | no | length; calc: length |  |
 | `transition` | `none` | no | no | transition | THERE IS NO `ease` FAMILY. The complete tween table is eleven families -- back bounce circular cubic elastic exponential linear quadratic quartic quintic sine -- each with -in/-out/-in-out (PropertyParserAnimation.cpp:27-77). `ease-in-out` is not in it, and an unrecognized token drops the WHOLE declaration with one generic "Syntax error parsing property declaration" (:240 misses the map, :267 fails the duration sscanf, :301-315 returns false). Use `cubic-in-out` for CSS's `ease-in-out`. Keywords must be LOWERCASE here: `transition` does not lowercase its token (:240) while `animation` does (:133). gotchas.md #3. Timing tokens MAY come from `var()`, but only because the vendored tree is patched for it (VENDORED_TAG.txt patch #4, bead VaCuus-6gj): upstream reads this property before computed values exist (ElementStyle.cpp:416) and drops the whole declaration with no diagnostic at all. gotchas.md #3b. |
 | `animation` | `none` | no | no | animation | Same tween table as `transition` (PropertyParserAnimation.cpp:27-77), but this parser LOWERCASES each token before the lookup (:133), so `Cubic-Out` works here and silently kills a `transition`. Keyframe values may contain `var()` (Element.cpp:2784-2798), and so may this property's own value -- it is read through ComputedValues::animation(), which resolves variables (ComputedValues.cpp:8-16), so unlike `transition` it never needed a patch. |
 | `decorator` | `` (empty) | no | no | decorator | Renders through the recorder; `shader(...)` values resolve builtin names then registered UMaterial style keys (see the decorators section below). |
@@ -114,8 +114,11 @@ A property with multiple parsers accepts any of them, tried in order.
 | `grid-template-rows` | `none` | no | yes | grid: tracks |  |
 | `grid-auto-columns` | `auto` | no | yes | grid: implicit |  |
 | `grid-auto-rows` | `auto` | no | yes | grid: implicit |  |
-| `grid-column` | `auto` | no | yes | grid: placement | Use `2`, `span 2` or `2 / span 2`. The same syntax applies to `grid-row`. |
-| `grid-row` | `auto` | no | yes | grid: placement |  |
+| `grid-column-start` | `auto` | no | yes | grid: line |  |
+| `grid-column-end` | `auto` | no | yes | grid: line |  |
+| `grid-row-start` | `auto` | no | yes | grid: line |  |
+| `grid-row-end` | `auto` | no | yes | grid: line |  |
+| `grid-template-areas` | `none` | no | yes | grid: areas | Each quoted row has the same number of cells. Names must fill rectangles. See [named regions](layout.md#named-regions). |
 | `grid-auto-flow` | `row` | no | yes | keyword: row, row dense, column, column dense, dense=1 |  |
 | `justify-items` | `stretch` | no | yes | keyword: start, end, center, stretch |  |
 | `justify-self` | `auto` | no | yes | keyword: start, end, center, stretch, auto |  |
@@ -131,7 +134,7 @@ A property with multiple parsers accepts any of them, tried in order.
 | `-rmlui-language` | `` (empty) | yes | yes | string |  |
 | `-rmlui-direction` | `auto` | yes | yes | keyword: auto, ltr, rtl |  |
 
-## Shorthands (20)
+## Shorthands (27)
 
 | Shorthand | Expands to | Expansion type | Notes |
 |---|---|---|---|
@@ -153,6 +156,13 @@ A property with multiple parsers accepts any of them, tried in order.
 | `nav` | nav-up, nav-right, nav-down, nav-left | Box | Shorthand for the nav-* family; the non-inheritance note on nav-up applies. |
 | `perspective-origin` | perspective-origin-x, perspective-origin-y | FallThrough |  |
 | `transform-origin` | transform-origin-x, transform-origin-y, transform-origin-z | FallThrough |  |
+| `grid-column` | grid-column-start, grid-column-end | GridPlacement | Use `2`, `span 2` or `2 / span 2`. The same syntax applies to `grid-row`. |
+| `grid-row` | grid-row-start, grid-row-end | GridPlacement |  |
+| `grid-area` | grid-row-start, grid-column-start, grid-row-end, grid-column-end | GridPlacement | Use one area name or row start / column start / row end / column end. |
+| `grid-template` | grid-template-areas, grid-template-rows, grid-template-columns | GridTemplate | Rows / columns or quoted named regions with optional row sizes. |
+| `grid` | grid-template-areas, grid-template-rows, grid-template-columns, grid-auto-rows, grid-auto-columns, grid-auto-flow | GridTemplate | Same template forms as `grid-template`. Resets implicit tracks and flow. |
+| `place-items` | align-items, justify-items | Replicate |  |
+| `place-self` | align-self, justify-self | Replicate |  |
 | `flex` | flex-grow, flex-shrink, flex-basis | Flex |  |
 | `flex-flow` | flex-direction, flex-wrap | FallThrough |  |
 

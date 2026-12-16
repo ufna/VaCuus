@@ -17,7 +17,8 @@ struct Term {
 
 class Expression {
 public:
-	Expression(const String& text, const CalcMetrics& metrics) : text(text), metrics(metrics) {}
+	Expression(const String& text, const CalcMetrics& metrics, bool allow_percent = true) :
+		text(text), metrics(metrics), allow_percent(allow_percent) {}
 
 	bool Read(Term& result)
 	{
@@ -138,7 +139,11 @@ private:
 			return false;
 		const NumericValue value = property.GetNumericValue();
 		if (value.unit == Unit::PERCENT)
+		{
+			if (!allow_percent)
+				return false;
 			result.percent = value.number;
+		}
 		else if (value.unit == Unit::NUMBER)
 		{
 			result.scalar = true;
@@ -151,6 +156,7 @@ private:
 
 	const String& text;
 	const CalcMetrics& metrics;
+	bool allow_percent;
 	size_t i = 0;
 };
 
@@ -167,10 +173,10 @@ bool ParseCalculatedLength(const String& expression, const CalcMetrics& metrics,
 	return true;
 }
 
-bool PropertyParserCalc::ParseValue(Property& property, const String& value, const ParameterMap&) const
+bool PropertyParserCalc::ParseValue(Property& property, const String& value, const ParameterMap& parameters) const
 {
-	Style::LengthPercentage length;
-	if (!ParseCalculatedLength(value, {}, length))
+	Term length;
+	if (!Expression(value, {}, !parameters.count("length")).Read(length))
 		return false;
 	property.value = value;
 	property.unit = Unit::CALC;

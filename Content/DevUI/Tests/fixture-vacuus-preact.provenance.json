@@ -1,5 +1,5 @@
 {
   "preactVersion": "11.0.1",
-  "facadeManifestHash": "be70456b3fed7da846b513e5d8e01738c4ab0003",
+  "facadeManifestHash": "1c08ee39811d28ebf8722c48808c3c7f3dc5f159",
   "buildCommand": "node Web/packages/cli/bin/vacuus.mjs build --app Web/apps/ep-fixture"
 }

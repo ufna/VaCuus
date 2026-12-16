@@ -3,6 +3,7 @@
 #include "script.h"
 #include "provenance.h"
 #include "scenario.h"
+#include "audit.h"
 #include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/ElementUtilities.h>
@@ -124,6 +125,7 @@ static void Walk(Rml::Element& node, json_object* elements, int parent, bool sty
     json_object_array_add(elements, entry);
     Number(entry, "parent", parent);
     if (styles) AddProvenance(entry, node);
+    if (std::getenv("VACUUS_AUDIT")) PreviewAudit::AddMetrics(entry, node);
     Field(entry, "tag", node.GetTagName());
     if (!node.GetId().empty()) Field(entry, "id", node.GetId());
     if (node.HasAttribute("class")) Field(entry, "class", node.GetClassNames());
@@ -217,9 +219,11 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     PreviewModels::Bind(*context, models.get());
     auto* document = context->LoadDocument(args[1]);
     if (!document || !FVaCuusScriptDocumentInstancer::Get().IsOurs(document)) throw std::runtime_error("Could not load document");
-    document->Show();
+    document->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
     PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height);
-    std::vector<unsigned char> pixels(video ? size_t(width) * height * 4 : 0);
+    const bool flash = std::getenv("VACUUS_FLASH") != nullptr;
+    PreviewAudit::FlashCheck flashes;
+    std::vector<unsigned char> pixels((video || flash) ? size_t(width) * height * 4 : 0);
     const auto* path = std::getenv("VACUUS_SCENARIO");
     Json actions(path ? json_object_from_file(path) : json_object_new_array(), json_object_put);
     if (!actions || !json_object_is_type(actions.get(), json_type_array))
@@ -227,6 +231,13 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     auto* trace = json_object_new_array();
     json_object_object_add(report, "steps", trace);
     size_t cursor = 0;
+    auto paint = [&] {
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT);
+        renderer.BeginFrame();
+        context->Render();
+        renderer.EndFrame();
+    };
     for (int tick = 0; tick <= frame; ++tick)
     {
         system.time = tick / 60.0;
@@ -245,6 +256,11 @@ static void Render(json_object* report, System& system, Files& files, char** arg
         {
             auto* action = json_object_array_get_idx(actions.get(), cursor);
             if (json_object_get_int(Scenario::Get(action,"tick")) != tick) break;
+            // Projected boxes need the transforms built by the paint pass.
+            // A previous action on the same tick may have replaced a subtree.
+            const auto renderStart = std::chrono::steady_clock::now();
+            paint();
+            scripts.ExcludeRenderTime(std::chrono::steady_clock::now() - renderStart);
             try { Scenario::Run(action, trace, *context, *document, scripts); }
             catch (const std::exception& e)
             {
@@ -252,7 +268,7 @@ static void Render(json_object* report, System& system, Files& files, char** arg
             }
             ++cursor;
         }
-        if (tick != frame && (!video || tick % 2)) continue;
+        if (tick != frame && !flash && (!video || tick % 2)) continue;
         if (tick == frame && *args[9])
         {
             auto* focus = document->GetElementById(args[9]);
@@ -260,19 +276,26 @@ static void Render(json_object* report, System& system, Files& files, char** arg
             scripts.Flush();
             context->Update();
         }
+        if (tick == frame && std::getenv("VACUUS_PSEUDO"))
+        {
+            PreviewAudit::Pseudo(*document);
+            context->Update();
+        }
         const auto start = std::chrono::steady_clock::now();
-        glClearColor(0, 0, 0, 0);
-        glClear(GL_COLOR_BUFFER_BIT);
-        renderer.BeginFrame();
-        context->Render();
-        renderer.EndFrame();
-        if (video && tick % 2 == 0)
+        paint();
+        if (flash || (video && tick % 2 == 0))
         {
             glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-            if (glGetError() != GL_NO_ERROR || !std::cout.write(reinterpret_cast<char*>(pixels.data()), pixels.size()))
+            if (flash) flashes.Sample(pixels,tick);
+            if (glGetError() != GL_NO_ERROR || (video && tick % 2 == 0 && !std::cout.write(reinterpret_cast<char*>(pixels.data()), pixels.size())))
                 throw std::runtime_error("Failed to stream preview frame");
             scripts.ExcludeRenderTime(std::chrono::steady_clock::now() - start);
         }
+    }
+    if (flash)
+    {
+        json_object_object_add(report,"flashTransitions",json_object_new_int(flashes.Peak));
+        json_object_object_add(report,"flashPeakTick",json_object_new_int(flashes.PeakTick));
     }
     auto* elements = json_object_new_array();
     json_object_object_add(report, "elements", elements);

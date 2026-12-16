@@ -95,6 +95,10 @@ ANNOTATIONS = {
     "variables (ComputedValues.cpp:8-16), so unlike `transition` it never needed a patch.",
     "display": "For `grid` and `inline-grid`, see [Grid and calc()](layout.md).",
     "grid-template-columns": "Accepts lengths, percentages, `auto`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md).",
+    "grid-template-areas": "Each quoted row has the same number of cells. Names must fill rectangles. See [named regions](layout.md#named-regions).",
+    "grid-area": "Use one area name or row start / column start / row end / column end.",
+    "grid-template": "Rows / columns or quoted named regions with optional row sizes.",
+    "grid": "Same template forms as `grid-template`. Resets implicit tracks and flow.",
     "grid-column": "Use `2`, `span 2` or `2 / span 2`. The same syntax applies to `grid-row`.",
     "drag": "Only `drag-drop` and `clone` send dragover/dragout/dragdrop/dragmove -- plain `drag` "
     "sends dragstart/drag/dragend and nothing else (Context.cpp:767 sets drag_verbose for exactly "

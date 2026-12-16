@@ -185,6 +185,7 @@ public:
 	 */
 	void DispatchLanguageChanged(const FString& Tag);
 	void SetInputDevice(EVaCuusInputDevice Device);
+	void DispatchModelChange(FName Model);
 
 	/**
 	 * The identity cache's front door: one wrapper per live element, `===`
@@ -278,6 +279,17 @@ private:
 	};
 
 	void InstallGlobals();
+
+	struct FModelListener
+	{
+		FName Model;
+		JSValue Fn;
+	};
+	void ClearModelListeners();
+	TSortedMap<uint32, FModelListener> ModelListeners;
+	uint32 NextModelListener = 0;
+	static JSValue SubscribeModelThunk(JSContext*, JSValueConst, int, JSValueConst*);
+	static JSValue UnsubscribeModelThunk(JSContext*, JSValueConst, int, JSValueConst*, int, JSValueConst*);
 
 	EVaCuusInputDevice DeviceFamily = EVaCuusInputDevice::Keyboard;
 	TSortedMap<uint32, JSValue> DeviceListeners;

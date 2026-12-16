@@ -1,5 +1,7 @@
 # Preact components for games
 
+The source package contains 30 components. Start with the [trail console](#trail-console) for an interactive example, or go straight to [player controls](#player-preferences-and-controls), [graphics](#live-vector-graphics), [motion](#sequencing-and-motion), [game models](#game-models) or [dialogue](#dialogue-and-input-prompts).
+
 Import components from `@vacuus/preact/game` and link `vacuus-game.rcss` before your theme. The stylesheet ships in the plugin's `Content/DevUI`. Resolve the link relative to your document. Use `href="../vacuus-game.rcss"` when the document lives one directory below the root. Put your own theme and scripts under the project's `Content/DevUI` and use `display:block` for the body and mount element.
 
 ```tsx
@@ -43,6 +45,130 @@ node Web/packages/cli/bin/vacuus.mjs preview Content/DevUI/FieldKit/kit.rml \
 ```
 
 The first action packs the compass, updates its objective and changes the meter from 8 to 9 kg. The [preview guide](preview.md) checks an independent selection against a JSON fixture. The engine test `VaCuus.Js.Preact.GameComponents` activates two buttons through the actual game DOM adapter.
+
+## Trail console
+
+Open `vacuus.Feature trail` in a game viewport. **Begin climb** starts a three-stage ascent. The marker follows the route while altitude, power and elevation history change. **Crew** shows tied ranks and a shared supply bar. **Radio** offers a branching conversation with timed captions. **Settings** changes motion, dialogue speed, contrast and text size for this view. Switching pages resets the demonstration on the page you left. Settings persist until you close the view.
+
+The sample uses a 1600×900 canvas. The commands below run the full interaction and a separate player profile fixture without opening Unreal. Install the Web workspace dependencies and [Preview](preview.md) first. Run from the plugin root.
+
+```sh
+node Web/packages/cli/bin/vacuus.mjs build --app Web/apps/trail-console
+npm --prefix Web/packages/preact-vacuus test
+Intermediate/Preview/vacuus preview Content/DevUI/TrailConsole/trail.rml \
+  --size 1600x900 --scenario Web/apps/trail-console/scenario.json \
+  --strict --a11y --out Saved/Preview/trail.png
+Intermediate/Preview/vacuus preview Content/DevUI/TrailConsole/bindings.rml \
+  --size 1600x900 --data Web/apps/trail-console/models.json \
+  --scenario Web/apps/trail-console/bindings.json \
+  --strict --a11y --out Saved/Preview/bindings.png
+```
+
+The first scenario checks device changes, ascent, supply use, a dialogue choice and the summit with reduced motion. The second checks a keyboard binding, a gamepad binding in another slot, reset availability, a visible marker, an edge indicator and a hidden target. Preview reads fixture data. Check actual remapping and persistence in the game.
+
+## Player preferences and controls
+
+Wrap your interface in `PlayerUI`. Pass settings from the current player's save or use local state for a prototype. `PlayerSettings` edits the supplied value and calls `onChange` with the complete next value. The parent owns storage. Use `labels` to translate the four settings and the `increase` and `decrease` actions.
+
+```tsx
+import { h, useState } from '@vacuus/preact';
+import { PlayerUI, PlayerSettings, defaultPreferences, Typewriter } from '@vacuus/preact/game';
+
+function Options() {
+    const [prefs, change] = useState(defaultPreferences);
+    return <PlayerUI id="screen" settings={prefs}>
+        <PlayerSettings id="prefs" value={prefs} onChange={change}/>
+        <Typewriter id="sample" text="The last car leaves in five minutes."/>
+    </PlayerUI>;
+}
+```
+
+- `reducedMotion` settles springs and timelines at their endpoints and reveals dialogue immediately. `instantText` reveals dialogue independently. Both default to false. Game and audio clocks remain under your control.
+- `highContrast` applies `.vc-contrast` to the wrapper, using black backgrounds, bright foregrounds and a distinct focus outline. Check custom themes and SVG assets separately.
+- `textScale` defaults to 1 and clamps to 0.75–2. The wrapper sets a base size of 16 dp times this factor. Use `em` in your theme for text and control sizes. Reserve space or allow scrolling for long translations. `usePlayerPreferences()` reads the current values so you can rearrange a layout. Trail console shrinks its instruments above 125% to make room for text.
+- `pseudoLocalize('Hello {name}')` accents Latin letters, doubles vowels and preserves substitution tokens. Apply it only to visible text. Keep IDs, paths and binding names stable.
+
+| Component | How to use it |
+| --- | --- |
+| `Toggle` | Pass `id`, `label`, `checked`, `onChange` and optional `disabled`. A named switch exposes the current state via `aria-checked`. |
+| `Stepper` | Pass `id`, `label`, `value`, `min`, `max` and `onChange`. Optional `step` defaults to 1. `format` converts values to display text. `decrease` and `increase` localize the action names. Buttons disable at the bounds. |
+| `TabBar` | Pass `id`, `items` of shape `{id, label, disabled?}`, `selected` and `onSelect(id)`. Render the selected page in the parent. The tab strip uses focusable buttons with `aria-pressed`. |
+| `Leaderboard` | Give `id` and `entries` of shape `{id, name, value}`. Use `ascending` for race times. Ties share a rank. The top `limit` rows default to ten, plus `local` if outside that range. Pass `format` for score units. |
+| `Hotbar` | Pass `id`, `onActivate(id)` and `items` using the input prompt props. Add `charges`, `remainingMs` or `disabled` to each item. Positive cooldowns and empty charges block activation. Update time from the game. |
+| `SegmentedMeter` | Takes the `Meter` props plus `segments` from 1 to 100. Fractional segments show the exact remaining capacity. |
+
+## Live vector graphics
+
+Give every graphic an `id` and descriptive `label`. The library passes generated geometry to the [SVG renderer](vector-assets.md) and exposes a text alternative. Optional `color` accepts three or six hex digits after `#`. `stroke` controls line thickness. Dimensions are bounded to 8–2048. SVG rasterization costs CPU time when the drawing changes. Quantize a noisy input or sample telemetry before passing it to a graph.
+
+```tsx
+<ArcMeter id="fuel" label="Fuel" size={140} value={72} max={100} unit="%" stroke={10}/>
+<DialGauge id="speed" label="Speed" value={35} max={60} unit=" km/h" warningAt={0.85}/>
+<VectorPath id="route" label="Trail to shelter" width={240} height={100}
+    d="M5 95 Q64 50 106 64 T235 7" color="#ffdb42"/>
+<LineGraph id="history" label="Recent speed" values={[12, 14, null, 20, 35]} min={0} max={60}/>
+<RadarChart id="terrain" label="Terrain" axes={[
+    {label:'Ice', value:8, max:10}, {label:'Wind', value:6, max:10}, {label:'Fog', value:3, max:10}
+]}/>
+```
+
+| Component | Behavior |
+| --- | --- |
+| `ArcMeter` | `value` clamps to `min` (default 0) and `max`. `start` and signed `sweep` are degrees measured clockwise from the right. Defaults are −90 and 360. |
+| `DialGauge` | Same range and units, with a needle and 2–60 tick intervals. Defaults to a 270° sweep from 135°. Set `warningAt` to a fraction of the scale. |
+| `VectorPath` | Supply SVG path data in `d` with optional hex `fill`. The component filters path characters and rejects markup and strings longer than 16,384 code units. Use valid path commands from your geometry generator. |
+| `LineGraph` | Displays up to 512 recent samples. A `null` or nonfinite value leaves a gap. Omit `min` and `max` for automatic range. |
+| `RadarChart` | Draws 3–16 evenly spaced axes in input order. Each axis uses its own maximum. The accessible name includes the labels and readings. |
+
+## Sequencing and motion
+
+`StateMachine`, `Spring` and `Timeline` take a function as their child. The function returns your own UI. Change the Preact `key` to start a fresh run.
+
+```tsx
+import { h } from '@vacuus/preact';
+import { ActionButton, ArcMeter, Spring, StateMachine, Timeline } from '@vacuus/preact/game';
+
+function Departure({ready}: {ready: boolean}) {
+    return <StateMachine initial="idle" states={{
+        idle: {start: {to:'running', when:() => ready}},
+        running: {finish:'arrived'},
+        arrived: {again:'idle'}
+    }}>{(state, send) => state === 'running'
+        ? <Timeline steps={[
+            {id:'lift', to:35, duration:500, easing:'smooth'},
+            {id:'cross', to:100, delay:100, duration:900}
+        ]} onComplete={() => send('finish')}>
+            {sample => <Spring from={0} to={sample.value}>
+                {v => <ArcMeter id="trip" label="Trip" value={Math.round(v)} max={100}/>}
+            </Spring>}
+        </Timeline>
+        : <ActionButton id="ride" label={state === 'idle' ? 'Start' : 'Again'}
+            disabled={state === 'idle' && !ready}
+            onPress={() => send(state === 'idle' ? 'start' : 'again')}/>}
+    </StateMachine>;
+}
+```
+
+- `StateMachine` maps each state to named events. A transition is a target string or `{to, when}`. `send(event)` returns false for missing events, missing targets or failed guards. `onTransition(from, event, to)` observes successful changes. Keep the current state in the supplied table.
+- `Spring` follows a scalar `to` and preserves velocity on retargeting. The initial `from` defaults to the target. `frequency` defaults to 3 Hz and `damping` to a ratio of 0.8. A ratio of 1 gives critical damping. `precision` defaults to 0.001. `onRest(target)` runs on settling.
+- `Timeline` starts at `from` or zero. `steps` use `id`, `to`, `duration` and optional `delay` in milliseconds. Use `linear`, `smooth` or `out` for `easing`. The child receives `{id, index, value, progress, elapsed, done}`. Use `paused` to hold position or `skip` to finish. A slow frame or skip delivers all crossed `onStep(id)` callbacks in order and `onComplete()` once. Changing the sequence restarts it. Unmounting cancels outstanding frame requests.
+
+## Game models
+
+Bind the player's [input profile](game-input.md) and [world markers](markers.md) before loading a document that uses them. Components read initial snapshots and subscribe to `vacuus.onModelChange` when available. They unsubscribe when the model changes or the component unmounts. Static Preview fixtures need only the initial reads.
+
+```tsx
+<InputPrompt id="interact" action="Interact" label="Interact" bindings={{keyboard:'F'}}/>
+<PromptButton id="continue" action="Confirm" label="Continue" onPress={resume}/>
+<RebindButton id="restore" action="Interact" label="Restore default key"/>
+<WorldMarkers id="targets" model="markers"/>
+```
+
+- With `action`, `InputPrompt` reads the `controls` model or the supplied `model`. It matches the device and chooses the first bound slot in ascending order. Filter with `slot` or `hardware` when needed. A missing row falls back to `bindings`. An explicit empty key shows `unbound`, which defaults to “Unbound”. Use `keys` for per-key overrides.
+- `PromptButton` takes the same prompt props plus `onPress` and optional `disabled`. A native button owns activation and exposes the action name. Its prompt ID ends in `-prompt`.
+- `RebindButton` takes `id`, `label`, `action` and an optional `targetKey`. Omit the target to request the registered default. The button emits `rebind` with `{action, key, slot, hardware, profile, previous}` or calls your `onRequest(payload)`. It disables when the row or target is missing or the key is unchanged. The game validates the request and publishes the updated model. Use the same device, slot and hardware filters as the prompt.
+- `WorldMarkers` fills a positioned parent and places labels using the model's `Width` and `Height`. The default model is `markers`. Set `showBehind={false}` to suppress targets behind the camera. `formatDistance(metres)` customizes the caption. To drive it locally, pass a `frame` with lowercase `width`, `height` and `markers`. Each marker has `id`, `label`, `x`, `y`, `distance`, `visible`, `offscreen`, `behind` and `angle`. Positive angles turn clockwise from the right. Reserve padding for the longest label at the player's text size.
+- Model reads cover up to 4,096 binding rows and 1,024 marker rows per snapshot. Filter large sets in the game before publication.
 
 ## Dialogue and input prompts
 
@@ -88,6 +214,26 @@ function Transmission({text, instant, next}: {
 - `onComplete(reason)` runs once when a line finishes. The reason is `'complete'`, `'skipped'` or `'instant'`. Replacing an unfinished line cancels its callback. Turning off instant text leaves a finished line visible.
 
 The [Slate accessibility snapshot](accessibility.md) reads the full line from `aria-label` immediately. The animated text is hidden from the accessibility tree. Keep the text block visible with a nonzero area, including before the first animation frame. The supplied `.vc-typewriter` rule reserves one line. Reserve more space in your theme for long dialogue.
+
+### Rich text, choices and subtitles
+
+`RichText`, `Typewriter`, `Dialogue` and `Subtitles` accept a string or an array of literal strings and styled runs. A run can set `tone` to `accent`, `muted` or `warning` and use `emphasis` for underlining. If a style boundary falls inside one grapheme, the first code point determines the style for the entire cluster.
+
+```tsx
+<RichText text={['Wind ', {text:'increasing', tone:'warning'}]}/>
+<Dialogue id="radio" lineId="ridge-1" speaker="Mira"
+    text={['Meet at the ', {text:'east ridge', tone:'accent', emphasis:true}, '.']}
+    choices={[{id:'go', label:'On my way'}, {id:'stay', label:'Wait for me'}]}
+    onSelect={reply => sendReply(reply)}/>
+<Subtitles id="captions" time={playbackMs} cues={[
+    {id:'noise', start:0, end:900, sound:true, text:'Radio crackles'},
+    {id:'voice', start:800, end:2500, speaker:'Mira', text:'Can you hear me?'}
+]}/>
+```
+
+`Dialogue` shows **Skip** while revealing text and presents the choices when it finishes. If you omit choices, **Next** calls `onSelect()` without an ID. The parent chooses the next line. Change `lineId` for a new exchange even if the same text repeats. Optional props include `portrait`, `speed`, `instant`, `skip`, `onComplete`, `confirm` (input prompt props), `skipLabel` and `nextLabel`.
+
+`Subtitles` follows a supplied playback time in milliseconds. Cues include their start and exclude their end. Seeking backwards and overlapping speakers work directly from that clock. `limit` defaults to the three most recently started active cues. Set `sounds={false}` to hide sound descriptions or `enabled={false}` to hide all captions.
 
 ### InputPrompt
 
@@ -164,7 +310,8 @@ Build the current source in a C++ project and open a game viewport. Use a statio
 | `vacuus.Feature world` | Move the camera after the terminal appears. The departure board stays in the world while the station name stays in the viewport. |
 | `vacuus.Feature glass` | Pause the simulated radio display. The backdrop filter blurs the scene within the rounded panel. |
 | `vacuus.Feature materials` | Compare the changing power bar with the fixed frames. Both use the same nine-slice Unreal material. |
+| `vacuus.Feature trail` | Start the ascent, share supplies, answer the radio and test player preferences. |
 | `vacuus.Feature radio` | Skip a transmission, change input device or enable instant text. |
 | `vacuus.Feature vectors` | Watch the Lottie rays rotate behind the SVG crest. |
 
-The documents live in `Content/DevUI/Features` and `Content/DevUI/RadioLog`. The world and glass scenes place illustrated backdrops in front of the camera when the view opens. The demo assets, model driver and console commands are intended for development builds.
+The documents live in `Content/DevUI/Features`, `Content/DevUI/TrailConsole` and `Content/DevUI/RadioLog`. The world and glass scenes place illustrated backdrops in front of the camera when the view opens. The demo assets, model driver and console commands are intended for development builds.

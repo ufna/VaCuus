@@ -6,6 +6,7 @@
 #include "../../Include/RmlUi/Core/PropertyDictionary.h"
 #include "IdNameMap.h"
 #include "PropertyShorthandDefinition.h"
+#include "Layout/GridFormattingContext.h"
 #include <algorithm>
 #include <limits.h>
 #include <stdint.h>
@@ -262,8 +263,11 @@ bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& diction
 	if (!property_definition)
 		return false;
 
+	// A grid template is a sequence of quoted rows. The normal single-value
+	// path rejects a second quoted string and discards the quotation marks.
+	const bool preserve_rows = property_id == PropertyId::GridTemplateAreas;
 	StringList property_values;
-	switch (ParsePropertyValues(property_values, property_value, SplitOption::None))
+	switch (ParsePropertyValues(property_values, property_value, preserve_rows ? SplitOption::Whitespace : SplitOption::None))
 	{
 	case ParsePropertyResult::Success: break;
 	case ParsePropertyResult::ContainsVariable:
@@ -279,7 +283,8 @@ bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& diction
 	RMLUI_ASSERT(!property_values.empty());
 
 	Property new_property;
-	if (!property_definition->ParseValue(new_property, property_values[0]))
+	const String& input = preserve_rows ? property_value : property_values[0];
+	if (!property_definition->ParseValue(new_property, input))
 		return false;
 
 	dictionary.SetProperty(property_id, new_property);
@@ -311,6 +316,22 @@ bool PropertySpecification::ParseShorthandDeclaration(PropertyDictionary& dictio
 	}
 	}
 	RMLUI_ASSERT(!property_values.empty());
+
+	if (shorthand_definition->type == ShorthandType::GridPlacement || shorthand_definition->type == ShorthandType::GridTemplate)
+	{
+		// Commit atomically so a malformed final track cannot partially replace a previous template.
+		StringList values;
+		const auto& items = shorthand_definition->items;
+		if (!PropertyParserGrid::ExpandShorthand(shorthand_id, property_value, values) || values.size() != items.size())
+			return false;
+		Vector<Property> parsed(items.size());
+		for (size_t i = 0; i < items.size(); ++i)
+			if (!items[i].property_definition->ParseValue(parsed[i], values[i]))
+				return false;
+		for (size_t i = 0; i < items.size(); ++i)
+			dictionary.SetProperty(items[i].property_id, parsed[i]);
+		return true;
+	}
 
 	// Handle the special behavior of the flex shorthand first, otherwise it acts like 'FallThrough'.
 	if (shorthand_definition->type == ShorthandType::Flex && !property_values.empty())

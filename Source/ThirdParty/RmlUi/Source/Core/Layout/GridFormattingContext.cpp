@@ -71,9 +71,89 @@ struct Placement {
 	int span = 1;
 };
 
+bool IsName(Text name)
+{
+	if (name.empty() || name == "span" || name == "auto" || name == "none" || name == "initial" || name == "inherit" || name == "unset")
+		return false;
+	if (name.front() == '-')
+		name.remove_prefix(1);
+	if (name.empty() || (name.front() >= '0' && name.front() <= '9'))
+		return false;
+	for (char c : name)
+		if (!(c == '-' || c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')))
+			return false;
+	return true;
+}
+
+bool ReadRow(Text& text, Text& row)
+{
+	if (text.empty() || (text.front() != '"' && text.front() != '\''))
+		return false;
+	const size_t end = text.find(text.front(), 1);
+	if (end == Text::npos)
+		return false;
+	row = Trim(text.substr(1, end - 1));
+	text = Trim(text.substr(end + 1));
+	return !row.empty();
+}
+
+using LineNames = UnorderedMap<String, int>;
+
+struct Areas {
+	struct Area {
+		int start[2] = {MaxTracks, MaxTracks};
+		int end[2] = {};
+		int count = 0;
+	};
+	UnorderedMap<String, Area> names;
+	int size[2] = {};
+
+	bool Parse(Text text)
+	{
+		if (text == "none")
+			return true;
+		while (!text.empty())
+		{
+			Text row;
+			if (!ReadRow(text, row) || size[1] == MaxTracks)
+				return false;
+			int column = 0;
+			while (!row.empty())
+			{
+				if (++column > MaxTracks)
+					return false;
+				const Text name = Take(row);
+				if (name.find_first_not_of('.') == Text::npos)
+					continue;
+				if (!IsName(name))
+					return false;
+				auto& area = names[String(name)];
+				area.start[0] = Math::Min(area.start[0], column - 1);
+				area.start[1] = Math::Min(area.start[1], size[1]);
+				area.end[0] = Math::Max(area.end[0], column);
+				area.end[1] = size[1] + 1;
+				++area.count;
+			}
+			if (size[0] && size[0] != column)
+				return false;
+			size[0] = column;
+			++size[1];
+		}
+		// Each cell has just one name. Filling its bounding rectangle proves
+		// the named region has neither holes nor disconnected pieces.
+		for (const auto& pair : names)
+		{
+			const auto& area = pair.second;
+			if (area.count != (area.end[0] - area.start[0]) * (area.end[1] - area.start[1]))
+				return false;
+		}
+		return size[1] != 0;
+	}
+};
+
 bool ReadLine(Text text, int explicit_tracks, int& line, int& span)
 {
-	if (text == "auto")
+	if (text == "auto" || IsName(text))
 		return true;
 	if (text.empty())
 		return false;
@@ -89,18 +169,26 @@ bool ReadLine(Text text, int explicit_tracks, int& line, int& span)
 	return true;
 }
 
-bool ParsePlacement(Text text, int explicit_tracks, Placement& placement)
+Placement PlacementFor(Text first, Text last, int explicit_tracks, const Areas& areas, const LineNames& lines, int axis)
 {
-	int start = -1, end = -1, left_span = 0, right_span = 0;
-	if (!text.empty() && text.back() == '/')
-		return false;
-	if (!ReadLine(Take(text, '/'), explicit_tracks, start, left_span))
-		return false;
-	if (!text.empty() && !ReadLine(text, explicit_tracks, end, right_span))
-		return false;
-	if (left_span && right_span)
-		return false;
-	int span = Math::Max(1, left_span + right_span);
+	auto resolve = [&](Text token, bool ending, int& span) {
+		int line = -1;
+		if (IsName(token))
+		{
+			const String name(token);
+			if (auto area = areas.names.find(name); area != areas.names.end())
+				return ending ? area->second.end[axis] : area->second.start[axis];
+			if (auto it = lines.find(name); it != lines.end())
+				return it->second;
+		}
+		else
+			ReadLine(token, explicit_tracks, line, span);
+		return line;
+	};
+	int left_span = 0, right_span = 0;
+	int start = resolve(first, false, left_span);
+	int end = resolve(last, true, right_span);
+	int span = Math::Max(1, left_span ? left_span : right_span);
 	if (end >= 0)
 	{
 		if (start < 0)
@@ -110,9 +198,8 @@ bool ParsePlacement(Text text, int explicit_tracks, Placement& placement)
 		span = Math::Max(1, end - start);
 	}
 	if (Math::Max(start, 0) + span > MaxTracks)
-		return false;
-	placement = {start, span};
-	return true;
+		return {};
+	return {start, span};
 }
 
 enum class Sizing { Fixed, Auto, Fraction };
@@ -173,7 +260,7 @@ struct TrackParser {
 		return track.size >= 0.f && std::isfinite(track.size);
 	}
 
-	bool ParseList(Text text, Vector<Track>& tracks, bool implicit = false) const
+	bool ParseList(Text text, Vector<Track>& tracks, bool implicit = false, LineNames* names = nullptr) const
 	{
 		if (text == "none" && !implicit)
 			return true;
@@ -182,6 +269,25 @@ struct TrackParser {
 
 		while (!text.empty())
 		{
+			if (!implicit && text.front() == '[')
+			{
+				const size_t end = text.find(']');
+				if (end == Text::npos)
+					return false;
+				Text group = Trim(text.substr(1, end - 1));
+				if (group.empty())
+					return false;
+				while (!group.empty())
+				{
+					const Text name = Take(group);
+					if (!IsName(name))
+						return false;
+					if (names)
+						names->emplace(String(name), int(tracks.size()));
+				}
+				text = Trim(text.substr(end + 1));
+				continue;
+			}
 			const Text token = Take(text);
 			if (!implicit && token.substr(0, 7) == "repeat(" && token.back() == ')')
 			{
@@ -224,7 +330,7 @@ struct TrackParser {
 					return false;
 			}
 		}
-		return true;
+		return !tracks.empty();
 	}
 };
 
@@ -249,6 +355,7 @@ struct Item {
 struct Axis {
 	Vector<Track> tracks;
 	Vector<Track> implicit;
+	LineNames lines;
 	float gap = 0;
 	float available = -1;
 	float used = 0;
@@ -258,8 +365,11 @@ struct Axis {
 		available = size;
 		gap = Math::Max(0.f, spacing);
 		const TrackParser parser{metrics, available, gap};
-		if (!parser.ParseList(ReadString(element, axis ? PropertyId::GridTemplateRows : PropertyId::GridTemplateColumns), tracks))
+		if (!parser.ParseList(ReadString(element, axis ? PropertyId::GridTemplateRows : PropertyId::GridTemplateColumns), tracks, false, &lines))
+		{
 			tracks.clear();
+			lines.clear();
+		}
 		if (!parser.ParseList(ReadString(element, axis ? PropertyId::GridAutoRows : PropertyId::GridAutoColumns), implicit, true))
 			implicit = {Track{}};
 	}
@@ -534,6 +644,19 @@ Result Arrange(GridContainer* container, Vector2f available)
 	Axis& rows = axes[1];
 	columns.Init(grid, metrics, 0, available.x, ResolveValue(computed.column_gap(), available.x));
 	rows.Init(grid, metrics, 1, available.y, ResolveValue(computed.row_gap(), Math::Max(0.f, available.y)));
+	Areas areas;
+	if (areas.Parse(ReadString(grid, PropertyId::GridTemplateAreas)))
+	{
+		for (int axis = 0; axis < 2; ++axis)
+		{
+			axes[axis].Extend(areas.size[axis]);
+			for (const auto& pair : areas.names)
+			{
+				axes[axis].lines.emplace(pair.first + "-start", pair.second.start[axis]);
+				axes[axis].lines.emplace(pair.first + "-end", pair.second.end[axis]);
+			}
+		}
+	}
 	Vector<Item> items;
 	items.reserve(grid->GetNumChildren());
 	for (int i = 0; i < grid->GetNumChildren(); ++i)
@@ -549,8 +672,10 @@ Result Arrange(GridContainer* container, Vector2f available)
 		if (child->GetPosition() == Style::Position::Relative)
 			container->AddRelativeElement(child);
 		Item item{child, {}, nullptr};
-		ParsePlacement(ReadString(child, PropertyId::GridColumn), int(columns.tracks.size()), item.position[0]);
-		ParsePlacement(ReadString(child, PropertyId::GridRow), int(rows.tracks.size()), item.position[1]);
+		item.position[0] = PlacementFor(ReadString(child, PropertyId::GridColumnStart), ReadString(child, PropertyId::GridColumnEnd),
+			int(columns.tracks.size()), areas, columns.lines, 0);
+		item.position[1] = PlacementFor(ReadString(child, PropertyId::GridRowStart), ReadString(child, PropertyId::GridRowEnd),
+			int(rows.tracks.size()), areas, rows.lines, 1);
 		items.push_back(std::move(item));
 	}
 	Place(items, axes, ReadKeyword(grid, PropertyId::GridAutoFlow));
@@ -629,18 +754,97 @@ Result Arrange(GridContainer* container, Vector2f available)
 
 } // namespace
 
+bool PropertyParserGrid::ExpandShorthand(ShorthandId id, const String& value, StringList& values)
+{
+	Text text = Trim(value);
+	if (text.empty() || text.back() == '/')
+		return false;
+	if (id == ShorthandId::GridTemplate || id == ShorthandId::Grid)
+	{
+		values = {"none", "none", "none"};
+		if (text != "none")
+		{
+			Text rows = Take(text, '/');
+			if (rows.empty())
+				return false;
+			if (!text.empty())
+				values[2] = String(text);
+			if (rows.front() == '"' || rows.front() == '\'')
+			{
+				String matrix, sizes;
+				while (!rows.empty())
+				{
+					Text row;
+					if (!ReadRow(rows, row))
+						return false;
+					if (!matrix.empty())
+					{
+						matrix += ' ';
+						sizes += ' ';
+					}
+					matrix += '"' + String(row) + '"';
+					sizes += rows.empty() || rows.front() == '"' || rows.front() == '\'' ? "auto" : String(Take(rows));
+				}
+				values[0] = std::move(matrix);
+				values[1] = std::move(sizes);
+			}
+			else
+			{
+				if (text.empty())
+					return false;
+				values[1] = String(rows);
+			}
+		}
+		if (id == ShorthandId::Grid)
+			values.insert(values.end(), {"auto", "auto", "row"});
+		return true;
+	}
+
+	const size_t count = (id == ShorthandId::GridArea ? 4 : 2);
+	const size_t axes = count / 2;
+	while (!text.empty())
+	{
+		if (values.size() == count)
+			return false;
+		values.emplace_back(Take(text, '/'));
+	}
+	// A single custom identifier names all edges of its area. Numeric
+	// starts only name their own edge, leaving the opposite edge auto.
+	while (values.size() < count)
+	{
+		const auto& original = values[values.size() < axes ? 0 : values.size() - axes];
+		values.push_back(IsName(original) ? original : "auto");
+	}
+	for (size_t i = 0; i < axes; ++i)
+	{
+		int start = -1, end = -1, left_span = 0, right_span = 0;
+		if (!ReadLine(values[i], 0, start, left_span) || !ReadLine(values[i + axes], 0, end, right_span) ||
+			(left_span && right_span) || (start >= 0 && start + right_span > MaxTracks))
+			return false;
+	}
+	return true;
+}
+
 bool PropertyParserGrid::ParseValue(Property& property, const String& value, const ParameterMap& parameters) const
 {
 	const Text text = Trim(value);
-	Placement position;
-	Vector<Track> tracks;
-	if (parameters.count("placement"))
+	if (parameters.count("line"))
 	{
-		if (!ParsePlacement(text, 0, position))
+		int line = -1, span = 0;
+		if (!ReadLine(text, 0, line, span))
 			return false;
 	}
-	else if (!TrackParser{}.ParseList(text, tracks, parameters.count("implicit") > 0))
-		return false;
+	else if (parameters.count("areas"))
+	{
+		if (!Areas{}.Parse(text))
+			return false;
+	}
+	else
+	{
+		Vector<Track> tracks;
+		if (!TrackParser{}.ParseList(text, tracks, parameters.count("implicit") > 0))
+			return false;
+	}
 	property.value = String(text);
 	property.unit = Unit::STRING;
 	return true;

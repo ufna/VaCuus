@@ -27,7 +27,13 @@ function RadioLog() {
 	}
 
 	// Leave Enter and the game's mapped confirm action to the native button.
-	useLayoutEffect(() => { document!.getElementById('radio-next')?.focus(); }, []);
+	// The engine checks computed tab-index after the first layout pass.
+	useLayoutEffect(() => {
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => document!.getElementById('radio-next')?.focus());
+		});
+		return () => cancelAnimationFrame(frame);
+	}, []);
 
 	return <div id="receiver">
 		<svg id="screen" src="receiver.svg" aria-hidden="true"/>

@@ -1455,3 +1455,14 @@ GeometryBoxShadow.h and BoxShadowHash.h together.
 
 VaCuus.Render.LayerCapture.ShadowsAndMasks loads the same document in two live views.
 Each recorder must capture its own three shadows and can reuse them on later frames.
+
+Patch #32 -- named Grid regions, placement shorthands and calculated font metrics (2026-12-16).
+
+GridFormattingContext resolves rectangular area matrices and named lines before automatic
+placement. PropertySpecification expands grid shorthands atomically into longhands. Port the
+ID and style registration changes together. Use GridRowStart/End and GridColumnStart/End for
+property reads. GridRow and GridColumn are shorthand IDs. Calculated font sizes resolve before
+other em lengths. ComputedValues inherits resolved letter spacing, including through font changes.
+PropertyParserCalc rejects percentage terms in length-only properties before simplifying them.
+
+Tests: VaCuus.Core.Layout.GridCalc and Tools/Preview/tests/styles.rs. See docs/buyer/layout.md.

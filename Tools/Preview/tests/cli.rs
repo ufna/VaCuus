@@ -563,3 +563,144 @@ fn scripted_device_change_updates_a_live_subscription() {
         0,
     );
 }
+
+#[test]
+fn pointer_hit_testing_uses_painted_transforms() {
+    let scene = Scene::new(
+        r#"<rml><head><style>
+        #panel {display:block; position:absolute; left:340px; top:0; transform:translateX(-300px); width:100px; height:40px;}
+        #target {display:block; width:80px; height:24px; tab-index:auto;}
+        </style></head><body><div id="panel"><div id="target"/></div></body></rml>"#,
+    );
+    scene.write(
+        "steps.json",
+        r#"[{"click":"target"},{"expect":{"id":"target","visible":true,"focused":true}}]"#,
+    );
+    scene.run("view.png", &["--scenario", "steps.json"], 0);
+}
+
+#[test]
+fn layout_and_contrast_report_specific_geometry_and_names() {
+    let scene = Scene::new(
+        r#"<rml><head><style>
+    body{display:block;width:100%;height:100%;font-family:LatoLatin;font-size:16px;background-color:#fff;}
+    div{display:block;width:100px;height:24px;color:#777;}
+    #clip{overflow:hidden;width:35px;}
+    #a,#b{tab-index:auto;position:absolute;top:50px;left:45px;} #b{left:60px;}
+    </style></head><body><div id="clip"><div id="message">Hello</div></div>
+    <div id="a">One</div><div id="b">Two</div></body></rml>"#,
+    );
+    let status = scene.run(
+        "view.png",
+        &[
+            "--layout",
+            "--contrast",
+            "4.5",
+            "--inside",
+            "message,clip",
+            "--no-overlap",
+            "a,b",
+            "--inside",
+            "a,absent",
+        ],
+        1,
+    );
+    let issues = status["issues"].as_array().unwrap();
+    let issue = |code: &str| {
+        issues
+            .iter()
+            .find(|i| i["code"] == code)
+            .unwrap_or_else(|| panic!("{code} missing in {issues:?}"))
+    };
+    assert_eq!(issue("clipped-content")["overflow"][0], 65.);
+    assert_eq!(issue("control-overlap")["overlap"], json!([85., 24.]));
+    assert_eq!(issue("overlap")["ids"], json!(["a", "b"]));
+    assert_eq!(
+        issue("outside-container")["ids"],
+        json!(["message", "clip"])
+    );
+    assert_eq!(issue("missing-layout-target")["ids"][1], "absent");
+    assert_eq!(issue("low-contrast")["ratio"], 4.48);
+    scene.run("view.png", &["--contrast", "4.4"], 0);
+    scene.run("view.png", &["--contrast", "22"], 2);
+}
+
+#[test]
+fn pseudo_localization_preserves_opt_out_text_and_simulation_changes_pixels() {
+    let scene = Scene::new(
+        r#"<rml><head><style>body{display:block;font-family:LatoLatin;font-size:16px;background-color:#ff0033;}</style></head>
+        <body><div>Hello</div><div data-noloc="">RX</div></body></rml>"#,
+    );
+    scene.run("plain.png", &["--pseudo"], 0);
+    scene.run(
+        "view.png",
+        &["--pseudo", "--simulate", "gray", "--baseline", "plain.png"],
+        1,
+    );
+    let detail = scene.details();
+    assert!(detail["changedPixels"].as_u64().unwrap() > 1000);
+    let nodes = detail["elements"].as_array().unwrap();
+    assert!(nodes.iter().any(|e| e["text"] == "[Hello~~]"));
+    assert!(nodes.iter().any(|e| e["text"] == "RX"));
+    let image = fs::read(scene.0.path().join("view.png")).unwrap();
+    let mut reader = png::Decoder::new(std::io::Cursor::new(image))
+        .read_info()
+        .unwrap();
+    let mut rgba = vec![0; 330 * 100 * 4];
+    reader.next_frame(&mut rgba).unwrap();
+    assert!(
+        rgba.as_chunks::<4>()
+            .0
+            .iter()
+            .all(|px| px[0] == px[1] && px[1] == px[2])
+    );
+}
+
+#[test]
+fn flash_check_counts_changes_between_capture_frames() {
+    let scene = Scene::new(
+        r#"<rml><head><style>body,div{display:block;width:100%;height:100%;background-color:#000;} .on{background-color:#fff;}</style>
+    <script>
+    let bright = false;
+    function pulse(){
+      bright=!bright;
+      document.getElementById('light').setAttribute('class',bright?'on':'off');
+      requestAnimationFrame(pulse);
+    }
+    requestAnimationFrame(pulse);
+    </script></head><body><div id="light"/></body></rml>"#,
+    );
+    scene.run("view.png", &["--frame", "4", "--flash-check"], 0);
+    let bad = scene.run("view.png", &["--frame", "12", "--flash-check"], 1);
+    assert_eq!(bad["issues"][0]["code"], "rapid-luminance-changes");
+    assert!(bad["issues"][0]["transitions"].as_u64().unwrap() > 6);
+}
+
+#[test]
+fn batch_keeps_all_results_when_a_baseline_changes() {
+    let doc = r#"<rml><head><style>body{display:block;width:100%;height:100%;background-color:#fff;}</style></head><body></body></rml>"#;
+    let scene = Scene::new(doc);
+    scene.write("matrix.json",r#"{"sizes":["120x80","160x90"],"devices":["gamepad","keyboard"],"screens":[{"name":"hud","document":"scene.rml"}]}"#);
+    let run = |dir: &str, extra: &[&str], code: i32| {
+        let result = Command::new(scene.preview().get_program())
+            .current_dir(scene.0.path())
+            .args(["batch", "matrix.json", "--out", dir, "--jobs", "2"])
+            .args(extra)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(code), "{result:?}");
+        let record: Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(record["count"], 4);
+        assert!(scene.0.path().join(dir).join("sheet.png").is_file());
+        record
+    };
+    run("original", &[], 0);
+    assert_eq!(run("same", &["--baseline", "original"], 0)["failed"], 0);
+    scene.write("scene.rml", &doc.replace("#fff", "#000"));
+    assert_eq!(run("changed", &["--baseline", "original"], 1)["failed"], 4);
+    let details: Value =
+        serde_json::from_slice(&fs::read(scene.0.path().join("changed/batch.json")).unwrap())
+            .unwrap();
+    assert_eq!(details["cases"][0]["case"], "hud-120x80-gamepad");
+    assert_eq!(details["cases"][0]["result"]["changedPixels"], 120 * 80);
+}

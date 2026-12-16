@@ -41,16 +41,6 @@ String Style::ComputedValues::cursor() const
 	return String();
 }
 
-float Style::ComputedValues::letter_spacing() const
-{
-	if (inherited.has_letter_spacing)
-	{
-		if (auto p = element->GetProperty(PropertyId::LetterSpacing))
-			return element->ResolveLength(p->GetNumericValue());
-	}
-	return 0.f;
-}
-
 const Property* ComputedValues::GetLocalPropertyWithResolvedVariables(PropertyId id) const
 {
 	return element->GetStyle()->GetLocalPropertyWithResolvedVariables(id);

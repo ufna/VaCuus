@@ -294,6 +294,8 @@ interface VaCuusHost {
 	 * unbound name/path reads null with one Warning per (model, path).
 	 */
 	model(name: string): { readonly name: string; get(path: string): boolean | number | string | null };
+	/** Called after this view applies a model update. Read current values with model(name).get(path). */
+	onModelChange(name: string, callback: () => void): () => void;
 	/** Process-wide UI-frame figures from the always-on last-sample store; zeros until the scopes have run. */
 	stats(): { updateMs: number; renderMs: number; fps: number };
 	/**

@@ -1,0 +1,19 @@
+<rml>
+<head>
+    <title>Northbound / Field controls</title>
+    <link type="text/rcss" href="../vacuus-game.rcss"/>
+    <link type="text/rcss" href="trail.rcss"/>
+    <script src="../Features/stage.js"/>
+    <script src="trail.js"/>
+</head>
+<body>
+<div id="stage">
+    <img id="peaks" src="../Northbound/summit.png" alt=""/>
+    <div id="twilight"/>
+    <svg id="crest" src="../Northbound/crest.svg" aria-hidden="true"/>
+    <div id="brand">NORTHBOUND</div>
+    <svg id="swoosh" src="../Northbound/swoosh.svg" aria-hidden="true"/>
+    <div id="mount" class="bindings"/>
+</div>
+</body>
+</rml>

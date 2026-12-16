@@ -1451,10 +1451,15 @@ void FVaCuusUIThread::ApplyModelUpdates()
 	// row rests on -- nothing writes the DOM, so nothing changes the frame hash.
 	for (TPair<uint32, TArray<TSharedRef<FVaCuusBoundModel>>>& Pair : Models)
 	{
+		TArray<FName, TInlineAllocator<4>> Changed;
 		for (const TSharedRef<FVaCuusBoundModel>& Model : Pair.Value)
 		{
 			if (Model->ApplyPendingUpdate())
 			{
+				if (ScriptHost)
+				{
+					Changed.Add(Model->GetModelName());
+				}
 				if (IVaCuusDocumentHost* Host = FindHost(Pair.Key))
 				{
 					Host->RequestFrame();
@@ -1465,6 +1470,13 @@ void FVaCuusUIThread::ApplyModelUpdates()
 			// re-push. Costs a branch on a bool per model per frame in the armed-nowhere case,
 			// which is every frame that follows no language change.
 			Model->CheckTranslationRePush(GetFrameCount());
+		}
+
+		// A handler may read multiple models. Deliver the entire view's batch before
+		// letting it observe the new values, regardless of map iteration order.
+		for (FName Name : Changed)
+		{
+			ScriptHost->OnModelChanged(Pair.Key, Name);
 		}
 	}
 

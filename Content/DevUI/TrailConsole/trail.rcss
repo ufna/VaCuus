@@ -1,0 +1,62 @@
+@font-face { font-family:North; src:Northbound/BarlowCondensed-BlackItalic.ttf; }
+body { display:block; width:100%; height:100%; margin:0; font-family:LatoLatin; font-size:24px; color:#f8fbff; background-color:#06132b; }
+div, img, svg { display:block; box-sizing:border-box; }
+img, svg { pointer-events:none; }
+#stage { position:absolute; width:1600px; height:900px; transform-origin:0% 0%; overflow:hidden; }
+#peaks, #twilight, #mount { position:absolute; width:100%; height:100%; top:0; left:0; }
+#twilight { decorator:linear-gradient(180deg,#06112a98,#02072110 48%,#01082788),linear-gradient(100deg,#08123111,#010a23e3); }
+#crest, #brand, #swoosh, #leg, #title { position:absolute; }
+#crest { left:72px; top:67px; width:86px; height:90px; }
+#brand, #title, .headline, .readout, #station { font-family:North; font-weight:900; white-space:nowrap; }
+#brand { left:170px; top:65px; font-size:68px; font-effect:shadow(3px 4px #071939); }
+#swoosh { left:163px; top:132px; width:310px; height:34px; }
+#leg { left:80px; top:223px; color:#ffea71; font-size:23px; letter-spacing:4px; font-effect:shadow(2px 3px #051835); }
+#title { left:60px; top:218px; font-size:198px; font-effect:shadow(6px 9px #071939); }
+#panel { position:absolute; left:783px; top:48px; width:743px; height:804px; background-color:#04132df5; border:2px #436789; border-radius:28px; }
+#console { width:100%; height:100%; }
+#console.vc-contrast { background-color:transparent; }
+#console.vc-contrast #panel { background-color:#000; border-color:#fff; }
+#pages { height:102px; padding:24px 28px 20px; border-bottom:2px #244268; flex-wrap:nowrap; }
+#pages .vc-tab { flex:1 1 0px; font-size:1.08em; line-height:52px; padding:0; }
+#nav { position:absolute; left:-740px; top:320px; width:660px; height:500px; }
+#beacon { position:absolute; width:44px; height:44px; border:2px #ffffff; border-radius:22px; transform:translate(-50%, -50%); background-color:#031c46bb; }
+#core { margin:8px; width:24px; height:24px; background-color:#ffde20; border-radius:12px; }
+#stations .vc-marker { font-size:1.35em; border-bottom:3px #6feaff; }
+#telemetry, .page { position:absolute; top:104px; left:0; width:100%; height:696px; padding:30px 44px; overflow-y:auto; }
+#route-label { font-size:1em; color:#a0c4ea; letter-spacing:3px; }
+#station { font-size:3.75em; margin:0 0 12px; }
+#sensors { display:flex; justify-content:space-between; }
+.sensor { position:relative; text-align:center; width:202px; height:214px; }
+.sensor .vc-graphic { display:inline-block; }
+.readout { position:absolute; width:100%; top:53px; font-size:49px; }
+.legend { position:absolute; bottom:10px; left:0; width:100%; color:#cee7ff; font-size:1.2em; }
+#plot { background-color:#102847; margin:8px 0 19px; padding:9px 22px; border-radius:11px; }
+#energy .vc-caption { font-size:1em; }
+#energy .vc-segment { height:10px; }
+#climb { margin-top:28px; font-size:1.35em; background-color:#ffdc24; color:#071a39; border:3px #ffe266; }
+#climb:hover { background-color:#ffec7a; }
+#climb:focus { border-color:#fff; }
+#climb .vc-keycap { background-color:#091d39; color:#fff; border-color:#486690; }
+#climb .vc-key-south { background-color:#091d39; border-radius:1em; color:#81ffbb; }
+#climb .vc-prompt-label { margin-left:.7em; }
+#console.vc-contrast #plot { background-color:#000; border:1px #fff; }
+#console.vc-contrast .legend, #console.vc-contrast #route-label { color:#fff; }
+#console.vc-contrast #climb { color:#000; background-color:#ffff00; }
+.headline { font-size:2.8em; margin-bottom:18px; }
+.heading { margin:1em 0; font-size:1.2em; }
+#call, #rankings, #prefs { font-size:1.25em; }
+#call .vc-typewriter { min-height:4em; line-height:1.45em; }
+#prefs .vc-toggle { padding:.42em .65em; }
+#prefs .vc-stepper { margin-top:.4em; }
+#profile { position:absolute; bottom:62px; left:72px; width:450px; padding:24px 36px; border:2px #436789; border-radius:17px; background-color:#04132df5; }
+#profile .headline { font-size:2.4em; }
+#reset-key { margin-top:1.2em; }
+#targets .vc-marker { font-size:1.15em; border-bottom:3px #6feaff; }
+scrollbarvertical, slidertrack, sliderbar { display:block; width:12px; background-color:#061128; }
+sliderbar { background-color:#739cc9; border-radius:6px; min-height:32px; }
+.large #station { font-size:2.6em; }
+.large #telemetry { padding-top:18px; }
+.large .sensor { height:182px; }
+.large .readout { font-size:39px; top:41px; }
+.large .legend { font-size:1em; bottom:8px; }
+.large #climb { margin-top:17px; font-size:1.04em; }

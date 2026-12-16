@@ -12,6 +12,9 @@
 	"SupportURL": "https://github.com/ufna/VaCuus/issues",
 	"EnabledByDefault": true,
 	"CanContainContent": true,
+	"Plugins": [
+		{ "Name": "EnhancedInput", "Enabled": true }
+	],
 	"IsBetaVersion": false,
 	"Installed": false,
 	"SupportedTargetPlatforms": [

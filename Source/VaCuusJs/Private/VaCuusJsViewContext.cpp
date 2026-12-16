@@ -5,6 +5,7 @@
 #include "VaCuusJs.h"
 #include "VaCuusJsDomHandle.h"
 #include "VaCuusJsEventListener.h"
+#include "Misc/ScopeExit.h"
 
 namespace VaCuusJsViewContextInternal
 {
@@ -142,6 +143,7 @@ FVaCuusJsViewContext::~FVaCuusJsViewContext()
 		JS_FreeValue(Ctx, Listener.Value);
 	}
 	DeviceListeners.Empty();
+	ClearModelListeners();
 	Timers.Empty();
 	RafPending.Empty();
 
@@ -260,12 +262,25 @@ void FVaCuusJsViewContext::Eval(const FString& Source, const FString& SourceName
 	JS_FreeValue(Ctx, Ret);
 }
 
+void FVaCuusJsViewContext::ClearModelListeners()
+{
+	for (const auto& Listener : ModelListeners)
+	{
+		JS_FreeValue(Ctx, Listener.Value.Fn);
+	}
+	ModelListeners.Empty();
+}
+
 void FVaCuusJsViewContext::DispatchUnload()
 {
 	if (Ctx == nullptr)
 	{
 		return;
 	}
+
+	// Closing a document can leave its view and model channel alive until a
+	// later reload (VaCuusJsScriptHost.cpp:298-318). No callback may target the old DOM.
+	ON_SCOPE_EXIT { ClearModelListeners(); };
 
 	// Read through the property chain at DISPATCH time, not registration time:
 	// whatever function `vacuus.onUnload` holds right now is the callback, so a
@@ -359,6 +374,35 @@ JSValue FVaCuusJsViewContext::UnsubscribeDeviceThunk(
 	return JS_UNDEFINED;
 }
 
+void FVaCuusJsViewContext::DispatchModelChange(FName Model)
+{
+	if (ModelListeners.IsEmpty()) return;
+	// JS may subscribe, unmount or remove a sibling during dispatch. Snapshot ids
+	// and hold a temporary reference only for the function currently executing.
+	TArray<uint32, TInlineAllocator<8>> Ids;
+	for (const auto& Pair : ModelListeners)
+	{
+		if (Pair.Value.Model == Model) Ids.Add(Pair.Key);
+	}
+	for (uint32 Id : Ids)
+	{
+		const FModelListener* Listener = ModelListeners.Find(Id);
+		if (!Listener) continue;
+		JSValue Fn = JS_DupValue(Ctx, Listener->Fn);
+		JSValue Result;
+		{
+			FVaCuusJsEntryGuard Guard(Runtime, Ctx, TEXT("vacuus.onModelChange"));
+			Result = JS_Call(Ctx, Fn, JS_UNDEFINED, 0, nullptr);
+		}
+		if (JS_IsException(Result))
+		{
+			Runtime.ReportException(Ctx, TEXT("vacuus.onModelChange"));
+		}
+		JS_FreeValue(Ctx, Result);
+		JS_FreeValue(Ctx, Fn);
+	}
+}
+
 void FVaCuusJsViewContext::SetInputDevice(EVaCuusInputDevice Device)
 {
 	DeviceFamily = Device;
@@ -394,6 +438,10 @@ void FVaCuusJsViewContext::DispatchLanguageChanged(const FString& Tag)
 	{
 		return;
 	}
+
+	// Closing a document can leave its view and model channel alive until a
+	// later reload (VaCuusJsScriptHost.cpp:298-318). No callback may target the old DOM.
+	ON_SCOPE_EXIT { ClearModelListeners(); };
 
 	// Read through the property chain at DISPATCH time, exactly as DispatchUnload argues: the
 	// callback is whatever `vacuus.onLanguageChanged` holds right now, so a script may re-assign

@@ -1,5 +1,8 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+mod audit;
+mod batch;
 mod benchmark;
+mod engine;
 mod scenario;
 use anyhow::{Context, Result, bail, ensure};
 use clap::Parser;
@@ -53,6 +56,27 @@ struct Preview {
     /// Include the winning RCSS declarations and source locations
     #[arg(long)]
     styles: bool,
+    /// Check viewport overflow, hidden overflow and overlapping sibling controls
+    #[arg(long)]
+    layout: bool,
+    /// Require distinct boxes, e.g. --no-overlap score,unit
+    #[arg(long, value_parser=audit::pair)]
+    no_overlap: Vec<(String, String)>,
+    /// Require the first box to fit in the second, e.g. --inside title,card
+    #[arg(long, value_parser=audit::pair)]
+    inside: Vec<(String, String)>,
+    /// Minimum text contrast ratio over known solid backgrounds
+    #[arg(long)]
+    contrast: Option<f64>,
+    /// Expand resolved display text in the final frame
+    #[arg(long,conflicts_with_all=["flash_check","video"])]
+    pseudo: bool,
+    /// Inspect broad changes in brightness at every tick
+    #[arg(long)]
+    flash_check: bool,
+    /// Stress-test colour distinctions in the PNG
+    #[arg(long, conflicts_with="video",value_parser=["gray","protan","deutan","tritan"])]
+    simulate: Option<String>,
     /// Capture after this many fixed 60 Hz ticks
     #[arg(long,default_value_t=2,value_parser=clap::value_parser!(u32).range(0..=3600))]
     frame: u32,
@@ -251,6 +275,12 @@ impl Capture {
             "video requires even viewport dimensions"
         );
         ensure!(args.dpi > 0. && args.dpi <= 8., "expected 0 < dpi <= 8");
+        if let Some(minimum) = args.contrast {
+            ensure!(
+                (1.0..=21.0).contains(&minimum),
+                "contrast must be between 1 and 21"
+            );
+        }
         let file = args
             .document
             .canonicalize()
@@ -329,6 +359,17 @@ impl Capture {
         renderer
             .env_remove("VACUUS_SCENARIO")
             .env_remove("VACUUS_STYLES");
+        for (key, on) in [
+            ("VACUUS_PSEUDO", a.pseudo),
+            ("VACUUS_FLASH", a.flash_check),
+            ("VACUUS_AUDIT", a.layout || a.contrast.is_some()),
+        ] {
+            if on {
+                renderer.env(key, "1");
+            } else {
+                renderer.env_remove(key);
+            }
+        }
         if a.styles {
             renderer.env("VACUUS_STYLES", "1");
         }
@@ -462,9 +503,27 @@ impl Capture {
             a,
         );
         scenario::check(&report, &mut issues);
+        audit::inspect(&mut report, a, &mut issues);
+        if a.pseudo {
+            report["pseudo"] = json!(true);
+        }
         let mut ok =
             success && issues.is_empty() && (!a.strict || report["warnings"].as_f64() == Some(0.));
         let rendered = image.as_file().metadata()?.len() > 0;
+        if let Some(mode) = &a.simulate
+            && rendered
+        {
+            let mut buffer = decode(image.path(), a.size)?;
+            audit::simulate(&mut buffer, mode);
+            image.as_file().set_len(0)?;
+            let mut encoder = png::Encoder::new(image.as_file(), a.size.0, a.size.1);
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            let mut writer = encoder.write_header()?;
+            writer.write_image_data(&buffer)?;
+            writer.finish()?;
+            report["simulate"] = json!(mode);
+        }
         if let Some(baseline) = &a.baseline
             && rendered
         {
@@ -554,16 +613,56 @@ impl Capture {
     }
 }
 
+fn write_png(path: &Path, size: (u32, u32), pixels: &[u8]) -> Result<()> {
+    let mut tmp = NamedTempFile::new_in(path.parent().unwrap())?;
+    {
+        let mut encoder = png::Encoder::new(&mut tmp, size.0, size.1);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header()?;
+        writer.write_image_data(pixels)?;
+        writer.finish()?;
+    }
+    tmp.persist(path)?;
+    Ok(())
+}
+
+fn new_directory(path: &Path) -> Result<()> {
+    fs::create_dir_all(path)?;
+    ensure!(
+        fs::read_dir(path)?.next().is_none(),
+        "output folder must be empty"
+    );
+    Ok(())
+}
+
+fn run_capture(args: &[std::ffi::OsString]) -> Result<(bool, Value)> {
+    let output = Command::new(std::env::current_exe()?).args(args).output()?;
+    let record: Value = serde_json::from_slice(&output.stdout).with_context(|| {
+        format!(
+            "preview failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )
+    })?;
+    Ok((output.status.success() && record["ok"] == true, record))
+}
+
 fn main() -> ExitCode {
     let result = (|| -> Result<bool> {
         let mut argv = std::env::args_os();
         let exe = argv.next().unwrap();
         let command = argv.next();
+        if command.as_deref() == Some(std::ffi::OsStr::new("batch")) {
+            return batch::Batch::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
+        if command.as_deref() == Some(std::ffi::OsStr::new("verify-engine")) {
+            return engine::Verify::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
         if command.as_deref() == Some(std::ffi::OsStr::new("benchmark")) {
             return benchmark::Bench::parse_from(std::iter::once(exe).chain(argv)).run();
         }
         if command.as_deref() != Some(std::ffi::OsStr::new("preview")) {
-            bail!("usage: vacuus preview --help")
+            bail!("usage: vacuus <preview|batch|verify-engine|benchmark> --help")
         }
         let args = Preview::parse_from(std::iter::once(exe).chain(argv));
         Capture::new(args)?.run()

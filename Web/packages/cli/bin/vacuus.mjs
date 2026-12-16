@@ -42,6 +42,8 @@ async function main() {
 	const [command, ...args] = process.argv.slice(2);
 
 	switch (command) {
+		case 'batch':
+		case 'verify-engine':
 		case 'benchmark':
 		case 'preview': {
 			const exe = join(PLUGIN_ROOT, 'Intermediate', 'Preview', process.platform === 'win32' ? 'vacuus.exe' : 'vacuus');
@@ -86,7 +88,7 @@ async function main() {
 			break;
 	}
 
-	console.error('usage: vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
+	console.error('usage: vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
 	console.error('       build --app <dir> [--devui-dir <dir>] | dev --app <dir> [--devui-dir <dir>] |');
 	console.error('       lint <files...> | symbolicate --bundle <js> [--stack <file>] | manifest [--check]');
 	return 2;

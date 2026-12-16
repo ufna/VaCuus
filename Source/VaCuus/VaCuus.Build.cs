@@ -22,6 +22,7 @@ public class VaCuus : ModuleRules
 			// (VaCuusInputEvent.h). Engine happens to re-export InputCore, but the
 			// dependency is ours, so it is declared rather than inherited.
 			"InputCore",
+			"EnhancedInput",
 
 			// PUBLIC, not private, and the reason is a header: VaCuusTextureRegistry.h
 			// lives in Public/ and exposes FTextureRHIRef (the stable RHI reference the
@@ -47,6 +48,7 @@ public class VaCuus : ModuleRules
 			// (the InputCore rule above).
 			"RenderCore",
 
+			"GameplayTags",
 			"VaCuusRml"
 		});
 

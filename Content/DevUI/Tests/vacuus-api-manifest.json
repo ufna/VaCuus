@@ -75,6 +75,7 @@
       "model",
       "onInputDeviceChange",
       "onLanguageChanged",
+      "onModelChange",
       "onUnload",
       "releaseTexture",
       "releaseTextures",

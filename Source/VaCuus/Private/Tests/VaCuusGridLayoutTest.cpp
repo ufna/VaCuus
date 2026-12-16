@@ -50,6 +50,19 @@ body { display: block; width: 100%; height: 100%; font-size: 10px; --pad: 10dp; 
 #transpose { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 20px);
     grid-auto-columns: calc(25% + 10px); column-gap: calc(1% + 1px); }
 #anchor { width: 40px; height: 10px; justify-self: end; align-self: center; }
+#named { display: grid; width: 100%; font-size: 16px; --boost: 2dp; gap: 4px 10px;
+    grid-template-areas: "head head head" "rail view view" "rail end end";
+    grid-template-rows: 24px 40px 32px; grid-template-columns: [edge] 80px [middle] 1fr 1fr [finish]; }
+#view { grid-area: view; font-size: calc(125% + var(--boost)); line-height: calc(150% + 1px);
+    letter-spacing: calc(1em - 20px); border-width: calc(1dp + 2px); border-radius: calc(1em / 2); }
+#head { grid-area: head; }
+#rail { grid-area: rail; }
+#end { grid-area: end; }
+#badge { grid-area: 2 / 1 / 4 / 4; grid-column-start: middle; grid-column-end: finish;
+    place-self: center start; width: 12px; height: 12px; }
+#template { display: grid; grid: "title title" 32px "left right" 30px / 60px 1fr; gap: 5px; }
+#right { grid-area: right; }
+#title { grid-area: title; }
 </style></head>
 <body>
 <div id="board"><div id="first"/><div id="pinned"/><div/><div id="share"/><div id="footer"/></div>
@@ -57,6 +70,8 @@ body { display: block; width: 100%; height: 100%; font-size: 10px; --pad: 10dp; 
 <div id="cards"><div id="short"/><div id="tall"/></div>
 <div id="reserve"><div id="double"/><div id="middle"/><div id="last"/></div>
 <div id="transpose"><div/><div/><div id="anchor"/></div>
+<div id="named"><div id="view"/><div id="head"/><div id="end"/><div id="rail"/><div id="badge"/></div>
+<div id="template"><div id="right"/><div id="title"/></div>
 </body></rml>)";
 
 	Rml::ElementDocument* Document = Context->LoadDocumentFromMemory(Markup, "vacuus://grid_layout.rml");
@@ -95,6 +110,29 @@ body { display: block; width: 100%; height: 100%; font-size: 10px; --pad: 10dp; 
 	CheckBox("last", 200, 0, 200, 20);
 	CheckBox("anchor", 185, 5, 40, 10);
 
+	CheckBox("head", 0, 0, 400, 24);
+	CheckBox("rail", 0, 28, 80, 76);
+	CheckBox("end", 90, 72, 310, 32);
+	CheckBox("view", 90, 28, 304, 34);
+	CheckBox("badge", 90, 60, 12, 12);
+	CheckBox("right", 65, 37, 335, 30);
+	CheckBox("title", 0, 0, 400, 32);
+	auto* Grid = Document->GetElementById("named");
+	auto* View = Document->GetElementById("view");
+	if (TestNotNull(TEXT("Named grid"), Grid) && TestNotNull(TEXT("Named item"), View))
+	{
+		const auto& Style = View->GetComputedValues();
+		TestEqual(TEXT("Parent-relative font size"), Style.font_size(), 22.f);
+		TestEqual(TEXT("Font-relative line height"), Style.line_height().value, 34.f);
+		TestEqual(TEXT("Letter spacing"), Style.letter_spacing(), 2.f);
+		TestEqual(TEXT("Border radius"), Style.border_top_left_radius(), 11.f);
+		TestTrue(TEXT("Update font variable"), Grid->SetProperty("--boost", "4dp"));
+		Context->Update();
+		TestEqual(TEXT("Recompute font before dependent lengths"), Style.font_size(), 24.f);
+		TestEqual(TEXT("Updated line height"), Style.line_height().value, 37.f);
+		TestEqual(TEXT("Updated spacing"), Style.letter_spacing(), 4.f);
+	}
+
 	Context->SetDimensions(Rml::Vector2i(700, 500));
 	Context->Update();
 	CheckBox("share", 70, 45, 200, 30);
@@ -104,6 +142,12 @@ body { display: block; width: 100%; height: 100%; font-size: 10px; --pad: 10dp; 
 	Context->Update();
 	CheckBox("board", 0, 0, 660, 100);
 	CheckBox("mixed", 0, 100, 340, 270);
+	CheckBox("view", 90, 28, 602, 32);
+	if (View)
+	{
+		TestEqual(TEXT("DPI refreshes font calculation"), View->GetComputedValues().font_size(), 28.f);
+		TestEqual(TEXT("DPI refreshes border"), View->GetComputedValues().border_left_width(), 4.f);
+	}
 	Context->SetDimensions(Rml::Vector2i(180, 300));
 	Context->Update();
 	CheckBox("tall", 0, 40, 180, 50);
@@ -130,7 +174,18 @@ body { display: block; width: 100%; height: 100%; font-size: 10px; --pad: 10dp; 
 	Reject("grid-template-columns", "repeat(999999, 1fr)");
 	Reject("grid-template-columns", "-25% 1fr");
 	Reject("grid-template-rows", "minmax(10px, 20%)");
-	Reject("grid-row", "span 0");
+	Reject("grid-template-areas", "\"a a\" \"a .\"");
+	Reject("grid-template-areas", "\"a b\" \"c\"");
+	Reject("grid-column-start", "span 0");
+	Reject("grid-template-columns", "[broken 1fr");
+	Reject("letter-spacing", "calc(50% - 1px)");
+	Reject("border-top-width", "calc(10% - 10% + 2px)");
+	Reject("font-size", "calc(2em * 4dp)");
+	Rml::PropertyDictionary Parsed;
+	TestFalse(TEXT("Reject empty span"), Rml::StyleSheetSpecification::ParsePropertyDeclaration(Parsed, "grid-row", "span 0"));
+	TestFalse(TEXT("Reject extra area edge"), Rml::StyleSheetSpecification::ParsePropertyDeclaration(Parsed, "grid-area", "1/2/3/4/5"));
+	TestFalse(TEXT("Reject malformed last track"), Rml::StyleSheetSpecification::ParsePropertyDeclaration(Parsed, "grid-template", "22px / bad"));
+	TestTrue(TEXT("Grid shorthand rejection is atomic"), Parsed.GetProperties().empty());
 	return true;
 }
 

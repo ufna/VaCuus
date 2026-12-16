@@ -3,6 +3,7 @@
 #include "facade.h"
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/ElementText.h>
+#include <RmlUi/Core/ComputedValues.h>
 #include <quickjs.h>
 #include <chrono>
 #include <cstring>
@@ -182,7 +183,12 @@ struct PreviewScript::State final : Rml::EventListener
             el->AddEventListener(key, &self);
             self.listeners.emplace_back(id, key);
         }
-        else if (cmd == "focus") return JS_NewBool(ctx, el->Focus(key == "1"));
+        else if (cmd == "focus")
+        {
+            const auto& style = el->GetComputedValues();
+            return JS_NewBool(ctx, el->IsVisible(true) && style.focus() != Rml::Style::Focus::None &&
+                style.tab_index() == Rml::Style::TabIndex::Auto && el->Focus(key == "1"));
+        }
         else if (cmd == "hasClass") return JS_NewBool(ctx, el->IsClassSet(key));
         else if (cmd == "addClass" || cmd == "removeClass") el->SetClass(key, cmd == "addClass");
         else if (cmd == "offsetWidth") return JS_NewFloat64(ctx, el->GetOffsetWidth());

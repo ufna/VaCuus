@@ -12,13 +12,13 @@ each patch is recorded in `docs/research/m5-api-notes/ep-observations.md`.
 
 ## Game components
 
-`@vacuus/preact/game` exports `Typewriter`, `InputPrompt` and `useInputDevice` in
-VaCuus 1.8.0. See the [game components guide](../../../docs/buyer/game-components.md#dialogue-and-input-prompts)
-for the radio demo, accessible dialogue, key bindings and device overrides.
+`@vacuus/preact/game` exports 30 components. The [game components guide](../../../docs/buyer/game-components.md)
+covers the interactive trail console, vector graphics, animations, dialogue,
+subtitles, player settings, input bindings and projected markers.
 
 After installing Web dependencies, run `npm --prefix Web/packages/preact-vacuus test`
-from the plugin root to check grapheme boundaries, frame cleanup, device switching
-and tree shaking.
+from the plugin root to run the component and tree-shaking tests. The two Preview
+scenarios in `Web/apps/trail-console` run against the bundled application.
 
 ## What a component author must know (facade deviations)
 

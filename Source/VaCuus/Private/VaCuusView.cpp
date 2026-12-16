@@ -5,6 +5,7 @@
 #include "VaCuusBoundModel.h"
 #include "VaCuusDefines.h"
 #include "VaCuusInputEvent.h"
+#include "VaCuusInputProfile.h"
 #include "VaCuusStats.h"
 #include "VaCuusSubsystem.h"
 #include "VaCuusTextInput.h"
@@ -46,6 +47,11 @@ void UVaCuusView::Invalidate()
 	// The status object stays: the UI thread's host holds its own reference, and
 	// dropping ours would only make a late PollStatus() crash instead of no-op.
 	bRegistered = false;
+	if (InputProfile)
+	{
+		InputProfile->Stop();
+		InputProfile = nullptr;
+	}
 
 	// RETIREMENT RELEASES THE GAME SIDE OF EVERY BOUND MODEL (M6 review). From here this
 	// view is unreachable to NotifyStructPreRecompile's walk (it iterates the subsystem's
@@ -532,6 +538,31 @@ void UVaCuusView::UpdateModel(FName ModelName, const UScriptStruct* Type, const 
 	// Per CALL, not per frame, like the Input scope: read it as a sum over the frame.
 	VACUUS_PERF_SCOPE(ModelSample);
 	Model.Sample(Type, Data);
+}
+
+bool UVaCuusView::BindOrUpdateModel(const FString& ModelName, const UScriptStruct* Type, const void* Data)
+{
+	check(IsInGameThread());
+	if (!Type || !Data || !IsViewValid() || ModelName.IsEmpty() || ModelName.Len() >= NAME_SIZE)
+	{
+		return false;
+	}
+	const FName Key(*ModelName);
+	if (Key.IsNone()) return false;
+	if (const auto* Existing = Models.Find(Key))
+	{
+		if ((*Existing)->GetLayout().GetStruct() != Type ||
+			!(*Existing)->GetModelNameString().Equals(ModelName, ESearchCase::CaseSensitive))
+		{
+			return false;
+		}
+	}
+	else if (!BindModel(ModelName, Type))
+	{
+		return false;
+	}
+	UpdateModel(Key, Type, Data);
+	return true;
 }
 
 bool UVaCuusView::HasModel(FName ModelName) const

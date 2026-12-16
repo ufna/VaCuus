@@ -1,5 +1,6 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 import { h, useLayoutEffect, useState } from './index.js';
+import { useBinding } from './model';
 
 export type InputDevice = 'keyboard' | 'gamepad' | 'touch';
 export type PromptBinding = string | {
@@ -14,7 +15,15 @@ export type PromptBinding = string | {
 export type InputPromptProps = {
 	id: string;
 	label: string;
-	bindings: { keyboard: PromptBinding; gamepad?: PromptBinding; touch?: PromptBinding };
+	bindings?: { keyboard: PromptBinding; gamepad?: PromptBinding; touch?: PromptBinding };
+	/** Optional player-mappable action. An explicitly empty mapping stays unbound. */
+	action?: string;
+	model?: string;
+	hardware?: string;
+	slot?: number;
+	unbound?: string;
+	/** Per-key artwork, captions and localized names for mapped keys. */
+	keys?: Record<string, PromptBinding>;
 	/** Omit to follow the current device. */
 	device?: InputDevice;
 };
@@ -72,9 +81,13 @@ const keycaps: Record<string, Keycap> = {
 	Touch1: ['Tap', 'Tap'],
 };
 
-export function InputPrompt({id, label, bindings, device}: InputPromptProps) {
+export function InputPrompt({id, label, bindings, device, action, model, hardware, slot, unbound = 'Unbound', keys}: InputPromptProps) {
 	const active = useInputDevice(device);
-	const selected = bindings[active] ?? bindings.keyboard;
+	const mapped = useBinding(action, active, model, hardware, slot)?.key;
+	const candidate = mapped ?? bindings?.[active] ?? bindings?.keyboard;
+	const selected = !candidate ? unbound :
+		typeof candidate === 'string' && keys && Object.prototype.hasOwnProperty.call(keys, candidate)
+			? keys[candidate] : candidate;
 	const binding = typeof selected === 'string' ? {key: selected} : selected;
 	const defaults = Object.prototype.hasOwnProperty.call(keycaps, binding.key) ? keycaps[binding.key] : undefined;
 	const caption = binding.caption ?? defaults?.[0] ?? binding.key;
@@ -87,4 +100,32 @@ export function InputPrompt({id, label, bindings, device}: InputPromptProps) {
 			: <span class={classes} aria-hidden="true">{caption}</span>}
 		<span class="vc-prompt-label">{label}</span>
 	</span>;
+}
+
+export function PromptButton({onPress, disabled, id, label, ...prompt}: InputPromptProps & {
+	onPress: () => void; disabled?: boolean;
+}) {
+	return <button id={id} class="vc-action vc-prompt-button" disabled={disabled || undefined}
+		aria-label={label} onClick={disabled ? undefined : onPress}>
+		<InputPrompt {...prompt} id={id + '-prompt'} label={label}/>
+	</button>;
+}
+
+export type RebindRequest = {action: string; key: string; slot: number; hardware: string; profile: string; previous: string};
+export function RebindButton({id, label, action, targetKey, device, model, slot, hardware, onRequest}: {
+	id: string; label: string; action: string; targetKey?: string; device?: InputDevice;
+	model?: string; slot?: number; hardware?: string; onRequest?: (request: RebindRequest) => void;
+}) {
+	const active = useInputDevice(device);
+	const binding = useBinding(action, active, model, hardware, slot);
+	const key = targetKey ?? binding?.defaultKey;
+	const allowed = binding && key && key !== binding.key;
+	function request() {
+		if (!binding || !key || !allowed) return;
+		const payload = {action: binding.action, key, slot: binding.slot, hardware: binding.hardware, profile: binding.profile, previous: binding.key};
+		if (onRequest) onRequest(payload);
+		else vacuus.emit('rebind', payload);
+	}
+	return <button id={id} class="vc-action" aria-label={label} disabled={!allowed || undefined}
+		onClick={allowed ? request : undefined}>{label}</button>;
 }

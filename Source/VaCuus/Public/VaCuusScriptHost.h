@@ -103,6 +103,9 @@ public:
 	/** Before dispatch, while a gamepad direction and a keyboard arrow are still distinct. */
 	virtual void OnInputDevice(uint32 /*ViewId*/, EVaCuusInputDevice /*Device*/) {}
 
+	/** After this view's pending model updates have all reached their UI shadows. */
+	virtual void OnModelChanged(uint32 /*ViewId*/, FName /*Model*/) {}
+
 	/**
 	 * One pump per UI frame, between the data apply and the record loop: rAF
 	 * callbacks, due timers, then the bounded microtask drain (spec 3.5, built in

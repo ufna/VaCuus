@@ -1,0 +1,13 @@
+[
+    {"device": "keyboard"},
+    {"wait": 2},
+    {"expect": {"id": "interact", "text": "FInteract"}},
+    {"expect": {"id": "reset-key", "disabled": false}},
+    {"expect": {"id": "targets-shelter", "contains": "340 m"}},
+    {"expect": {"id": "targets-summit", "class": "vc-edge"}},
+    {"expect": {"id": "targets-lift", "visible": false}},
+    {"device": "gamepad"},
+    {"wait": 2},
+    {"expect": {"id": "interact", "text": "AInteract"}},
+    {"expect": {"id": "reset-key", "disabled": true}}
+]

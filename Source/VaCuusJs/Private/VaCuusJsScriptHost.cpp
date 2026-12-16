@@ -332,6 +332,14 @@ void FVaCuusJsScriptHost::OnInputDevice(uint32 ViewId, EVaCuusInputDevice Device
 	}
 }
 
+void FVaCuusJsScriptHost::OnModelChanged(uint32 ViewId, FName Model)
+{
+	if (const auto* Entry = ViewContexts.Find(ViewId); Entry && Entry->IsValid())
+	{
+		(*Entry)->DispatchModelChange(Model);
+	}
+}
+
 void FVaCuusJsScriptHost::OnTranslationTableChanged(const FString& Tag)
 {
 	// EVERY LIVE CONTEXT, in view-id order (TSortedMap), because the table is process-wide and

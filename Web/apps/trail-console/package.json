@@ -1,0 +1,11 @@
+{
+    "name": "trail-console",
+    "type": "module",
+    "private": true,
+    "vacuus": {
+        "entry": "src/trail.tsx",
+        "outDir": "TrailConsole",
+        "bundleName": "trail.js"
+    },
+    "dependencies": { "@vacuus/preact": "*" }
+}

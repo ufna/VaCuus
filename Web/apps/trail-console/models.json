@@ -1,0 +1,18 @@
+{
+    "controls": {
+        "ProfileId": "Scout",
+        "Bindings": [
+            {"Action": "Interact", "Key": "F", "DefaultKey": "E", "ProfileId": "Scout", "Device": "keyboard", "Hardware": "", "Slot": 0},
+            {"Action": "Interact", "Key": "Gamepad_FaceButton_Bottom", "DefaultKey": "Gamepad_FaceButton_Bottom", "ProfileId": "Scout", "Device": "gamepad", "Hardware": "", "Slot": 1}
+        ]
+    },
+    "markers": {
+        "Width": 1600,
+        "Height": 900,
+        "Markers": [
+            {"Id": "shelter", "Label": "Shelter", "X": 670, "Y": 546, "Distance": 340, "Angle": 0, "Visible": true, "Offscreen": false, "Behind": false},
+            {"Id": "summit", "Label": "Summit", "X": 1420, "Y": 160, "Distance": 2280, "Angle": -20, "Visible": true, "Offscreen": true, "Behind": false},
+            {"Id": "lift", "Label": "Lift", "X": 1100, "Y": 710, "Distance": 870, "Angle": 0, "Visible": false, "Offscreen": false, "Behind": false}
+        ]
+    }
+}

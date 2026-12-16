@@ -1,0 +1,28 @@
+{
+  "sizes": ["1280x720", "1600x900"],
+  "devices": ["keyboard", "gamepad"],
+  "screens": [
+    {
+      "name": "trail",
+      "document": "../../Content/DevUI/TrailConsole/trail.rml",
+      "scenario": "../../Web/apps/trail-console/scenario.json",
+      "strict": true,
+      "a11y": true,
+      "expect": ["console"]
+    },
+    {
+      "name": "bindings",
+      "document": "../../Content/DevUI/TrailConsole/bindings.rml",
+      "data": "../../Web/apps/trail-console/models.json",
+      "scenario": "../../Web/apps/trail-console/bindings.json",
+      "strict": true,
+      "a11y": true
+    },
+    {
+      "name": "radio",
+      "document": "../../Content/DevUI/RadioLog/radio.rml",
+      "frame": 45,
+      "strict": true
+    }
+  ]
+}
