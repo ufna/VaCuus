@@ -129,12 +129,12 @@ Install the plugin in `Plugins/VaCuus` in a C++ host project. Build its Developm
 ```sh
 Intermediate/Preview/vacuus verify-engine Content/DevUI/Tests/preview_parity.rml \
   --editor "$UE_EDITOR" --project "$UE_PROJECT" --size 320x180 \
-  --out Saved/Preview/grid-check
+  --tolerance 1 --out Saved/Preview/grid-check
 ```
 
 The command runs `VaCuus.Render.PreviewParity` in a fresh offscreen editor with a rendering RHI. It compares a GPU readback of the view against Preview, before Slate composition. Both clocks start at zero. `--pulses 45` captures tick 44 at 60 Hz. The default is eight pulses and the maximum is 120. The document must resolve to the same installed file in both hosts. Use a self-contained document with deterministic data. Add [a scenario](agent-tools.md#replay-in-unreal) to exercise scripted input in both renderers. The last wait can extend the capture to tick 3,600. Live gameplay requires a running game.
 
-Open `unreal.png`, `preview.png` and `diff.png` together. Pink marks pixels above the channel tolerance. Read `comparison.json` for the count and `editor.log` for engine diagnostics. The default permits zero changed pixels. Keep exact checks on simple fixtures. Font rasterization, edge sampling, GPU drivers and rendering backends can all affect a full scene. Review differences before setting a per-scene budget.
+Open `unreal.png`, `preview.png` and `diff.png` together. Pink marks pixels above the channel tolerance. Read `comparison.json` for the count and `editor.log` for engine diagnostics. By default the comparison is exact. The rounded grid above allows one level out of 255 per channel because OpenGL and Vulkan can round the same antialiased edge differently. It still fails on any pixel outside that range. Keep exact checks on flat fills. Font rasterization, edge sampling, GPU drivers and rendering backends can all affect a full scene. Review differences before setting a per-scene budget.
 
 ## Record motion
 

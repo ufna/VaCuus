@@ -52,6 +52,17 @@ suite() {
 suite nullrhi -nullrhi
 if [[ "${UE_VULKAN:-0}" == 1 ]]; then
     suite vulkan -vulkan -RenderOffscreen -ForceRes -ResX=1280 -ResY=720
-    setsid --wait Intermediate/Preview/vacuus verify-engine Content/DevUI/Tests/preview_parity.rml \
-        --size 320x180 --editor "$editor" --project "$project" --out "$run/parity"
+    # Vulkan and GL can round an antialiased edge to adjacent UNORM8 values.
+    # Require zero pixels beyond that single level and all scenario assertions.
+    verify_view() {
+        local name=$1 doc=$2 size=$3
+        shift 3
+        setsid --wait Intermediate/Preview/vacuus verify-engine "Content/DevUI/$doc" \
+            --size "$size" --editor "$editor" --project "$project" --out "$run/$name" \
+            --tolerance 1 --max-changed 0 "$@"
+    }
+    verify_view parity Tests/preview_parity.rml 320x180
+    for scenario in drag virtual focus operations; do
+        verify_view "$scenario" SummitOps/ops.rml 1600x900 --scenario "Web/apps/summit-ops/$scenario.json"
+    done
 fi
