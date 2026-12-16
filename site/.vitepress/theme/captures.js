@@ -10,7 +10,7 @@ function feature(id, name, group, description, alt, guide) {
 
 export const captures = [
   feature('camp', 'Character equipment', 'Effects',
-    'On master after 2.0.0. Turn the animated scout, try three suits and compare warmth, agility and pack capacity before equipping one.',
+    'Turn the animated scout, try three suits and compare warmth, agility and pack capacity before equipping one.',
     'Northbound scout in an orange expedition suit with a live equipment comparison and a route to North Peak.', 'basecamp'),
   feature('scene', 'Interactive 3D item', 'Effects',
     'Rotate the crystal or pause the turntable. An Unreal scene capture draws the item over a transparent surface.',

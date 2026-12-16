@@ -1,6 +1,6 @@
 # Gameplay systems
 
-> **Source branch after 2.0.0.** Use the [master checkout](https://github.com/ufna/VaCuus/tree/master) for this guide. Build Preview from the same revision if you use it.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
 
 Import the controls from `@vacuus/preact/game` and hooks and `h` from `@vacuus/preact`. Link both stylesheets before your theme. These paths assume the document sits one directory below `Content/DevUI`.
 

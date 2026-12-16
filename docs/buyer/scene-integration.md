@@ -59,7 +59,7 @@ Use **Get Preview Mesh Component** to override materials. Call **Refresh Preview
 
 ## Animate a character and swap equipment
 
-> **On master after 2.0.0.** Use the plugin source and the [Basecamp demo](basecamp.md) from the same checkout.
+> **VaCuus 2.1** Use the plugin source and the [Basecamp demo](basecamp.md) from the same checkout.
 
 Use the same image, key and controls as the item setup above. Each portrait uses its own skeletal mesh component, leaving the player's gameplay animation independent of menu playback.
 

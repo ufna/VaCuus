@@ -1,6 +1,6 @@
 # Project bindings and Doctor
 
-> **Source branch after 2.0.0.** Use the [master checkout](https://github.com/ufna/VaCuus/tree/master) for this guide. Build Preview from the same revision if you use it.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
 
 Use `vacuus types` to catch a misspelled field or event before launching the game. Use `vacuus doctor` to check which plugin the project can load, which files its documents use, and whether the JavaScript on disk matches the app.
 

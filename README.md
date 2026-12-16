@@ -49,18 +49,18 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-> **VaCuus 2.0.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.0.0)
+> **VaCuus 2.1.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.1.0)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
 > The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-## On master after 2.0.0
+## New in VaCuus 2.1
 
 Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
 Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour at 60 fps](https://vacuus.ufna.dev/northbound/basecamp.mp4?v=60fps).
-For these features, build the plugin and Preview from the same checkout.
+Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-MVVM.zip) integrations separately.
 
 | Task | Start here |
 | --- | --- |
@@ -82,7 +82,7 @@ For these features, build the plugin and Preview from the same checkout.
 
 
 Run `vacuus.Feature trail` to try the [Trail Console](docs/buyer/game-components.md#trail-console) in Unreal.
-The [game library](docs/buyer/game-components.md) now offers 41 Preact components,
+The [game library](docs/buyer/game-components.md) offers 45 Preact components,
 including live gauges, dialogue choices, subtitles and player preferences.
 Connect [Enhanced Input profiles](docs/buyer/game-input.md) and
 [world markers](docs/buyer/markers.md) to a screen. Enhanced Input must be enabled.
@@ -108,14 +108,14 @@ emoji or accented characters. Players can skip the animation or turn on instant 
 The accessibility snapshot includes the full line from the start.
 
 **Give your agent a [desktop preview](docs/buyer/preview.md).**
-Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-macOS-arm64.zip),
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-Preview-macOS-arm64.zip),
 or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
 `--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
 without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
 or compare against a baseline in CI.
 
 **Keep your [CommonUI stack](docs/buyer/common-ui.md).**
-The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-CommonUI.zip) lets a VaCuus screen share the stack
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-CommonUI.zip) lets a VaCuus screen share the stack
 with native widgets. Open a confirmation dialog, press Back and return to the same
 document. Install the companion alongside VaCuus in a C++ project.
 

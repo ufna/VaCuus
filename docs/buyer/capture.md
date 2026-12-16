@@ -1,8 +1,8 @@
 # Capture gameplay data and record a scenario
 
-> **Source branch after 2.0.0.** Use the [master checkout](https://github.com/ufna/VaCuus/tree/master) for this guide. Build Preview from the same revision if you use it.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
 
-These commands are in the development checkout after 2.0.0. Build [Preview](preview.md) and the plugin from the same commit.
+Use [Preview](preview.md) with a development build of your game.
 
 Launch a local development game with [agent access](agent-tools.md#connect-an-mcp-client) and a test account. Pick one session name per process. For example, start at a fresh copy of the expedition map.
 

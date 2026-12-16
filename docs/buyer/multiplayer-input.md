@@ -1,6 +1,6 @@
 # Local multiplayer, touch and VR input
 
-> **Source branch after 2.0.0.** Use the [master checkout](https://github.com/ufna/VaCuus/tree/master) for this guide. Build Preview from the same revision if you use it.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
 
 Use one **VaCuus Player Screen** per local controller. Each screen owns a VaCuus View with its own document, layout, text field, focus and pointer capture. Both players can open the same document file and change it independently. Ordinary online multiplayer clients only create screens for their own local players.
 

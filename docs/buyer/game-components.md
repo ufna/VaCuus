@@ -311,7 +311,7 @@ Build the current source in a C++ project and open a game viewport. Use a statio
 | `vacuus.Feature glass` | Pause the simulated radio display. The backdrop filter blurs the scene within the rounded panel. |
 | `vacuus.Feature materials` | Compare the changing power bar with the fixed frames. Both use the same nine-slice Unreal material. |
 | `vacuus.Feature scene` | Drag the crystal in the [live scene](scene-integration.md), then restart automatic rotation. |
-| `vacuus.Feature camp` | On master after 2.0.0, [equip the scout](basecamp.md), answer a call and open the summit cache. |
+| `vacuus.Feature camp` | [Equip the scout](basecamp.md), answer a call and open the summit cache. |
 | `vacuus.Feature ops` | Set a waypoint, split supplies, browse 10,000 survey sites and unlock skills. |
 | `vacuus.Feature trail` | Start the ascent, share supplies, answer the radio and test player preferences. |
 | `vacuus.Feature radio` | Skip a transmission, change input device or enable instant text. |

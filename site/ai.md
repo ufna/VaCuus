@@ -17,7 +17,7 @@ to capture the same action for keyboard, gamepad and touch.
 
 ## Expedition Basecamp
 
-**On master after 2.0.0.** Give an agent this test. Equip Afterglow, answer the radio and collect the supply drop twice. The shard count should rise from 1,250 to 1,400 only once.
+**VaCuus 2.1** Give an agent this test. Equip Afterglow, answer the radio and collect the supply drop twice. The shard count should rise from 1,250 to 1,400 only once.
 
 <video controls playsinline preload="none" poster="/features/camp.webp" src="/northbound/basecamp.mp4?v=60fps" width="1600" height="900" style="width:100%;height:auto;border-radius:12px" aria-label="Expedition Basecamp, a silent 22-second tour in VaCuus Preview"></video>
 

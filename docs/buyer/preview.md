@@ -2,13 +2,13 @@
 
 VaCuus Preview renders a document on Windows x64, macOS on Apple Silicon or Linux without launching Unreal. Each capture gives your agent a PNG and a JSON report.
 
-On `master` after 2.0.0, you can [capture model data and record actions](capture.md) or [audit a screen with evidence for each finding](visual-audit.md). Build the CLI from the same commit when using these commands.
+You can [capture model data and record actions](capture.md) or [audit a screen with evidence for each finding](visual-audit.md). Use a matching CLI and plugin when running these commands.
 
 For the persistent renderer, MCP, layout jitter, profiling and translation checks see [agent tools](agent-tools.md).
 
-For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 2.0.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.
+For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 2.1.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.
 
-For the newest tools and samples, clone master with Git LFS enabled. To reproduce the [2.0.0 release](https://github.com/ufna/VaCuus/tree/v2.0.0), replace `master` with `v2.0.0`. Engine ZIPs omit the standalone build tools and OpenGL backend.
+For the newest tools and samples, clone master with Git LFS enabled. To reproduce the [2.1.0 release](https://github.com/ufna/VaCuus/tree/v2.1.0), replace `master` with `v2.1.0`. Engine ZIPs omit the standalone build tools and OpenGL backend.
 
 ```sh
 git clone --branch master --depth 1 https://github.com/ufna/VaCuus.git
@@ -22,8 +22,8 @@ Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture eac
 
 | Host | How to get started |
 | --- | --- |
-| [Windows x64](preview-windows.md) | [Download the Windows ZIP](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-Windows-x64.zip) or build with MSYS2 UCRT64. Run `vacuus.exe` from PowerShell. |
-| [macOS on Apple Silicon](preview-macos.md) | [Download the arm64 ZIP](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-macOS-arm64.zip) or build with Xcode tools. Use a logged-in desktop session. |
+| [Windows x64](preview-windows.md) | [Download the Windows ZIP](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-Preview-Windows-x64.zip) or build with MSYS2 UCRT64. Run `vacuus.exe` from PowerShell. |
+| [macOS on Apple Silicon](preview-macos.md) | [Download the arm64 ZIP](https://github.com/ufna/VaCuus/releases/download/v2.1.0/VaCuus-2.1.0-Preview-macOS-arm64.zip) or build with Xcode tools. Use a logged-in desktop session. |
 | [Linux](#build-once-on-linux) | Build from source. Use SDL offscreen and a hardware or Mesa driver. |
 
 Keep both executables and their libraries in `Intermediate/Preview`. To use them elsewhere, set `VACUUS_DEVUI` to an absolute path to the checkout's `Content/DevUI`. It supplies shared assets such as the default font. Save a separate image baseline for each OS, driver and font set.
@@ -63,7 +63,7 @@ Use a separate output per state. The last command requires the model and the cli
 
 ## Replay a scenario
 
-Use Preview 2.0.0 with the matching plugin. If building from source, use the same Git revision for both.
+Use Preview 2.1.0 with the matching plugin. If building from source, use the same Git revision for both.
 
 ```sh
 Intermediate/Preview/vacuus preview Content/DevUI/TrailConsole/trail.rml \
@@ -148,7 +148,7 @@ Intermediate/Preview/vacuus preview Content/DevUI/Northbound/showcase.rml \
   --out Saved/Preview/Northbound/Northbound.png
 ```
 
-By default the renderer streams tick zero and every second simulation tick to FFmpeg at 30 fps. This gives 529 video frames for the example above. On master after 2.0.0, use `--video --video-fps 60` to capture every tick, including tick zero. The PNG always captures the requested tick. Transparent areas in the video composite over black. Video and watch mode are mutually exclusive. Read the `video` field on a successful record. Rendering and encoding time do not measure in-game frame rate.
+By default the renderer streams tick zero and every second simulation tick to FFmpeg at 30 fps. This gives 529 video frames for the example above. Use `--video --video-fps 60` to capture every tick, including tick zero. The PNG always captures the requested tick. Transparent areas in the video composite over black. Video and watch mode are mutually exclusive. Read the `video` field on a successful record. Rendering and encoding time do not measure in-game frame rate.
 
 ## Machine contract
 

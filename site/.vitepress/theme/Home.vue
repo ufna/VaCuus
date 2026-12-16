@@ -118,7 +118,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <p>VaCuus routes keyboard, pointer, gamepad and touch input through Slate. <a href="/docs/game-components#dialogue-and-input-prompts">InputPrompt</a> shows the binding you provide for the active device. Use the <a href="/docs/ui-recipes">focus and layout recipes</a> to configure navigation.</p>
         </details>
         <details><summary>Which version should I install?</summary>
-          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.0.0">VaCuus 2.0.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound and Radio Log. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
+          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.1.0">VaCuus 2.1.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound and Radio Log. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
         </details>
       </div>
     </div>

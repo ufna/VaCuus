@@ -55,7 +55,7 @@ function jump(start) {
             <Icon name="play" :size="13"/>
           </button>
         </div>
-        <a class="text-btn" href="/docs/basecamp">Run the demo from master <Icon name="arrow" :size="18"/></a>
+        <a class="text-btn" href="/docs/basecamp">Run the demo in Unreal <Icon name="arrow" :size="18"/></a>
       </div>
     </div>
   </section>

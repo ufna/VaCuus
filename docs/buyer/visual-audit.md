@@ -1,6 +1,6 @@
 # Visual audit for agents
 
-> **Source branch after 2.0.0.** Use the [master checkout](https://github.com/ufna/VaCuus/tree/master) for this guide. Build Preview from the same revision if you use it.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.1.0) with Git LFS enabled.
 
 Run `vacuus audit` on a trusted document to find repeated icons, missing image content, clipping and momentary layout jumps. The command renders the document locally, runs its scripts, and returns JSON with the affected IDs, source hints and paths to image evidence. Use the same CLI and renderer build. See [Preview setup](preview.md) for installation and the TSX build workflow.
 
