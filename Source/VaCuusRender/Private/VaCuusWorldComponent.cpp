@@ -346,8 +346,8 @@ void UVaCuusWorldComponent::SetPanelUpdatePolicy(const FVaCuusPanelUpdatePolicy&
 		{
 			Scheduler->Configure(this, Policy.bEnabled);
 		}
-		const bool bVisible = IsVisible() && !bHiddenInGame && (!GetOwner() || !GetOwner()->IsHidden());
-		PanelBudget->Rate.store(UVaCuusPanelScheduler::SelectRate(Policy, bVisible, Bounds, {}), std::memory_order_relaxed);
+		const bool bPanelVisible = IsVisible() && !bHiddenInGame && (!GetOwner() || !GetOwner()->IsHidden());
+		PanelBudget->Rate.store(UVaCuusPanelScheduler::SelectRate(Policy, bPanelVisible, Bounds, {}), std::memory_order_relaxed);
 	}
 }
 

@@ -160,14 +160,14 @@ void UVaCuusScenePreviewComponent::SetPreviewMesh(UStaticMesh* Mesh)
 
 void UVaCuusScenePreviewComponent::UpdateItemTransform()
 {
-	if (Item && ItemComponent)
+	if (Item && ItemComponent && !Item->IsCompiling())
 	{
 		// Rotate around the bounding sphere center even on assets with an offset pivot.
-		const FBoxSphereBounds Bounds = Item->GetBounds();
-		const double Scale = 82.0 / FMath::Max(0.01, double(Bounds.SphereRadius));
+		const FBoxSphereBounds MeshBounds = Item->GetBounds();
+		const double Scale = 82.0 / FMath::Max(0.01, double(MeshBounds.SphereRadius));
 		const FQuat Orientation = ItemRotation.Quaternion();
 		ItemComponent->SetRelativeTransform(FTransform(Orientation,
-			-Orientation.RotateVector(Bounds.Origin * Scale), FVector(Scale)));
+			-Orientation.RotateVector(MeshBounds.Origin * Scale), FVector(Scale)));
 	}
 }
 
@@ -353,6 +353,14 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 	{
 		return;
 	}
+	// While the mesh compiles there is no render state (StaticMeshComponent.cpp:2323-2329).
+	// Keep the request pending. A static item might never get a second capture.
+	if (Item && Item->IsCompiling())
+	{
+		bNeedsCapture = true;
+		Elapsed = 0;
+		return;
+	}
 	Elapsed += DeltaTime;
 	if (CaptureCount > 0 && MaxFramesPerSecond > 0 && Elapsed < 1.0 / MaxFramesPerSecond)
 	{
@@ -378,6 +386,7 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 		StopPreview();
 		return;
 	}
+	UpdateItemTransform();
 	// CaptureScene enqueues the draw immediately (SceneCaptureComponent.cpp:824-837).
 	// A deferred capture could leave the UI sampling old pixels on its only dirty frame.
 	if (FApp::CanEverRender())

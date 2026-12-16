@@ -19,6 +19,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
+#if WITH_EDITOR
+#include "StaticMeshCompiler.h"
+#endif
 #if __has_include("FXSystemComponent.h")
 #include "FXSystemComponent.h"
 #else
@@ -1323,6 +1326,14 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 	{
 		Preview->TickComponent(Seconds, LEVELTICK_All, &Preview->PrimaryComponentTick);
 	};
+#if WITH_EDITOR
+	if (Cube->IsCompiling())
+	{
+		Tick(.05f);
+		TestEqual(TEXT("A pending mesh keeps the first capture available"), Preview->GetCaptureCount(), int64(0));
+		FStaticMeshCompilingManager::Get().FinishCompilation({Cube});
+	}
+#endif
 	Tick(.05f);
 	Tick(.05f);
 	TestEqual(TEXT("A static item captures just once"), Preview->GetCaptureCount(), int64(1));
@@ -1359,6 +1370,13 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 		});
 		FlushRenderingCommands();
 		if (!TestTrue(TEXT("UI surface readback"), Pixels.bRead)) return false;
+		TArray<FFloat16Color> SourcePixels;
+		auto* Source = Preview->GetPreviewTexture()->GameThread_GetRenderTargetResource();
+		if (!TestTrue(TEXT("Capture surface readback"), Source->ReadFloat16Pixels(SourcePixels))) return false;
+		const float Center = SourcePixels[32 * 64 + 32].A.GetFloat();
+		const float Edge = SourcePixels[2 * 64 + 2].A.GetFloat();
+		TestTrue(TEXT("The model fills the center of the inverse-opacity capture"), Center < .05f);
+		TestTrue(TEXT("The empty sky stays clear in the inverse-opacity capture"), Edge > .98f);
 		TestTrue(TEXT("Captured opaque item survives UI blending"), Pixels.At(64, 48).A > 240);
 		TestTrue(TEXT("Capture background is transparent inside the image"), Pixels.At(34, 18).A < 8);
 	}
