@@ -3,6 +3,8 @@
 #include "VaCuusWorldComponent.h"
 
 #include "VaCuusDefines.h"
+#include "VaCuusInputEvent.h"
+#include "VaCuusInteractiveSnapshot.h"
 #include "VaCuusPanelScheduler.h"
 #include "VaCuusRmlDocumentHost.h"
 #include "VaCuusSubsystem.h"
@@ -246,6 +248,7 @@ void UVaCuusWorldComponent::OnRegister()
 
 void UVaCuusWorldComponent::OnUnregister()
 {
+	CancelPanelRays();
 	if (bHoldsInputProcessorRef)
 	{
 		bHoldsInputProcessorRef = false;
@@ -388,6 +391,7 @@ void UVaCuusWorldComponent::SetDrawSize(FIntPoint NewDrawSize)
 		// Not registered into a game world yet (or no change): OnRegister applies it.
 		return;
 	}
+	CancelPanelRays();
 	CurrentDrawSize = NewDrawSize;
 
 	// Order matters only in that the RT re-init precedes ITS slot-update enqueue
@@ -450,6 +454,7 @@ void UVaCuusWorldComponent::SetGenerateMips(bool bInGenerateMips)
 
 void UVaCuusWorldComponent::LoadDocument(FString Path)
 {
+	CancelPanelRays();
 	// Kept even without a view, so a load requested before registration is applied by
 	// OnRegister when the view exists.
 	DocumentPath = MoveTemp(Path);
@@ -472,11 +477,86 @@ void UVaCuusWorldComponent::LoadDocument(FString Path)
 
 void UVaCuusWorldComponent::Close()
 {
+	CancelPanelRays();
 	AppliedDocumentPath.Reset();
 	if (View)
 	{
 		View->Close();
 	}
+}
+
+void UVaCuusWorldComponent::CancelPanelRays()
+{
+	check(IsInGameThread());
+	if (View)
+	{
+		for (uint64 Id : ActivePanelRays)
+		{
+			View->SendInput(FVaCuusInputEvent::TouchCancel(Id));
+		}
+	}
+	ActivePanelRays.Reset();
+}
+
+bool UVaCuusWorldComponent::SendPanelRay(EVaCuusRayPhase Phase, FVector Origin, FVector Direction,
+	int32 UserIndex, int32 PointerIndex)
+{
+	check(IsInGameThread());
+	if (!View || !View->IsViewValid() || UserIndex < 0 || PointerIndex < 0)
+	{
+		return false;
+	}
+
+	// Use independent touch contacts so two hands can drag concurrently. Reserve the high
+	// pointer bit for these rays, keeping real screen fingers with the same indices separate.
+	const uint64 Id = FVaCuusInputEvent::MakeTouchId(uint32(UserIndex), uint32(PointerIndex) | 0x80000000u);
+	const bool bPress = Phase == EVaCuusRayPhase::Press;
+	if (bPress == ActivePanelRays.Contains(Id))
+	{
+		// Neither duplicate presses nor a release from another user can finish this gesture.
+		return false;
+	}
+
+	FVector2D Widget;
+	const FTransform& Transform = GetComponentTransform();
+	const bool bCancel = Phase == EVaCuusRayPhase::Cancel;
+	if (bCancel || GetPanelUpdateRate() < 0 || !IsVisible() || bHiddenInGame || (GetOwner() && GetOwner()->IsHidden()) ||
+		View->IsLoadPending() || Origin.ContainsNaN() || Direction.ContainsNaN() ||
+		FVector::DotProduct(GetForwardVector(), Direction) >= 0.0 ||
+		!FVaCuusWorldHitMath::RayToWidget(Transform, Origin, Direction.GetSafeNormal(), CurrentDrawSize, Pivot, Widget) ||
+		Widget.ContainsNaN() || FMath::Abs(Widget.X) >= MAX_int32 || FMath::Abs(Widget.Y) >= MAX_int32)
+	{
+		// Tracking can vanish mid-drag. Never turn the last good sample into a click.
+		if (ActivePanelRays.Remove(Id))
+		{
+			View->SendInput(FVaCuusInputEvent::TouchCancel(Id));
+			RequestPanelFrame();
+		}
+		return bCancel;
+	}
+
+	const FIntPoint Pixel = FVaCuusWorldHitMath::WidgetToPixel(Widget);
+	EVaCuusInputEventKind Kind = EVaCuusInputEventKind::TouchMove;
+	if (bPress)
+	{
+		const auto& Snapshot = View->GetSnapshot();
+		if (Pixel.X < 0 || Pixel.Y < 0 || Pixel.X >= CurrentDrawSize.X || Pixel.Y >= CurrentDrawSize.Y ||
+			Snapshot.ViewSize != CurrentDrawSize || !Snapshot.Contains(Pixel))
+		{
+			return false;
+		}
+		ActivePanelRays.Add(Id);
+		Kind = EVaCuusInputEventKind::TouchStart;
+	}
+	else if (Phase == EVaCuusRayPhase::Release)
+	{
+		ActivePanelRays.Remove(Id);
+		Kind = EVaCuusInputEventKind::TouchEnd;
+	}
+
+	View->SendInput(FVaCuusInputEvent::Touch(Kind, Id, Pixel, FVaCuusModifierState{}));
+	RequestPanelFrame();
+	return true;
 }
 
 FPrimitiveSceneProxy* UVaCuusWorldComponent::CreateSceneProxy()

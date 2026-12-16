@@ -23,6 +23,7 @@ import { options } from 'preact';
 
 export * from 'preact';
 export * from 'preact/hooks';
+export { createReloadState } from './reload.js';
 
 /** Feature-test marker so a bundle can assert it built against the adapter. */
 export const VACUUS_ADAPTER = 1;

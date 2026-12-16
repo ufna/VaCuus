@@ -35,12 +35,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Test the component library, game and API manifest
+      - name: Check the bundle and API manifest
         run: |
           npm install --prefix Web --no-package-lock --no-fund --no-audit
-          npm --prefix Web/packages/preact-vacuus test
           npm --prefix Web run smoke
-          node --test Web/apps/northbound/expedition.test.mjs Web/apps/summit-ops/cargo.test.mjs
           node Web/packages/cli/bin/vacuus.mjs manifest --check
       - name: Install native dependencies
         run: |
@@ -53,6 +51,8 @@ jobs:
           cmake --build Intermediate/Preview --parallel 3
           cargo fmt --manifest-path Tools/Preview/Cargo.toml --check
           ctest --test-dir Intermediate/Preview --output-on-failure
+      - name: Check project tools, game components and playable examples
+        run: node --test Web/packages/cli/*.test.mjs Web/packages/preact-vacuus/*.test.mjs Web/apps/*/*.test.mjs
       - name: Check gameplay, markers and input across screen sizes
         run: Intermediate/Preview/vacuus batch Tools/Preview/screens.json --columns 4 --out Saved/Reports/screens
       - uses: actions/upload-artifact@v4

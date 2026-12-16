@@ -36,11 +36,39 @@ uint bUseTexture;
 uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear, 2 = MSDF
 uint TextureAlphaMode; // 0 = Premultiplied, 1 = Opaque, 2 = Straight, 3 = SceneCapture
 
+float4 SampleUI(float2 UV)
+{
+	// A live scene capture has no mip chain. Cover four quadrants of the
+	// destination pixel in the original linear, inverse-opacity texture.
+	// Keep the single bilinear lookup at native size and on all other draws.
+	[branch] if (TextureAlphaMode == 3u)
+	{
+		float2 X = ddx(UV);
+		float2 Y = ddy(UV);
+		uint Width, Height;
+		UITexture.GetDimensions(Width, Height);
+		float2 Size = float2(Width, Height);
+		float2 SpanSquared = float2(dot(X * Size, X * Size), dot(Y * Size, Y * Size));
+		[branch] if (max(SpanSquared.x, SpanSquared.y) > 1.01f)
+		{
+			float2 Step = 0.25f * saturate(2.0f * (SpanSquared - 1.0f));
+			float2 A = X * Step.x + Y * Step.y;
+			float2 B = X * Step.x - Y * Step.y;
+			return 0.25f * (UITexture.SampleGrad(UISampler, UV + A, X, Y) +
+			                UITexture.SampleGrad(UISampler, UV - A, X, Y) +
+			                UITexture.SampleGrad(UISampler, UV + B, X, Y) +
+			                UITexture.SampleGrad(UISampler, UV - B, X, Y));
+		}
+		return UITexture.SampleGrad(UISampler, UV, X, Y);
+	}
+	return UITexture.Sample(UISampler, UV);
+}
+
 void MainPS(
 	FVaCuusUIInterpolants In,
 	out float4 OutColor : SV_Target0)
 {
-	float4 Tex = bUseTexture ? UITexture.Sample(UISampler, In.UV) : float4(1.0f, 1.0f, 1.0f, 1.0f);
+	float4 Tex = bUseTexture ? SampleUI(In.UV) : float4(1.0f, 1.0f, 1.0f, 1.0f);
 
 	if (TextureEncoding == 2u)
 	{

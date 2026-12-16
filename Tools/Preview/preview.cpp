@@ -131,7 +131,7 @@ class Images final : public RenderInterface_GL3
     }
 };
 
-static void Walk(Rml::Element& node, json_object* elements, int parent, bool styles)
+static void Walk(Rml::Element& node, json_object* elements, int parent, bool styles, PreviewAudit::ImageProbe* images)
 {
     auto* entry = json_object_new_object();
     int index = int(json_object_array_length(elements));
@@ -156,11 +156,13 @@ static void Walk(Rml::Element& node, json_object* elements, int parent, bool sty
     Number(entry,"y",pos.y);
     Number(entry,"width",size.x);
     Number(entry,"height",size.y);
-    json_object_object_add(entry, "visible", json_object_new_boolean(projected && node.IsVisible(true)));
+    const bool visible = projected && node.IsVisible(true);
+    json_object_object_add(entry, "visible", json_object_new_boolean(visible));
+    if (images) images->Add(node,entry,visible,pos,size);
     json_object_object_add(entry, "focusable", json_object_new_boolean(node.GetComputedValues().tab_index() == Rml::Style::TabIndex::Auto));
     if (node.HasAttribute("disabled")) json_object_object_add(entry, "disabled", json_object_new_boolean(true));
     if (node.IsPseudoClassSet("focus")) json_object_object_add(entry, "focused", json_object_new_boolean(true));
-    for (int i = 0; i < node.GetNumChildren(); ++i) Walk(*node.GetChild(i), elements, index, styles);
+    for (int i = 0; i < node.GetNumChildren(); ++i) Walk(*node.GetChild(i), elements, index, styles, images);
 }
 
 static void Save(const char* path, int width, int height)
@@ -353,13 +355,22 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     auto* elements = json_object_new_array();
     json_object_object_add(report, "elements", elements);
     if (cursor != json_object_array_length(actions.get())) throw std::runtime_error("Incomplete scenario");
-    Walk(*document, elements, -1, std::getenv("VACUUS_STYLES") != nullptr);
+    PreviewAudit::ImageProbe images(width,height);
+    if (probe.visual) json_object_object_add(report,"visualAudit",json_object_new_int(1));
+    Walk(*document, elements, -1, std::getenv("VACUUS_STYLES") != nullptr,
+        probe.visual ? &images : nullptr);
     if (localeFile)
     {
         const auto dir = document->GetComputedValues().direction();
         Field(report,"direction",dir==Rml::Style::Direction::Rtl ? "rtl" : dir==Rml::Style::Direction::Ltr ? "ltr" : "auto");
     }
     Save(args[8], width, height);
+    images.Measure([&] {
+        std::vector<unsigned char> data(size_t(width)*height*4);
+        glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,data.data());
+        if (glGetError()!=GL_NO_ERROR) throw std::runtime_error("Audit readback failed");
+        return data;
+    },[&] { context->Update(); paint(); });
 }
 
 static int Capture(std::unique_ptr<Graphics>& backend, int argc, char** argv)

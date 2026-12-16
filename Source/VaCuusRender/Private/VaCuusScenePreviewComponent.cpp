@@ -6,7 +6,10 @@
 #include "VaCuusTextureRegistry.h"
 #include "VaCuusView.h"
 
+#include "Animation/AnimSequence.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -79,8 +82,7 @@ bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Si
 	PlaneSize = FVector2D(Size.X, Size.Y) * (200.0 / FMath::Min(Size.X, Size.Y));
 	Camera = NewObject<USceneCaptureComponent2D>(GetOwner(), NAME_None, RF_Transient);
 	Camera->SetupAttachment(this);
-	Camera->SetRelativeLocation(FVector(-1.5 * PlaneSize.X, 0, 0));
-	Camera->FOVAngle = FMath::RadiansToDegrees(2.f * FMath::Atan(1.f / 3.f));
+	SetPreviewCamera(CameraZoom, CameraOffset);
 	Camera->CaptureSource = SCS_SceneColorHDR;
 	Camera->TextureTarget = Target;
 	Camera->bCaptureEveryFrame = false;
@@ -113,7 +115,18 @@ bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Si
 	ItemComponent->SetVisibleInSceneCaptureOnly(true);
 	ItemComponent->RegisterComponent();
 	Camera->ShowOnlyComponent(ItemComponent);
-	SetPreviewMesh(Item);
+	if (CharacterMesh)
+	{
+		if (!SetPreviewCharacter(CharacterMesh, CharacterAnimation, bLoopAnimation, AnimationRate))
+		{
+			StopPreview();
+			return false;
+		}
+	}
+	else
+	{
+		SetPreviewMesh(Item);
+	}
 	SetComponentTickEnabled(true);
 	return true;
 }
@@ -128,6 +141,8 @@ void UVaCuusScenePreviewComponent::StopPreview()
 	}
 	Effects.Reset();
 	BindPreviewImage(nullptr);
+	ClearPreviewEquipment();
+	ReleaseCharacter();
 	if (IsValid(Camera))
 	{
 		Camera->TextureTarget = nullptr;
@@ -149,6 +164,10 @@ void UVaCuusScenePreviewComponent::StopPreview()
 void UVaCuusScenePreviewComponent::SetPreviewMesh(UStaticMesh* Mesh)
 {
 	check(IsInGameThread());
+	ClearPreviewEquipment();
+	ReleaseCharacter();
+	CharacterMesh = nullptr;
+	CharacterAnimation = nullptr;
 	Item = Mesh;
 	if (ItemComponent)
 	{
@@ -160,7 +179,19 @@ void UVaCuusScenePreviewComponent::SetPreviewMesh(UStaticMesh* Mesh)
 
 void UVaCuusScenePreviewComponent::UpdateItemTransform()
 {
-	if (Item && ItemComponent && !Item->IsCompiling())
+	if (CharacterMesh && CharacterComponent && !CharacterMesh->IsCompiling())
+	{
+		const FBoxSphereBounds Extent = CharacterMesh->GetBounds();
+		const double Scale = 86.0 / FMath::Max(.01, Extent.BoxExtent.GetMax());
+		const FQuat Orientation = ItemRotation.Quaternion();
+		CharacterComponent->SetRelativeTransform(FTransform(Orientation,
+			-Orientation.RotateVector(Extent.Origin * Scale), FVector(Scale)));
+	}
+	else if (!Item && ItemComponent)
+	{
+		ItemComponent->SetRelativeTransform(FTransform(ItemRotation));
+	}
+	else if (Item && ItemComponent && !Item->IsCompiling())
 	{
 		// Rotate around the bounding sphere center even on assets with an offset pivot.
 		const FBoxSphereBounds MeshBounds = Item->GetBounds();
@@ -204,6 +235,8 @@ void UVaCuusScenePreviewComponent::HandlePreviewControl(FName Name, const TArray
 	}
 	float Yaw = 0.f;
 	float Pitch = 0.f;
+	float Zoom = CameraZoom;
+	FVector2D Offset = CameraOffset;
 	for (const FVaCuusJsKeyValue& Field : Payload)
 	{
 		if (Field.Value.Kind != EVaCuusJsValueKind::Number || !FMath::IsFinite(Field.Value.Number))
@@ -214,7 +247,11 @@ void UVaCuusScenePreviewComponent::HandlePreviewControl(FName Name, const TArray
 		if (Field.Key == TEXT("yaw")) Yaw = Degrees;
 		else if (Field.Key == TEXT("pitch")) Pitch = Degrees;
 		else if (Field.Key == TEXT("spin")) DegreesPerSecond = Degrees;
+		else if (Field.Key == TEXT("zoom")) Zoom = Degrees;
+		else if (Field.Key == TEXT("panX")) Offset.X = Degrees;
+		else if (Field.Key == TEXT("panY")) Offset.Y = Degrees;
 	}
+	SetPreviewCamera(Zoom, Offset);
 	RotatePreview(Yaw, Pitch);
 }
 
@@ -329,7 +366,8 @@ bool UVaCuusScenePreviewComponent::UpdateEffects()
 		{
 			const double U = (Rect->Min.X - Image.Min.X + Binding.Anchor.X * Rect->Width()) / Image.Width();
 			const double V = (Rect->Min.Y - Image.Min.Y + Binding.Anchor.Y * Rect->Height()) / Image.Height();
-			Effect->SetRelativeLocation(FVector(0, (U - 0.5) * PlaneSize.X, (0.5 - V) * PlaneSize.Y));
+			Effect->SetRelativeLocation(FVector(0, CameraOffset.X + (U - 0.5) * PlaneSize.X / CameraZoom,
+				CameraOffset.Y + (0.5 - V) * PlaneSize.Y / CameraZoom));
 			if (!Binding.bShown)
 			{
 				Camera->ShowOnlyComponent(Effect);
@@ -355,7 +393,13 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 	}
 	// While the mesh compiles there is no render state (StaticMeshComponent.cpp:2323-2329).
 	// Keep the request pending. A static item might never get a second capture.
-	if (Item && Item->IsCompiling())
+	bool bWaiting = (Item && Item->IsCompiling()) || (CharacterMesh && CharacterMesh->IsCompiling());
+	for (const auto& Pair : Equipment)
+	{
+		const UStaticMesh* Gear = Pair.Value ? Pair.Value->GetStaticMesh() : nullptr;
+		bWaiting |= Gear && Gear->IsCompiling();
+	}
+	if (bWaiting)
 	{
 		bNeedsCapture = true;
 		Elapsed = 0;
@@ -372,11 +416,12 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 		bNeedsCapture = true;
 		return;
 	}
-	if (Item && !FMath::IsNearlyZero(DegreesPerSecond))
+	if ((Item || CharacterMesh || !Equipment.IsEmpty()) && !FMath::IsNearlyZero(DegreesPerSecond))
 	{
 		RotatePreview(DegreesPerSecond * Elapsed);
 	}
-	if (!bNeedsCapture)
+	bNeedsCapture |= AdvancePreviewPose(float(Elapsed));
+	if (!bNeedsCapture && !IsPreviewAnimationPlaying())
 	{
 		Elapsed = 0;
 		return;
@@ -387,6 +432,7 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 		return;
 	}
 	UpdateItemTransform();
+	SampleAnimation(float(Elapsed));
 	// CaptureScene enqueues the draw immediately (SceneCaptureComponent.cpp:824-837).
 	// A deferred capture could leave the UI sampling old pixels on its only dirty frame.
 	if (FApp::CanEverRender())

@@ -79,6 +79,8 @@
       "onUnload",
       "releaseTexture",
       "releaseTextures",
+      "reloadState",
+      "saveReloadState",
       "stats",
       "textureStats",
       "translate",

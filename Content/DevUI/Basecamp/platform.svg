@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="232" viewBox="0 0 800 232">
+ <defs>
+  <linearGradient id="ice" x1=".2" y1="0" x2=".64" y2="1">
+   <stop stop-color="#ffeacb"/><stop offset=".2" stop-color="#fff5ed"/><stop offset=".52" stop-color="#bad9ff"/><stop offset="1" stop-color="#5983ba"/>
+  </linearGradient>
+  <linearGradient id="cliff" x1=".1" y1="0" x2=".9" y2=".6">
+   <stop stop-color="#102855"/><stop offset=".27" stop-color="#27529c"/><stop offset=".6" stop-color="#0d2b63"/><stop offset="1" stop-color="#10224b"/>
+  </linearGradient>
+  <radialGradient id="shadow">
+   <stop stop-color="#0b183d" stop-opacity=".85"/><stop offset="1" stop-color="#0b183d" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <path fill="url(#cliff)" d="M29 91L91 60L120 68L263 40L441 47L584 41L723 90L786 85L763 181L672 185L623 214L574 218L390 228L241 217L128 195L49 161Z"/>
+ <path fill="#5483ca" d="M29 91L82 126L54 158L109 123L143 168L158 126L202 202L197 127L227 159L255 211L234 125L304 155L308 195L352 164L326 129L421 150L421 176L513 143L459 191L567 169L580 211L623 146L719 187L689 134L781 88L627 151L510 118Z"/>
+ <path fill="#152e5d" d="M35 104L132 150L88 142L143 184L203 200L242 172L291 220L201 233L77 205ZM383 187L509 163L550 200L623 157L658 198L739 150L772 176L718 232L456 232Z"/>
+ <path fill="url(#ice)" d="M5 86L92 52L134 65L248 43L315 26L412 38L545 28L600 43L648 38L713 67L788 87L759 104L693 110L648 136L564 132L522 155L405 143L295 162L259 145L183 151L155 132L94 135L61 110Z"/>
+ <path fill="#fffdf7" d="M5 86L92 52L134 65L248 43L315 26L400 37L302 39L152 75L198 78L133 80L84 71ZM64 105L117 116L203 109L131 123ZM176 130L251 112L281 123L220 119ZM472 47L538 28L648 38L715 67L621 48L604 56L547 39ZM688 83L754 82L788 86L742 94Z"/>
+ <path fill="#7fa3d2" d="M111 75L155 88L217 76L141 95L97 93ZM648 136L562 132L493 145L572 121L605 125L693 112ZM289 133L419 126L499 117L437 133L396 130L351 143ZM560 85L652 73L614 85L622 91L692 84L618 100Z"/>
+ <path fill="#4a72aa" d="M58 103L81 126L123 139L87 136ZM176 141L240 146L250 139L224 156ZM295 160L381 145L347 162ZM604 134L633 143L651 130ZM747 106L778 93L769 108Z"/>
+ <ellipse cx="409" cy="90" rx="229" ry="48" fill="url(#shadow)"/>
+ <ellipse cx="399" cy="89" rx="130" ry="18" fill="url(#shadow)"/>
+ <path fill="none" stroke="#fbf8f6" stroke-opacity=".78" stroke-width="2" stroke-dasharray="75 12 12 8 12 8" d="M182 83C182 25 618 25 618 83S182 141 182 83Z"/>
+</svg>

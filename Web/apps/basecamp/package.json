@@ -1,0 +1,11 @@
+{
+    "name": "basecamp",
+    "type": "module",
+    "private": true,
+    "vacuus": {
+        "entry": "src/camp.tsx",
+        "outDir": "Basecamp",
+        "bundleName": "camp.js"
+    },
+    "dependencies": { "@vacuus/preact": "*" }
+}

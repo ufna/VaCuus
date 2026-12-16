@@ -2,7 +2,7 @@
 import { h, useLayoutEffect, useMemo, useRef, useState } from './index.js';
 import { graphemeEnds } from './graphemes';
 import { usePlayerPreferences } from './preferences';
-import { plainText, renderRuns, styledRuns, type DialogueText } from './rich-text';
+import { displayText, plainText, renderRuns, styledRuns, type DialogueText } from './rich-text';
 
 export type RevealReason = 'complete' | 'skipped' | 'instant';
 export type TypewriterProps = {
@@ -20,6 +20,7 @@ export type TypewriterProps = {
 function Line({id, text: source, speed = 32, skip = false, instant = false, onComplete, label: text}: TypewriterProps & {label: string}) {
 	const settings = usePlayerPreferences();
 	const [ends] = useState(() => graphemeEnds(text));
+	const accessible = useMemo(() => plainText(source), [source]);
 	const runs = useMemo(() => styledRuns(source, text, ends), [source, ends]);
 	const [cursor, setCursor] = useState(0);
 	const notified = useRef(false);
@@ -60,13 +61,13 @@ function Line({id, text: source, speed = 32, skip = false, instant = false, onCo
 
 	// The accessible name stays complete while the visible text changes. Text
 	// children also keep player-supplied markup and model expressions literal.
-	return <div class="vc-typewriter" id={id} role="status" aria-label={text} aria-live="polite" aria-atomic="true">
-		<span aria-hidden="true">{renderRuns(text, runs, done ? text.length : cursor ? ends[cursor - 1] : 0)}</span>
+	return <div class="vc-typewriter" id={id} role="status" aria-label={accessible} aria-live="polite" aria-atomic="true">
+		<span aria-hidden="true">{renderRuns(text, runs, done ? text.length : cursor ? ends[cursor - 1] : 0, settings.reducedMotion)}</span>
 	</div>;
 }
 
 export function Typewriter(props: TypewriterProps) {
 	// Replacing a line cancels the previous frame before revealing the new text.
-	const label = plainText(props.text);
+	const label = displayText(props.text);
 	return <Line key={label} {...props} label={label} />;
 }

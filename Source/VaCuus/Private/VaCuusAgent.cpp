@@ -7,6 +7,8 @@
 #include "VaCuusUIQueues.h"
 #include "VaCuusDocumentHost.h"
 #include "VaCuusBoundModel.h"
+#include "VaCuusAgentRecorder.h"
+#include "VaCuusAgentSnapshot.h"
 #include "VaCuusScenario.h"
 #include "VaCuusInputDevice.h"
 #include "Containers/Ticker.h"
@@ -107,17 +109,22 @@ static FObject Styles(Rml::Element& Node)
 	return Out;
 }
 
+static Rml::ElementDocument* VisibleDocument(Rml::Context& Context)
+{
+	for (int I = Context.GetNumDocuments() - 1; I >= 0; --I)
+	{
+		auto* Candidate = Context.GetDocument(I);
+		if (Candidate && Candidate->IsVisible(true)) return Candidate;
+	}
+	return nullptr;
+}
+
 static FString Perform(const FJsonObject& Action, FObject Out, Rml::Context& Context, uint32 View,
 	IVaCuusScriptHost* Script, IVaCuusDocumentHost& Host)
 {
 	const FString Op = Field(Action, TEXT("op"));
 	const FString Arg = Field(Action, TEXT("arg"));
-	Rml::ElementDocument* Doc = nullptr;
-	for (int I = Context.GetNumDocuments() - 1; I >= 0; --I)
-	{
-		auto* Candidate = Context.GetDocument(I);
-		if (Candidate && Candidate->IsVisible(true)) { Doc = Candidate; break; }
-	}
+	auto* Doc = VisibleDocument(Context);
 	if (!Doc) return TEXT("No visible document");
 	auto Flush = [&] { if (Script) Script->FlushAgentJobs(View); };
 	if (Op == TEXT("tree"))
@@ -253,9 +260,48 @@ void FVaCuusUIThread::AnswerAgent(uint32 ViewId, FVaCuusAgentQuery& Query)
 	else
 	{
 		if (!ViewId && Hosts.Num() == 1) ViewId = Hosts.CreateConstIterator().Key();
+		static thread_local FRecorder Recorder;
+		const FString Op = Field(*Action, TEXT("op"));
 		auto* Host = FindHost(ViewId);
 		if (!Host || !Host->GetContext()) Error = TEXT("Select a live view with views");
-		else if (Field(*Action, TEXT("op")) == TEXT("models"))
+		else if (Op == TEXT("capture") || Op == TEXT("record_start"))
+		{
+			auto& Context = *Host->GetContext();
+			auto* Doc = VisibleDocument(Context);
+			if (!Doc) Error = TEXT("No visible document");
+			else
+			{
+				Out->SetNumberField(TEXT("view"), ViewId);
+				Out->SetStringField(TEXT("document"), String(Doc->GetSourceURL()));
+				Out->SetNumberField(TEXT("width"), Context.GetDimensions().x);
+				Out->SetNumberField(TEXT("height"), Context.GetDimensions().y);
+				Out->SetNumberField(TEXT("dpi"), Context.GetDensityIndependentPixelRatio());
+				auto Data = MakeShared<FJsonObject>();
+				FSnapshot Snapshot;
+				if (const auto* Bound = Models.Find(ViewId))
+				{
+					for (const auto& Model : *Bound)
+					{
+						const FString& Name = Model->GetModelNameString();
+						auto Fields = MakeShared<FJsonObject>();
+						if (!Snapshot.Read(Model->GetLayout(), Model->GetUIShadow().GetData(), Fields))
+						{
+							Error = TEXT("Model not ready, oversized or non-finite: ") + Name;
+							break;
+						}
+						Data->SetObjectField(Name, Fields);
+					}
+				}
+				if (Error.IsEmpty())
+				{
+					Out->SetObjectField(TEXT("models"), Data);
+					if (Op == TEXT("record_start") && !Recorder.Start(ViewId, *Doc))
+						Error = TEXT("A recording is already active");
+				}
+			}
+		}
+		else if (Op == TEXT("record_stop")) Error = Recorder.Stop(ViewId, *Out);
+		else if (Op == TEXT("models"))
 		{
 			auto Data = MakeShared<FJsonObject>();
 			if (const auto* Bound = Models.Find(ViewId))
@@ -271,7 +317,20 @@ void FVaCuusUIThread::AnswerAgent(uint32 ViewId, FVaCuusAgentQuery& Query)
 			}
 			Out->SetObjectField(TEXT("models"), Data);
 		}
-		else Error = Perform(*Action, Out, *Host->GetContext(), ViewId, ScriptHost.Get(), *Host);
+		else
+		{
+			auto& Context = *Host->GetContext();
+			const bool bSensitive = (Op == TEXT("text") || Op == TEXT("key")) && FRecorder::Protected(Context.GetFocusElement());
+			// Keep the original MCP action (e.g. drag), not the events it synthesizes.
+			TGuardValue<bool> InAction(Recorder.bInAgentAction, true);
+			Error = Perform(*Action, Out, Context, ViewId, ScriptHost.Get(), *Host);
+			if (Error.IsEmpty() && Recorder.Active(ViewId) && Op != TEXT("styles") &&
+				Op != TEXT("tree") && Action->HasField(TEXT("arg")))
+			{
+				if (bSensitive) Recorder.Skip();
+				else Recorder.Append(Op, Action->TryGetField(TEXT("arg")));
+			}
+		}
 	}
 	if (Action)
 	{

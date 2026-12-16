@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0",
+	"FriendlyName": "VaCuus MVVM",
+	"Description": "Update VaCuus models from UMG Viewmodel field notifications.",
+	"Category": "UI",
+	"CreatedBy": "Vladimir Alyamkin",
+	"EnabledByDefault": false,
+	"CanContainContent": false,
+	"Modules": [
+		{
+			"Name": "VaCuusMVVM",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{ "Name": "VaCuus", "Enabled": true },
+		{ "Name": "ModelViewViewModel", "Enabled": true }
+	]
+}

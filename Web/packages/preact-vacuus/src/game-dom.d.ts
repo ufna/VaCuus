@@ -8,6 +8,7 @@ declare module 'preact' {
 		src?: string;
 	}
 	interface PreactDOMAttributes {
+		onclick?: (event: VaCuusEvent) => void;
 		onkeydown?: (event: VaCuusEvent) => void;
 		onvacuusback?: (event: VaCuusEvent) => void;
 		onmousemove?: (event: VaCuusEvent) => void;

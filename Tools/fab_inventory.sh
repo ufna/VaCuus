@@ -113,6 +113,27 @@ done
 for item in backpack binoculars boot camera carabiner first-aid goggles headlamp helmet jacket lantern mittens rations rope tent thermos ticket watch; do
 	present "Content/DevUI/SummitOps/gear/$item.svg"
 done
+for asset in camp.rml camp.rcss camp.js camp.provenance.json afterglow.svg check.svg chevron.svg crate.svg icebreaker.svg lid.svg platform.svg shard.svg snow.svg sunburst.svg weather.svg wheel.svg; do
+	present "Content/DevUI/Basecamp/$asset"
+done
+for suit in 0 1 2; do
+	for part in .mesh.json .png -left.png -right.png; do
+		present "Content/DevUI/Basecamp/character/scout-$suit$part"
+	done
+done
+for asset in src/briefing.tsx src/camp.tsx src/field.ts cache.json gear.json quiet.json tour.json trail.json wheel.json; do
+	present "Web/apps/basecamp/$asset"
+done
+present "Content/DevUI/vacuus-systems.rcss"
+for asset in branching-dialogue.tsx comparison.tsx inventory.tsx radial.tsx packing.ts feedback.ts reload.js; do
+	present "Web/packages/preact-vacuus/src/$asset"
+done
+for lib in assets doctor project-assets project-build project schema tokens; do
+	present "Web/packages/cli/lib/$lib.mjs"
+done
+for guide in project-tools capture visual-audit basecamp gameplay-systems feedback-loading assets-and-tokens runtime-iteration model-integrations multiplayer-input; do
+	present "docs/buyer/$guide.md"
+done
 present "Web/apps/summit-ops/src/ops.tsx"
 present "Web/apps/summit-ops/src/cargo.ts"
 for scenario in drag focus operations virtual; do

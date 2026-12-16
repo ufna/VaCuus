@@ -13,6 +13,7 @@
 
 #include <atomic>
 
+enum class EVaCuusFieldKind : uint8;
 class FVaCuusBoundModel;
 class UVaCuusView;
 
@@ -182,6 +183,9 @@ public:
 
 	//~ The VaCuusGameBridge implementations (the public header carries the contracts).
 	static bool EnqueueJsEvent(uint32 ViewId, FName EventName, TArray<FVaCuusJsKeyValue>&& Payload);
+	/** Use the same scalar conversions for JS and development model exports. */
+	static bool ReadScalarValue(EVaCuusFieldKind Kind, const FProperty* Property, const void* ValuePtr, FVaCuusJsValue& OutValue);
+
 	static bool ReadModelValue(uint32 ViewId, FName ModelName, const FString& Path, FVaCuusJsValue& OutValue);
 
 	//~ ------------------------------------------------------------------ Game thread

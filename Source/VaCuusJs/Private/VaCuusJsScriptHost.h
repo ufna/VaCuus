@@ -171,6 +171,9 @@ public:
 	virtual void OnViewRemoved(uint32 ViewId) override;
 	virtual void OnDocumentReady(uint32 ViewId, Rml::ElementDocument* Document) override;
 	virtual void OnDocumentClosing(uint32 ViewId) override;
+#if WITH_EDITOR
+	virtual void WithLiveReloadState(uint32 ViewId, TFunctionRef<void()> Load) override;
+#endif
 	virtual void OnTranslationTableChanged(const FString& Tag) override;
 	virtual void OnInputDevice(uint32 ViewId, EVaCuusInputDevice Device) override;
 	virtual void OnModelChanged(uint32 ViewId, FName Model) override;
@@ -276,6 +279,14 @@ private:
 	 * observable a consumed uncatchable leaves behind.
 	 */
 	void RunCapturedScripts(FVaCuusJsViewContext& View, const FVaCuusScriptDocument& Document);
+
+#if WITH_EDITOR
+	TOptional<uint32> ReloadingView;
+	// A broken script edit can leave the new context without its save hook. Keep just
+	// the last successful handoff until a clean boot, a normal close or view removal.
+	TMap<uint32, TArray<char>> ReloadSnapshots;
+	bool bReloadSourceMissing = false;
+#endif
 
 	/**
 	 * Phase 3 of one view's pump segment: the runtime-wide job drain, bounded by

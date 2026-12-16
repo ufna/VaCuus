@@ -5,11 +5,14 @@
 #include "VaCuusContentPaths.h"
 #include "VaCuusJs.h"
 #include "VaCuusJsEventListener.h"
+#include "VaCuusJsLiveState.h"
 #include "VaCuusJsModules.h"
 #include "VaCuusJsRuntime.h"
 #include "VaCuusJsScriptSource.h"
 #include "VaCuusJsViewContext.h"
 #include "VaCuusScriptDocument.h"
+#include "VaCuusProfileCallbacks.h"
+#include "HAL/PlatformTime.h"
 
 #include "HAL/IConsoleManager.h"
 
@@ -191,6 +194,9 @@ void FVaCuusJsScriptHost::OnViewRemoved(uint32 ViewId)
 	TUniquePtr<FVaCuusJsViewContext> Dying;
 	ViewContexts.RemoveAndCopyValue(ViewId, Dying);
 	InputDevices.Remove(ViewId);
+#if WITH_EDITOR
+	ReloadSnapshots.Remove(ViewId);
+#endif
 	Dying.Reset();
 
 	// The on*-routing map must not keep steering this view's documents at a
@@ -278,6 +284,9 @@ void FVaCuusJsScriptHost::OnDocumentReady(uint32 ViewId, Rml::ElementDocument* D
 	const FVaCuusScriptDocument* JsDocument = static_cast<const FVaCuusScriptDocument*>(Document);
 	if (JsDocument->GetCapturedScripts().empty())
 	{
+#if WITH_EDITOR
+		ReloadSnapshots.Remove(ViewId);
+#endif
 		// No <script> in <head> (a <body> script never reaches the capture --
 		// RmlUi has no body script handler, XMLNodeHandlerHead.cpp:84-91,
 		// :126-130 -- documented, not fought). The context stays lazy: nothing
@@ -291,12 +300,53 @@ void FVaCuusJsScriptHost::OnDocumentReady(uint32 ViewId, Rml::ElementDocument* D
 	// already logged, and the scripts are honestly lost with it.
 	if (FVaCuusJsViewContext* View = EnsureViewContext(ViewId))
 	{
+#if WITH_EDITOR
+		if (ReloadingView.IsSet() && ReloadingView.GetValue() == ViewId)
+		{
+			if (const auto* Snapshot = ReloadSnapshots.Find(ViewId))
+			{
+				const uint64 Errors = Runtime->GetNumErrors();
+				VaCuusJsLiveState::Install(*View, *Snapshot);
+				bReloadSourceMissing = false;
+				RunCapturedScripts(*View, *JsDocument);
+				if (!bReloadSourceMissing && Runtime->GetNumErrors() == Errors)
+				{
+					ReloadSnapshots.Remove(ViewId);
+				}
+				return;
+			}
+		}
+#endif
 		RunCapturedScripts(*View, *JsDocument);
 	}
 }
 
+#if WITH_EDITOR
+void FVaCuusJsScriptHost::WithLiveReloadState(uint32 ViewId, TFunctionRef<void()> Load)
+{
+	TGuardValue<TOptional<uint32>> Scope(ReloadingView, TOptional<uint32>(ViewId));
+	Load();
+}
+#endif
+
 void FVaCuusJsScriptHost::OnDocumentClosing(uint32 ViewId)
 {
+#if WITH_EDITOR
+	// This callback only runs after the replacement has been accepted. Capture before
+	// onUnload gets a chance to tear down components or disconnect their subscriptions.
+	if (!ReloadingView.IsSet() || ReloadingView.GetValue() != ViewId)
+	{
+		ReloadSnapshots.Remove(ViewId);
+	}
+	else if (auto* Active = FindViewContext(ViewId); Active && !ReloadSnapshots.Contains(ViewId))
+	{
+		auto Bytes = VaCuusJsLiveState::Save(*Active);
+		if (!Bytes.IsEmpty())
+		{
+			ReloadSnapshots.Add(ViewId, MoveTemp(Bytes));
+		}
+	}
+#endif
 	// Unload JS at Close() time (spec 3.4): the caller is the document host's
 	// CloseDocument, BEFORE Document->Close(), so the callback runs against a
 	// document that is still current and a tree whose deferred free has not
@@ -404,6 +454,9 @@ void FVaCuusJsScriptHost::RunCapturedScripts(FVaCuusJsViewContext& View, const F
 			FString ServedFrom;
 			if (!VaCuusJsScriptSource::ReadScriptByVfsPath(SrcPath, Source, &ServedFrom))
 			{
+#if WITH_EDITOR
+				bReloadSourceMissing = true;
+#endif
 				UE_LOG(LogVaCuusJS, Error,
 					TEXT("View %u: <script src=\"%s\"> in %s did not resolve to a readable file; the script is skipped ")
 					TEXT("(later scripts still run)"),
@@ -494,7 +547,23 @@ void FVaCuusJsScriptHost::PumpFrame(double NowSeconds)
 		}
 
 		// Phases 1+2 (rAF, timers) in the view's context...
-		Pair.Value->PumpCallbacks(NowSeconds);
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+		if (auto* Sample = VaCuusProfile::CurrentCallbacks(Pair.Key))
+		{
+			const uint64 Timers = Runtime->GetNumTimersFired();
+			const uint64 Raf = Runtime->GetNumRafCallbacksRun();
+			const double Start = FPlatformTime::Seconds();
+			Pair.Value->PumpCallbacks(NowSeconds);
+			Sample->TotalMs += (FPlatformTime::Seconds() - Start) * 1000;
+			++Sample->Samples;
+			Sample->Timers += Runtime->GetNumTimersFired() - Timers;
+			Sample->AnimationFrames += Runtime->GetNumRafCallbacksRun() - Raf;
+		}
+		else
+#endif
+		{
+			Pair.Value->PumpCallbacks(NowSeconds);
+		}
 
 		// ...then phase 3, the job drain, INSIDE the view's segment: a promise
 		// resolved by this view's rAF callback runs its .then in the same pump,

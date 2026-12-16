@@ -1,0 +1,9 @@
+{
+  "colors": { "panel": "#162534", "accent": "#ffd500", "text": "#ffffff" },
+  "metrics": { "gap": "8dp", "radius": "4px" },
+  "fonts": { "body": "LatoLatin" },
+  "variants": {
+    "night": { "colors": { "panel": "#0c1123" }, "metrics": { "gap": "12dp" } },
+    "contrast": { "colors": { "panel": "#000", "text": "#ff0" } }
+  }
+}

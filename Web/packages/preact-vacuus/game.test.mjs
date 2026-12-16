@@ -228,9 +228,9 @@ test('an unrelated game component omits both implementations and the Unicode tab
 	assert.match(code, /UNICODE LICENSE/);
 });
 
-test('the public library exports 41 components and tree-shakes text out of a vector-only bundle', () => {
+test('the public library exports 45 components and tree-shakes text out of a vector-only bundle', () => {
 	const components = Object.keys(fixture().api).filter(key => /^[A-Z]/.test(key));
-	assert.equal(components.length, 41, components.join(', '));
+	assert.equal(components.length, 45, components.join(', '));
 	assert.doesNotMatch(bundle('ArcMeter'), /UNICODE LICENSE|Grapheme_Extend|Gamepad_FaceButton|vc-typewriter/);
 });
 
@@ -861,4 +861,418 @@ test('removing a drag source without dragend releases the next keyboard selectio
 	await Promise.resolve();
 	await f.click('belt-b'); await f.click('belt-a');
 	assert.deepEqual(transfers,['b']);
+});
+
+test('radial wheel tracks stick angle, dead zone, disabled items and same-frame keys', async () => {
+	const f = fixture();
+	const picked = [];
+	const items = ['up','east','south','west'].map(id => ({id, label:id, disabled:id === 'east'}));
+	const draw = stick => f.show('RadialMenu',{id:'wheel',size:510,items,stick,
+		onSelect:id=>picked.push(id),onCancel:()=>picked.push('cancel')});
+	draw();
+	await f.frame(0);
+	await f.frame(16);
+	const wheel = f.get('wheel');
+	assert.equal(f.root.focused,wheel);
+	const press = keyIdentifier => wheel.event('keydown',{keyIdentifier});
+	assert.equal(press(92).stopped,true);
+	press(72);
+	draw({x:-1,y:0});
+	await Promise.resolve();
+	assert.match(f.get('wheel-west').attrs.class,/vc-selected/);
+	draw({x:.1,y:.1});
+	press(72);
+	await f.click('wheel-east');
+	press(81);
+	assert.equal(wheel.event('vacuusback').stopped,true);
+	assert.deepEqual(picked,['south','west','cancel','cancel']);
+	assert.equal(f.api.radialIndex(8,1,-1),1);
+	assert.equal(f.api.radialIndex(8,-1,-1),7);
+	assert.equal(f.api.radialIndex(8,NaN,1),-1);
+	assert.equal(f.api.radialIndex(0,0,1),-1);
+	f.close();
+	assert.equal(f.frames.size,0);
+});
+
+test('projected wheel coordinates select the annulus and cancel in the hub', async () => {
+	const f = fixture();
+	const picked = [];
+	f.show('RadialMenu',{id:'wheel',size:400,pointerScale:.6,autoFocus:false,
+		items:['N','E','S','W'].map(id=>({id,label:id})),
+		onSelect:id=>picked.push(id),onCancel:()=>picked.push('cancel')});
+	const wheel = f.get('wheel');
+	wheel.getBoundingClientRect = () => ({left:150,top:75,width:400,height:400});
+	wheel.event('mousemove',{mouseX:190,mouseY:275});
+	await Promise.resolve();
+	assert.match(f.get('wheel-W').attrs.class,/vc-selected/);
+	wheel.event('click',{mouseX:350,mouseY:90});
+	wheel.event('click',{mouseX:150,mouseY:75});
+	wheel.event('click',{mouseX:350,mouseY:275});
+	assert.deepEqual(picked,['N','cancel']);
+	assert.equal(f.frames.size,0);
+});
+
+test('comparison clamps bars but keeps signed changes, inverse stats and invalid ranges distinct', () => {
+	const f = fixture();
+	f.show('StatComparison',{id:'stats',rows:[
+		{id:'power',label:'Power',base:12,max:100,value:120},
+		{id:'time',label:'Time',base:.3,max:1,value:.1,lowerIsBetter:true,unit:' s'},
+		{id:'temp',label:'Temp',base:7,min:-10,max:10,value:-3},
+		{id:'bad',label:'Bad',base:0,max:0,value:Infinity},
+	]});
+	assert.match(f.get('stats-power').attrs['aria-label'],/120, \+108/);
+	assert.equal(f.get('stats-power').childNodes[1].childNodes[1].style.width,'88%');
+	assert.match(f.get('stats-time').attrs.class,/vc-gain/);
+	assert.match(f.get('stats-time').text,/-0.2 s/);
+	assert.match(f.get('stats-temp').attrs.class,/vc-loss/);
+	assert.equal(f.get('stats-bad').text,'Bad—');
+});
+
+function pack() {
+	return {columns:4,rows:3,slots:[{id:'body',label:'Body'}],
+		items:[
+			{id:'shell',label:'Shell',slot:'body',shape:[[0,0],[0,1],[1,1]],
+				stats:[{id:'warmth',label:'Warmth',value:52,max:100}]},
+			{id:'coat',label:'Coat',slot:'body',shape:[[0,0],[1,0]],
+				stats:[{id:'warmth',label:'Warmth',value:42,max:100}]},
+			{id:'gem',label:'Gem',shape:[[0,0]]},
+		], placements:[{id:'shell',x:0,y:0},{id:'coat',slot:'body'},{id:'gem',x:1,y:0}]};
+}
+
+test('packing accepts holes, rotates arbitrary offsets and validates the whole equipment swap', () => {
+	const {placeItem,rotateShape,compareItems} = fixture().api;
+	const layout = pack();
+	const before = JSON.stringify(layout);
+	const shape = [[-3,4],[-3,5],[-2,5]];
+	for (const [angle,expected] of [
+		[0,[[0,0],[0,1],[1,1]]], [90,[[1,0],[0,0],[0,1]]],
+		[180,[[1,1],[1,0],[0,0]]], [270,[[0,1],[1,1],[1,0]]],
+	]) assert.deepEqual(Array.from(rotateShape(shape,angle),c=>[...c]),expected);
+	for (const target of [
+		{id:'shell',x:3,y:0}, {id:'shell',x:-1,y:1}, {id:'shell',x:0,y:1.5},
+	]) assert.equal(placeItem(layout,target).reason,'bounds');
+	assert.equal(placeItem(layout,{id:'shell',x:0,y:0}).ok,true);
+	assert.equal(placeItem(layout,{id:'shell',x:0,y:0,rotation:90}).reason,'occupied');
+	assert.equal(placeItem(layout,{id:'shell',slot:'body'}).reason,'occupied');
+	assert.equal(placeItem(layout,{id:'gem',slot:'body'}).reason,'slot');
+	assert.equal(placeItem(layout,{id:'missing',x:2,y:2}).reason,'missing');
+	assert.equal(placeItem(layout,{id:'shell',x:1,y:1,rotation:1}).reason,'shape');
+	assert.equal(rotateShape([[0,0],[0,0]]).length,0);
+	assert.equal(placeItem({...layout,items:layout.items.concat(layout.items[0])},{id:'shell',x:0,y:0}).reason,'duplicate');
+	assert.equal(JSON.stringify(layout),before);
+	const moved = placeItem(layout,{id:'gem',x:3,y:2});
+	const equipped = placeItem({...layout,placements:moved.placements},{id:'shell',slot:'body'});
+	assert.equal(equipped.ok,true);
+	assert.equal(equipped.placements[1].id,'coat');
+	assert.equal(equipped.placements[1].x,0);
+	assert.equal(equipped.placements[1].y,0);
+	assert.equal(compareItems(...layout.items)[0].base,42);
+	assert.equal(JSON.stringify(layout),before);
+});
+
+test('inventory rotates around the held square, previews all cells, cancels and rejects stale drag sources', async () => {
+	const f = fixture();
+	const layout = pack();
+	const results = [], failures = [], comparisons = [];
+	const draw = props => f.show('GridInventory',{id:'bag',...layout,...props,
+		onChange:(positions,target)=>results.push(target),onReject:r=>failures.push(r),
+		onCompare:(item,old)=>comparisons.push([item.id,old.id])});
+	draw();
+	await f.click('bag-cell-5');
+	assert.match(f.get('bag-compare-warmth').text,/\+10/);
+	assert.deepEqual(comparisons,[['shell','coat']]);
+	const box = f.get('bag').firstChild;
+	assert.equal(box.event('keydown',{keyIdentifier:29}).stopped,true);
+	f.get('bag-cell-10').event('focus');
+	await Promise.resolve();
+	for (const index of [6,7,10]) assert.match(f.get('bag-cell-'+index).attrs.class,/vc-drop/);
+	await f.click('bag-cell-10');
+	assert.equal(results[0].x,2);
+	assert.equal(results[0].y,1);
+	assert.equal(results[0].rotation,90);
+	await f.click('bag-cell-0');
+	await f.click('bag-slot-body');
+	assert.deepEqual(failures,['occupied']);
+	await f.click('bag-cell-0');
+	assert.equal(box.event('vacuusback').stopped,true);
+	await Promise.resolve();
+	assert.equal(f.get('bag-cancel'),undefined);
+	const source = f.get('bag-cell-0').firstChild;
+	source.event('dragstart');
+	await Promise.resolve();
+	f.get('bag-cell-6').event('dragdrop');
+	assert.equal(results.length,1);
+	draw({placements:layout.placements.slice(1)});
+	await Promise.resolve();
+	source.event('dragend');
+	assert.deepEqual(failures,['occupied','stale']);
+	assert.equal(results.length,1);
+	assert.equal(f.get('bag-cancel'),undefined);
+});
+
+test('interactive runs isolate markup, tooltip focus and whole-grapheme effects including cross-run joins', async () => {
+	const f = fixture();
+	const links = [];
+	const text = [{icon:'icon.svg',alt:'Radio'}, {text:'e',effect:'wave'}, '\u0301', '',
+		{text:'👩🏿‍🚀!',effect:'pulse'}, {text:'{{quest}}',link:'map',tooltip:'<button>Route</button>'}];
+	const props = {id:'rich',text,onLink:key=>links.push(key)};
+	f.show('RichText',props);
+	assert.equal(f.get('rich').attrs['aria-label'],'Radioé👩🏿‍🚀!{{quest}}');
+	assert.equal(f.get('rich-run-0').firstChild.attrs.src,'icon.svg');
+	assert.equal(f.get('rich-run-1').firstChild.text,'é');
+	assert.equal(f.get('rich-run-4').childNodes.length,2);
+	assert.equal(f.get('rich-run-4').firstChild.text,'👩🏿‍🚀');
+	assert.match(f.get('rich-run-4').firstChild.style.animation,/vc-pulse/);
+	const action = f.get('rich-run-5');
+	action.event('focus');
+	await Promise.resolve();
+	assert.equal(f.get('rich-run-5-tip').firstChild.nodeType,3);
+	assert.equal(f.get('rich-run-5-tip').text,'<button>Route</button>');
+	assert.equal(action.event('keydown',{keyIdentifier:81}).stopped,true);
+	await Promise.resolve();
+	assert.equal(f.get('rich-run-5-tip'),undefined);
+	await f.click('rich-run-5');
+	assert.deepEqual(links,['map']);
+	f.show('RichText',props,undefined,{reducedMotion:true});
+	assert.equal(f.get('rich-run-4').firstChild.nodeType,3);
+	assert.equal(f.get('rich-run-4').text,'👩🏿‍🚀!');
+	f.line(text);
+	await f.frame(0);
+	assert.equal(f.get('line').firstChild.firstChild.firstChild.attrs.src,'icon.svg');
+	assert.equal(f.get('line').attrs['aria-label'],'Radioé👩🏿‍🚀!{{quest}}');
+	await f.frame(100);
+	assert.equal(f.get('line').text,'é');
+});
+
+test('dialogue visits loops, restarts voice, bounds history and advances only once per reply', async () => {
+	const f = fixture();
+	const events = [], updates = [];
+	const nodes = {
+		intro:{speaker:'Mira',text:['Ready ',{icon:'snow.svg',alt:'snow'}],portrait:'mira.svg',voice:'greeting',
+			choices:[{id:'locked',label:'No',disabled:true},{id:'again',label:'Repeat',next:'intro'},
+				{id:'go',label:'Yes',next:'trail'}]},
+		trail:{speaker:'Ken',text:'Up we go',voice:'climb',next:'finish'},
+		finish:{speaker:'Mira',text:'Made it'},
+	};
+	const draw = props => f.show('BranchingDialogue',{id:'story',start:'intro',instant:true,nodes,
+		showHistory:true,historyLimit:2,onHistory:entries=>updates.push(entries),
+		onVoiceStart:cue=>events.push('play '+cue),onVoiceStop:cue=>events.push('stop '+cue),
+		onEnd:entries=>events.push('end '+entries.length),...props});
+	draw();
+	await f.frame(0);
+	await f.frame(16);
+	await f.frame(32);
+	assert.equal(f.root.focused.id,'story-again');
+	assert.equal(f.get('story').firstChild.attrs.src,'mira.svg');
+	await f.click('story-locked');
+	const again = f.get('story-again');
+	again.click();
+	again.click();
+	await Promise.resolve();
+	await Promise.resolve();
+	assert.equal(updates.length,1);
+	assert.equal(updates[0][0].text,'Ready snow');
+	assert.equal(updates[0][0].reply,'Repeat');
+	assert.deepEqual(events,['play greeting','stop greeting','play greeting']);
+	draw({nodes:{...nodes}});
+	assert.equal(events.length,3);
+	await f.click('story-go');
+	await Promise.resolve();
+	assert.equal(f.get('story-line').text,'Up we go');
+	await f.click('story-advance');
+	await Promise.resolve();
+	assert.equal(f.get('story-line').text,'Made it');
+	assert.doesNotMatch(f.get('story-history').text,/Repeat/);
+	await f.click('story-advance');
+	assert.equal(f.get('story'),undefined);
+	assert.deepEqual(events,['play greeting','stop greeting','play greeting','stop greeting','play climb','stop climb','end 2']);
+	assert.equal(updates.length,4);
+	assert.deepEqual(Array.from(updates.at(-1),entry=>entry.id),['trail','finish']);
+	draw({start:'trail'});
+	f.close();
+	assert.deepEqual(events.slice(-2),['play climb','stop climb']);
+	assert.equal(f.frames.size,0);
+});
+
+test('branching dialogue rejects inherited node names and gates replies until reveal', async () => {
+	const f = fixture();
+	assert.throws(()=>f.show('BranchingDialogue',{id:'bad',nodes:{},start:'__proto__'}), /Undefined dialogue node/);
+	const g = fixture();
+	const result = [];
+	g.show('BranchingDialogue',{id:'line',start:'a',historyLimit:0,nodes:{
+		a:{speaker:'Mira',text:'Hello',choices:[{id:'ok',label:'Done'}]},
+	},onEnd:entries=>result.push(entries.length)});
+	assert.equal(g.get('line-ok'),undefined);
+	await g.click('line-advance');
+	await Promise.resolve();
+	await g.click('line-ok');
+	assert.deepEqual(result,[0]);
+	assert.equal(g.frames.size,0);
+});
+
+test('parallel tracks share a clock, wait for the slowest child and reverse without jumping', async () => {
+	const f = fixture();
+	let sample;
+	const events = [];
+	const draw = props => f.show('Timeline',{initialValues:{height:20},steps:[
+		{id:'open',duration:100,to:10},
+		{id:'show',parallel:[
+			{id:'fade',channel:'value',to:30,duration:200},
+			{id:'height',to:40,delay:25,duration:50},
+		]},
+		{id:'exit',duration:100,to:0},
+	],onStep:id=>events.push(id),onComplete:()=>events.push('end'),...props},s=>{sample=s;return String(s.value);});
+	draw();
+	await f.frame(0);
+	await f.frame(150);
+	assert.equal(sample.values.height,30);
+	assert.equal(sample.value,15);
+	assert.equal(sample.progress,.25);
+	await f.frame(250);
+	assert.equal(sample.values.height,40);
+	assert.equal(sample.id,'show');
+	assert.equal(sample.value,25);
+	draw({reverse:true});
+	assert.equal(sample.value,25);
+	await f.frame(500);
+	await f.frame(600);
+	assert.equal(sample.values.height,30);
+	assert.equal(sample.value,15);
+	draw({reverse:true,skip:true});
+	assert.equal(sample.values.height,20);
+	assert.equal(sample.value,0);
+	assert.deepEqual(events,['open','show','open','end']);
+	draw({skip:true});
+	assert.equal(sample.values.height,40);
+	assert.equal(sample.value,0);
+	assert.deepEqual(events.slice(-4),['open','show','exit','end']);
+	draw({reverse:true});
+	await f.frame(700);
+	await f.frame(1200);
+	assert.deepEqual(events.slice(-4),['exit','show','open','end']);
+	assert.equal(f.frames.size,0);
+});
+
+test('interrupt freezes a sample, disarms stale frames and notifies once on replacement or unmount', async () => {
+	const f = fixture();
+	const interruptions = [];
+	const draw = (id,props) => f.show('Timeline',{steps:[{id,duration:100,to:100}],
+		onComplete:()=>assert.fail('cancelled sequences must not complete'),
+		onInterrupt:s=>interruptions.push([s.id,s.value,s.interrupted]),...props},s=>String(s.value));
+	draw('a');
+	await f.frame(0);
+	await f.frame(40);
+	const pending = [...f.frames.values()][0];
+	draw('a',{interrupt:true});
+	assert.equal(f.frames.size,0);
+	pending(5000);
+	draw('a',{reverse:true,skip:true});
+	assert.equal(f.root.text,'40');
+	draw('b');
+	await f.frame(10);
+	await f.frame(70);
+	draw('c');
+	f.close();
+	assert.deepEqual(interruptions,[['a',40,true],['b',60,true],['c',0,true]]);
+	assert.equal(f.frames.size,0);
+});
+
+test('reversed spring tracks retrace the same pose, including jumps, and forbid simultaneous writers', async () => {
+	const steps = [{id:'spring',easing:'spring',duration:100,to:10},{id:'jump',duration:0,to:18}];
+	const f = fixture();
+	f.show('Timeline',{steps},s=>String(s.value));
+	await f.frame(0);
+	await f.frame(30);
+	const overshoot = Number(f.root.text);
+	assert.ok(overshoot > 10);
+	const g = fixture();
+	g.show('Timeline',{steps,reverse:true},s=>String(s.value));
+	assert.equal(g.root.text,'18');
+	await g.frame(0);
+	await g.frame(70);
+	assert.equal(Number(g.root.text),overshoot);
+	await g.frame(100);
+	assert.equal(g.root.text,'0');
+	assert.throws(()=>fixture().show('Timeline',{steps:[{id:'clash',parallel:[steps[0],steps[0]]}]},()=>''), /Duplicate timeline channel/);
+	const h = fixture();
+	h.show('Timeline',{steps, reverse:true},s=>String(s.value),{reducedMotion:true});
+	assert.equal(h.root.text,'0');
+	assert.equal(h.frames.size,0);
+});
+
+test('spring pauses retain velocity and exclude time spent off screen', async () => {
+	const f = fixture();
+	const rest = [];
+	const draw = paused => f.show('Spring',{from:0,to:0,initialVelocity:100,paused,onRest:v=>rest.push(v)},String);
+	draw(false);
+	await f.frame(0);
+	await f.frame(15);
+	const held = Number(f.root.text);
+	assert.ok(held>0);
+	draw(true);
+	assert.equal(f.frames.size,0);
+	draw(false);
+	await f.frame(3000);
+	assert.equal(Number(f.root.text),held);
+	await f.frame(3010);
+	assert.ok(Number(f.root.text)>held);
+	await f.frame(6000);
+	assert.deepEqual(rest,[0]);
+});
+
+test('all nonempty 3 by 3 footprints preserve the grabbed square through four turns', () => {
+	const {rotateShape} = fixture().api;
+	for (let mask=1; mask<512; mask++) {
+		const shape = [];
+		for (let i=0; i<9; i++) if (mask & (1<<i)) shape.push([i%3,Math.floor(i/3)]);
+		let cells = rotateShape(shape);
+		for (let turn=1; turn<=4; turn++) {
+			cells = rotateShape(cells,90);
+			assert.deepEqual(cells,rotateShape(shape,(turn*90)%360));
+			assert.equal(new Set(cells.map(([x,y])=>y*3+x)).size,shape.length);
+		}
+	}
+});
+
+test('picking an item before starting the drag retains its rotation and rejects a changed shape', async () => {
+	const f = fixture();
+	const layout = pack();
+	const results = [], failures = [];
+	const draw = () => f.show('GridInventory',{id:'pack',...layout,onChange:(_,to)=>results.push(to),onReject:r=>failures.push(r)});
+	draw();
+	await f.click('pack-cell-5');
+	await f.click('pack-rotate');
+	const source = f.get('pack-cell-5').firstChild;
+	source.event('dragstart');
+	f.get('pack-cell-10').event('dragdrop');
+	source.event('dragend');
+	await Promise.resolve();
+	assert.deepEqual({...results[0]},{id:'shell',rotation:90,x:2,y:1});
+	await f.click('pack-cell-5');
+	layout.items = layout.items.map(item => item.id === 'shell' ? {...item,shape:[[0,0],[0,1]]} : item);
+	draw();
+	await Promise.resolve();
+	assert.deepEqual(failures,['stale']);
+	assert.equal(f.get('pack-rotate'),undefined);
+});
+
+test('stat-only and inventory-only bundles omit unrelated text and animation implementations', () => {
+	for (const name of ['StatComparison','GridInventory','RadialMenu']) {
+		assert.doesNotMatch(bundle(name),/UNICODE LICENSE|Grapheme_Extend|vc-glyph|vc-dialogue|Duplicate timeline channel/);
+	}
+	assert.doesNotMatch(bundle('StatComparison'),/vc-radial|vc-pack-piece/);
+});
+
+test('voice cleanup stays paired with its original player across prop updates', async () => {
+	const f = fixture();
+	const calls = [];
+	const draw = player => f.show('BranchingDialogue',{id:'line',start:'a',instant:true,
+		nodes:{a:{speaker:'Mira',text:'Hi',voice:'greeting',next:'b'},b:{speaker:'Ken',text:'Hello',voice:'reply'}},
+		onVoiceStart:cue=>calls.push([player,'start',cue]),onVoiceStop:cue=>calls.push([player,'stop',cue])});
+	draw(1);
+	await Promise.resolve();
+	draw(2);
+	await f.click('line-advance');
+	f.close();
+	assert.deepEqual(calls,[[1,'start','greeting'],[1,'stop','greeting'],[2,'start','reply'],[2,'stop','reply']]);
 });

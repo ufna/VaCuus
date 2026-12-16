@@ -60,14 +60,18 @@ function advance(state: Motion, target: number, dt: number, w: number, ratio: nu
 	return {value: target + p + q, velocity: slow * p + fast * q};
 }
 
-export function Spring({from, to, frequency = 3, damping = .8, precision = .001, onRest, children}: {
+export type SpringProps = {
 	from?: number; to: number; frequency?: number; damping?: number; precision?: number;
 	onRest?: (target: number) => void; children: (value: number) => ComponentChildren;
-}) {
+	paused?: boolean; initialVelocity?: number;
+};
+
+export function Spring({from, to, frequency = 3, damping = .8, precision = .001, paused,
+	initialVelocity = 0, onRest, children}: SpringProps) {
 	const {reducedMotion} = usePlayerPreferences();
 	const target = finite(to);
 	const [value, set] = useState(() => finite(from ?? target, target));
-	const motion = useRef({value, velocity: 0});
+	const motion = useRef({value, velocity:finite(initialVelocity)});
 	// A target updated on every animation frame must retain the previous
 	// timestamp. Starting a new clock on every retarget would freeze the spring.
 	const clock = useRef<number | undefined>(undefined);
@@ -92,6 +96,7 @@ export function Spring({from, to, frequency = 3, damping = .8, precision = .001,
 		const resting = () => Math.abs(motion.current.value - target) <= epsilon && Math.abs(motion.current.velocity) <= epsilon * w;
 		if (reducedMotion || resting()) { settle(); return; }
 		completed.current = null;
+		if (paused) { clock.current = undefined; return; }
 		function tick(now: number) {
 			if (!active) return;
 			const dt = clock.current === undefined ? 0 : Math.max(0, now - clock.current) / 1000;
@@ -103,79 +108,161 @@ export function Spring({from, to, frequency = 3, damping = .8, precision = .001,
 		}
 		frame = requestAnimationFrame(tick);
 		return () => { active = false; cancelAnimationFrame(frame); };
-	}, [target, frequency, damping, precision, reducedMotion]);
+	}, [target, frequency, damping, precision, reducedMotion, paused]);
 	return children(reducedMotion ? target : value);
 }
 
-export type TimelineStep = {id: string; to: number; duration: number; delay?: number; easing?: 'linear' | 'smooth' | 'out'};
-export type TimelineSample = {id: string; index: number; progress: number; value: number; elapsed: number; done: boolean};
-type TimelineProps = {
-	from?: number; steps: readonly TimelineStep[]; paused?: boolean; skip?: boolean;
-	onStep?: (id: string) => void; onComplete?: () => void;
+export type TimelineStep = {
+	id: string; to: number; duration: number; delay?: number;
+	easing?: 'linear' | 'smooth' | 'out' | 'spring'; channel?: string;
+};
+export type TimelineGroup = {id: string; delay?: number; parallel: readonly TimelineStep[]};
+export type TimelineSample = {
+	id: string; index: number; progress: number; value: number; elapsed: number; done: boolean;
+	values: Readonly<Record<string, number>>; interrupted: boolean;
+};
+export type TimelineProps = {
+	from?: number; initialValues?: Readonly<Record<string,number>>; steps: readonly (TimelineStep | TimelineGroup)[];
+	paused?: boolean; skip?: boolean; reverse?: boolean; interrupt?: boolean;
+	onStep?: (id: string) => void; onComplete?: () => void; onInterrupt?: (sample: TimelineSample) => void;
 	children: (sample: TimelineSample) => ComponentChildren;
 };
 
-function sequence(from: number, steps: readonly TimelineStep[]) {
-	let t = 0, value = finite(from);
-	return steps.map(step => {
+type Track = {
+	channel: string; start: number; duration: number; from: number; to: number; easing: TimelineStep['easing'];
+};
+
+function sequence({from, initialValues, steps}: TimelineProps) {
+	const initial: Record<string,number> = Object.create(null);
+	for (const [name,n] of Object.entries(initialValues ?? {})) initial[name] = finite(n);
+	initial.value = finite(from ?? initial.value);
+	const targets: Record<string,number> = Object.assign(Object.create(null),initial);
+	const tracks: Track[] = [];
+	let t = 0;
+	const plan = steps.map(step => {
 		const start = t + Math.max(0, finite(step.delay ?? 0));
-		const duration = Math.max(0, finite(step.duration));
-		t = start + duration;
-		const previous = value;
-		value = finite(step.to, previous);
-		return {id: step.id, start, end: t, duration, easing: step.easing, from: previous, to: value};
+		const group = 'parallel' in step;
+		const channels = new Set<string>();
+		t = start;
+		for (const part of group ? step.parallel : [step]) {
+			const channel = part.channel ?? (group ? part.id : 'value');
+			if (channels.has(channel)) throw new Error('Duplicate timeline channel '+channel);
+			channels.add(channel);
+			if (!has(initial,channel)) initial[channel] = 0;
+			const previous = has(targets,channel) ? targets[channel] : 0;
+			const to = finite(part.to,previous);
+			const duration = Math.max(0,finite(part.duration));
+			const begin = start + (group ? Math.max(0,finite(part.delay ?? 0)) : 0);
+			t = Math.max(t,begin+duration);
+			tracks.push({channel,start:begin,duration,from:previous,to,easing:part.easing});
+			targets[channel] = to;
+		}
+		return {id:step.id, start, end:t};
 	});
+	return {initial, plan, tracks, total:t};
 }
 
-function Play({from = 0, steps, paused, skip, onStep, onComplete, children}: TimelineProps) {
+function ease(p: number, easing: TimelineStep['easing']) {
+	if (p <= 0 || p >= 1) return p;
+	if (easing === 'smooth') return p * p * (3 - 2 * p);
+	if (easing === 'out') return 1 - (1 - p) ** 3;
+	// A fixed-duration spring must have the same pose on both passes.
+	if (easing === 'spring') {
+		const response = (t: number) => advance({value:0,velocity:0},1,t,Math.PI*4,.6).value;
+		return response(p) / response(1);
+	}
+	return p;
+}
+
+function sampleAt(compiled: ReturnType<typeof sequence>, elapsed: number, reverse: boolean, interrupted: boolean): TimelineSample {
+	const {plan, tracks, total, initial} = compiled;
+	const done = !interrupted && (reverse ? elapsed <= 0 : elapsed >= total);
+	const values = {...initial};
+	for (const track of tracks) {
+		const dt = elapsed-track.start;
+		if (dt < 0 || (reverse && elapsed === 0)) continue;
+		const p = track.duration ? Math.min(1,dt/track.duration) : 1;
+		values[track.channel] = p === 1 ? track.to : track.from + (track.to-track.from)*ease(p,track.easing);
+	}
+	let index = plan.findIndex(s => reverse ? s.end >= elapsed : s.end > elapsed);
+	if (index < 0) index = plan.length - 1;
+	const step = plan[index];
+	const progress = !step || done ? (reverse ? 0 : 1) :
+		step.end === step.start ? 0 : Math.max(0, (elapsed-step.start)/(step.end-step.start));
+	return {id:step?.id ?? '',index,progress,value:values.value,values,elapsed,done,interrupted};
+}
+
+function Play(props: TimelineProps) {
+	const {paused, skip, reverse = false, interrupt, onStep, onComplete, children} = props;
 	const {reducedMotion} = usePlayerPreferences();
-	const [plan] = useState(() => sequence(from, steps));
-	const total = plan[plan.length - 1]?.end ?? 0;
-	const [time, set] = useState(0);
-	const elapsed = skip || reducedMotion ? total : time;
-	const done = elapsed >= total;
-	const next = useRef(0);
-	const notified = useRef(false);
+	const [compiled] = useState(() => sequence(props));
+	const {plan, total} = compiled;
+	const [time, set] = useState(reverse ? total : 0);
+	const cancelled = useRef<TimelineSample | undefined>(undefined);
+	const previous = useRef<TimelineSample | undefined>(undefined);
+	const onInterrupt = useRef(props.onInterrupt);
+	onInterrupt.current = props.onInterrupt;
+	const endpoint = reverse ? 0 : total;
+	const interrupted = !!interrupt && time !== endpoint;
+	const elapsed = !interrupted && (skip || reducedMotion) ? endpoint : time;
+	const sample = cancelled.current ?? sampleAt(compiled,elapsed,reverse,interrupted);
+	const stopped = sample.done || sample.interrupted;
+
+	function cancel(last: TimelineSample) {
+		if (!cancelled.current && !last.done) {
+			cancelled.current = {...last,interrupted:true};
+			onInterrupt.current?.(cancelled.current);
+		}
+	}
+	useLayoutEffect(() => () => {
+		if (previous.current) cancel(previous.current);
+	}, []);
 
 	useLayoutEffect(() => {
-		// Emit all starts crossed by a long frame or an explicit skip, in order.
-		while (next.current < plan.length && plan[next.current].start <= elapsed) {
-			const step = plan[next.current++];
-			onStep?.(step.id);
+		if (cancelled.current) return;
+		const last = previous.current;
+		previous.current = sample;
+		if (interrupted) { cancel(sample); return; }
+		// Traverse only the boundaries crossed since the previous committed
+		// frame. Flipping direction inside a group does not re-enter it.
+		const boundary = last?.done && last.elapsed !== endpoint ? undefined : last?.elapsed;
+		if (reverse) {
+			for (let i=plan.length-1; i>=0; i--) {
+				const step = plan[i];
+				if (step.end >= elapsed && (boundary === undefined || step.end < boundary)) onStep?.(step.id);
+			}
+		} else {
+			for (const step of plan) {
+				if (step.start <= elapsed && (boundary === undefined || step.start > boundary)) onStep?.(step.id);
+			}
 		}
-		if (done && !notified.current) {
-			notified.current = true;
-			set(total);
-			onComplete?.();
+		if (sample.done) {
+			set(endpoint);
+			if (!last?.done || last.elapsed !== elapsed) onComplete?.();
 		}
-	}, [elapsed]);
+	}, [elapsed, reverse, interrupted]);
 
 	useLayoutEffect(() => {
-		if (done || paused) return;
+		if (stopped || paused) return;
 		let active = true;
 		let frame: number;
 		let start: number | undefined;
 		function tick(now: number) {
 			if (!active) return;
 			start ??= now;
-			const position = Math.min(total, time + Math.max(0, now - start));
+			const dt = Math.max(0,now-start);
+			const position = reverse ? Math.max(0,time-dt) : Math.min(total,time+dt);
 			set(position);
-			if (position < total) frame = requestAnimationFrame(tick);
+			if (position !== endpoint) frame = requestAnimationFrame(tick);
 		}
 		frame = requestAnimationFrame(tick);
 		return () => { active = false; cancelAnimationFrame(frame); };
-	}, [paused, done]);
+	}, [paused, stopped, reverse]);
 
-	let index = plan.findIndex(s => s.end > elapsed);
-	if (index < 0) index = plan.length - 1;
-	const step = plan[index];
-	const p = !step || done ? 1 : Math.max(0, (elapsed - step.start) / step.duration);
-	const eased = step?.easing === 'smooth' ? p * p * (3 - 2 * p) : step?.easing === 'out' ? 1 - (1 - p) ** 3 : p;
-	const value = step ? step.from + (step.to - step.from) * eased : finite(from);
-	return children({id: step?.id ?? '', index, progress: p, value, elapsed, done});
+	return children(sample);
 }
 
 export function Timeline(props: TimelineProps) {
 	// Inline arrays rebuilt by a parent on each render must not restart playback.
-	return <Play key={JSON.stringify([props.from, props.steps])} {...props}/>;
+	return <Play key={JSON.stringify([props.from,props.initialValues,props.steps])} {...props}/>;
 }

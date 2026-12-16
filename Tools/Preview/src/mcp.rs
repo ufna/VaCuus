@@ -16,7 +16,7 @@ pub struct Mcp {
     session: Option<String>,
 }
 
-fn session(s: &str) -> Result<String> {
+pub(super) fn session(s: &str) -> Result<String> {
     ensure!(
         (1..=48).contains(&s.len())
             && s.bytes()
@@ -46,6 +46,18 @@ struct Server {
 }
 
 const OPERATIONS: &[(&str, &str)] = &[
+    (
+        "capture",
+        "Read a typed offline fixture of bound models, document path and display size. May include private game data",
+    ),
+    (
+        "record_start",
+        "Start recording player and agent actions, returning the initial fixture",
+    ),
+    (
+        "record_stop",
+        "Stop recording and return a timed scenario and skipped action count",
+    ),
     ("views", "List running UI views and their sizes"),
     (
         "tree",
@@ -196,49 +208,10 @@ impl Server {
 
     fn send(&self, action: &Value) -> Result<Value> {
         let dir = self.game.as_ref().context("game not configured")?;
-        ensure!(
-            dir.is_dir(),
-            "start the development game with -VaCuusAgent matching --session"
-        );
-        let mut tmp = tempfile::Builder::new().rand_bytes(24).tempfile_in(dir)?;
-        let id: String = tmp
-            .path()
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .bytes()
-            .rev()
-            .take(16)
-            .map(|b| format!("{b:02x}"))
-            .collect();
-        let file = |ext: &str| dir.join(format!("{id}.{ext}"));
-        let response = file("response");
-        let capture = file("png");
-        serde_json::to_writer(&mut tmp, action)?;
-        let request = tmp.into_temp_path();
-        let request_path = file("request");
-        request.persist_noclobber(&request_path)?;
-        let result = (|| -> Result<Value> {
-            let start = Instant::now();
-            while !response.is_file() {
-                ensure!(start.elapsed() < Duration::from_secs(12), "game timed out");
-                std::thread::sleep(Duration::from_millis(15));
-            }
-            ensure!(
-                response.metadata()?.len() <= 16 << 20,
-                "response exceeds 16 MiB"
-            );
-            let reply: Value = serde_json::from_slice(&fs::read(&response)?)?;
-            let mut blocks = vec![text_block(&reply)];
-            if action["op"] == "screenshot" && reply["ok"] == true {
-                blocks.push(png(&capture)?);
-            }
-            Ok(json!({"content":blocks,"isError":reply["ok"]!=true}))
-        })();
-        for path in [request_path, response, capture] {
-            let _ = fs::remove_file(path);
-        }
-        result
+        let (reply, image) = exchange(dir, action)?;
+        let mut blocks = vec![text_block(&reply)];
+        blocks.extend(image);
+        Ok(json!({"content":blocks,"isError":reply["ok"]!=true}))
     }
 
     fn rpc(&mut self, request: Result<Value>) -> Option<Value> {
@@ -284,12 +257,7 @@ fn argument(op: &str) -> Option<&'static str> {
 impl Mcp {
     pub fn run(self) -> Result<bool> {
         let game = if let (Some(p), Some(s)) = (self.project, self.session) {
-            let path = p.canonicalize()?;
-            ensure!(
-                path.is_file() && path.extension().is_some_and(|v| v == "uproject"),
-                "expected .uproject"
-            );
-            Some(path.parent().unwrap().join("Saved/VaCuus/Agent").join(s))
+            Some(directory(&p, &s)?)
         } else {
             None
         };
@@ -306,4 +274,73 @@ impl Mcp {
         };
         server::read_lines(|r| server.rpc(r))
     }
+}
+
+pub(super) fn directory(project: &Path, session: &str) -> Result<PathBuf> {
+    let path = project.canonicalize()?;
+    ensure!(
+        path.is_file() && path.extension().is_some_and(|v| v == "uproject"),
+        "expected .uproject"
+    );
+    Ok(path
+        .parent()
+        .unwrap()
+        .join("Saved/VaCuus/Agent")
+        .join(session))
+}
+
+pub(super) fn query(dir: &Path, action: &Value) -> Result<Value> {
+    let (reply, _) = exchange(dir, action)?;
+    ensure!(
+        reply["ok"] == true,
+        "{}",
+        reply["error"].as_str().unwrap_or("game rejected request")
+    );
+    Ok(reply)
+}
+
+fn exchange(dir: &Path, action: &Value) -> Result<(Value, Option<Value>)> {
+    ensure!(
+        dir.is_dir(),
+        "start the development game with -VaCuusAgent matching --session"
+    );
+    let mut tmp = tempfile::Builder::new().rand_bytes(24).tempfile_in(dir)?;
+    let id: String = tmp
+        .path()
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .bytes()
+        .rev()
+        .take(16)
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let file = |ext: &str| dir.join(format!("{id}.{ext}"));
+    let response = file("response");
+    let capture = file("png");
+    serde_json::to_writer(&mut tmp, action)?;
+    let request = tmp.into_temp_path();
+    let request_path = file("request");
+    request.persist_noclobber(&request_path)?;
+    let result = (|| -> Result<(Value, Option<Value>)> {
+        let start = Instant::now();
+        while !response.is_file() {
+            ensure!(start.elapsed() < Duration::from_secs(12), "game timed out");
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        ensure!(
+            response.metadata()?.len() <= 16 << 20,
+            "response exceeds 16 MiB"
+        );
+        let reply: Value = serde_json::from_slice(&fs::read(&response)?)?;
+        let mut image = None;
+        if action["op"] == "screenshot" && reply["ok"] == true {
+            image = Some(png(&capture)?);
+        }
+        Ok((reply, image))
+    })();
+    for path in [request_path, response, capture] {
+        let _ = fs::remove_file(path);
+    }
+    result
 }

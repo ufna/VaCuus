@@ -62,11 +62,11 @@ struct Screen {
     simulate: Option<String>,
 }
 const TILE: (u32, u32) = (384, 216);
-struct Job {
-    key: String,
-    args: Vec<OsString>,
-    size: (u32, u32),
-    image: PathBuf,
+pub(super) struct Job {
+    pub key: String,
+    pub args: Vec<OsString>,
+    pub size: (u32, u32),
+    pub image: PathBuf,
 }
 
 fn thumbnail(sheet: &mut [u8], columns: u32, index: u32, job: &Job, passed: bool) -> Result<()> {
@@ -113,7 +113,7 @@ fn thumbnail(sheet: &mut [u8], columns: u32, index: u32, job: &Job, passed: bool
 }
 
 impl Batch {
-    pub fn run(self) -> Result<bool> {
+    pub(super) fn expand(&self) -> Result<Vec<Job>> {
         let file = self.manifest.canonicalize()?;
         let root = file.parent().unwrap();
         let m: Manifest = serde_json::from_slice(&fs::read(&file)?)?;
@@ -147,12 +147,6 @@ impl Batch {
             .saturating_mul(devices.len())
             .saturating_mul(locales.len());
         ensure!((1..=128).contains(&count), "expected 1 to 128 captures");
-        let columns = self.columns.min(count as u32);
-        let dims = (columns * TILE.0, (count as u32).div_ceil(columns) * TILE.1);
-        ensure!(
-            dims.1 <= 8192,
-            "increase --columns to keep sheet height <=8192"
-        );
         let out = std::env::current_dir()?.join(&self.out);
         let mut jobs = Vec::new();
         let mut names = HashSet::new();
@@ -256,6 +250,19 @@ impl Batch {
                 }
             }
         }
+        Ok(jobs)
+    }
+
+    pub fn run(self) -> Result<bool> {
+        let jobs = self.expand()?;
+        let count = jobs.len();
+        let columns = self.columns.min(count as u32);
+        let dims = (columns * TILE.0, (count as u32).div_ceil(columns) * TILE.1);
+        ensure!(
+            dims.1 <= 8192,
+            "increase --columns to keep sheet height <=8192"
+        );
+        let out = std::env::current_dir()?.join(&self.out);
         new_directory(&out)?;
         let mut sheet = vec![0; 4 * (dims.0 * dims.1) as usize];
         for px in sheet.as_chunks_mut::<4>().0 {

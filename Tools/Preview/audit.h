@@ -7,6 +7,9 @@
 #include <cmath>
 #include <deque>
 #include <vector>
+#include <array>
+#include <cstdint>
+#include <stdexcept>
 
 namespace PreviewAudit
 {
@@ -35,6 +38,98 @@ inline void AddMetrics(json_object* entry, Rml::Element& node)
     axis("clipX",values.overflow_x(),node.GetScrollWidth()-node.GetClientWidth());
     axis("clipY",values.overflow_y(),node.GetScrollHeight()-node.GetClientHeight());
 }
+
+// Measure contribution to the actual frame, including occlusion and clipping.
+// Repaint the same tick with just the leaf images hidden. Visibility keeps their
+// layout boxes in place. The normal screenshot has already been saved.
+class ImageProbe
+{
+    struct Target { Rml::Element* node; json_object* entry; int x0, y0, x1, y1; };
+    std::vector<Target> targets;
+    int width, height;
+public:
+    ImageProbe(int w, int h) : width(w), height(h) {}
+    void Add(Rml::Element& node, json_object* entry, bool visible, Rml::Vector2f pos, Rml::Vector2f size)
+    {
+        if (node.HasAttribute("data-audit-ignore"))
+            json_object_object_add(entry,"ignoreAudit",json_object_new_boolean(true));
+        if (node.HasAttribute("data-audit-allow-repeat"))
+            json_object_object_add(entry,"allowRepeat",json_object_new_boolean(true));
+        if (node.GetTagName()!="img" && node.GetTagName()!="svg") return;
+        const auto src=node.GetAttribute<Rml::String>("src","");
+        json_object_object_add(entry,"src",json_object_new_string(src.c_str()));
+        json_object_object_add(entry,"paintVisible",json_object_new_boolean(node.IsVisible(true)));
+        if (!visible || node.GetNumChildren() || size.x<=0 || size.y<=0) return;
+        auto edge=[](float v,int limit) {
+            return std::isfinite(v) ? int(std::clamp(v,0.f,float(limit))) : 0;
+        };
+        Target target{&node,entry,edge(std::floor(pos.x),width),edge(std::floor(pos.y),height),
+            edge(std::ceil(pos.x+size.x),width),edge(std::ceil(pos.y+size.y),height)};
+        if (target.x1>target.x0 && target.y1>target.y0) targets.push_back(target);
+    }
+    template<class Read,class Paint>
+    void Measure(Read read, Paint repaint)
+    {
+        if (targets.empty()) return;
+        if (targets.size()>4096) throw std::runtime_error("Visual audit exceeds 4096 visible images");
+        // A transparent icon over a painted background must not be credited
+        // for its backdrop. Only hide disjoint target boxes in the same pass.
+        std::vector<std::vector<Target>> groups;
+        for (const auto& t:targets)
+        {
+            auto overlaps=[&](const Target& b){
+                return t.x0<b.x1 && t.x1>b.x0 && t.y0<b.y1 && t.y1>b.y0;
+            };
+            auto g=std::find_if(groups.begin(),groups.end(),[&](const auto& group) {
+                return std::none_of(group.begin(),group.end(),overlaps);
+            });
+            if (g==groups.end()) groups.push_back({t});
+            else g->push_back(t);
+        }
+        if (groups.size()>16) throw std::runtime_error("Visual audit exceeds 16 overlapping image passes");
+        const auto before=read();
+        size_t examined=0;
+        for (const auto& group:groups)
+        {
+            for (const auto& t:group) t.node->SetProperty("visibility","hidden");
+            repaint();
+            const auto after=read();
+            for (const auto& t:group)
+            {
+                t.node->SetProperty("visibility","visible");
+                const int w=t.x1-t.x0, h=t.y1-t.y0;
+                examined+=size_t(w)*h;
+                if (examined>128u*1024*1024) throw std::runtime_error("Visual audit exceeds 128 Mi image pixels");
+                int ink=0;
+                std::array<uint64_t,3> rgb{};
+                // A compact occupancy mask also catches the same asset copied
+                // under different source names. It is not a hash of the URL.
+                std::array<uint32_t,32> mask{};
+                for (int y=t.y0;y<t.y1;++y)
+                    for (int x=t.x0;x<t.x1;++x)
+                    {
+                        const auto i=4*(size_t(height-1-y)*width+x);
+                        bool changed=false;
+                        for (int c=0;c<4;++c)
+                            changed |= std::abs(int(before[i+c])-int(after[i+c]))>2;
+                        if (changed)
+                        {
+                            mask[(y-t.y0)*32/h] |= uint32_t(1)<<((x-t.x0)*32/w);
+                            for (int c=0;c<3;++c) rgb[c]+=before[i+c];
+                            ++ink;
+                        }
+                    }
+                json_object_object_add(t.entry,"inkPixels",json_object_new_int(ink));
+                auto* color=json_object_new_array();
+                for (auto v:rgb) json_object_array_add(color,json_object_new_int(ink ? int(v/ink) : 0));
+                json_object_object_add(t.entry,"inkColor",color);
+                auto* signature=json_object_new_array();
+                for (auto line:mask) json_object_array_add(signature,json_object_new_int64(line));
+                json_object_object_add(t.entry,"inkMask",signature);
+            }
+        }
+    }
+};
 
 // Modify only resolved text at capture time. Parsing the RML again would
 // reinterpret markup, user strings and bindings, and lose the live state.

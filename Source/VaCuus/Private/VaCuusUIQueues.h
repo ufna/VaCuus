@@ -6,6 +6,7 @@
 
 #include "VaCuusInputEvent.h"
 #include "VaCuusJsValue.h"
+#include "VaCuusRuntimeProfiler.h"
 #include "VaCuusViewStatus.h"
 
 #include "Containers/SpscQueue.h"
@@ -62,6 +63,9 @@ enum class EVaCuusCommandKind : uint8
 
 	/** Payload is a path for the RmlUi file interface (relative to a DevUI root -- see VaCuusContentPaths.h). */
 	LoadDocumentFile,
+#if WITH_EDITOR
+	RefreshStyleSheet,
+#endif
 
 	/** Payload is RML source text, loaded from memory. */
 	LoadDocumentMemory,
@@ -264,6 +268,11 @@ struct FVaCuusUICommand
 	/** LoadFontFace only: whether the face joins RmlUi's ordered fallback chain. */
 	bool bFallbackFace = false;
 
+#if WITH_EDITOR
+	/** File load only. The watcher may already have returned when the worker wakes. */
+	bool bPreserveLiveState = false;
+#endif
+
 	/**
 	 * ExecuteScript only: the name errors and backtraces report for Payload.
 	 * A second string rather than a packed encoding in Payload, because the
@@ -397,4 +406,7 @@ struct FVaCuusUIQueues
 {
 	FVaCuusCommandQueue Commands;
 	FVaCuusInputQueue Input;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	VaCuusProfile::FProfiler Profiler;
+#endif
 };

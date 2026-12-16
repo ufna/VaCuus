@@ -9,6 +9,8 @@
 #include "Widgets/SLeafWidget.h"
 
 class FNavigationConfig;
+class FSlateUser;
+class ULocalPlayer;
 class FVaCuusSlateElement;
 class FVaCuusVirtualKeyboardEntry;
 class IVirtualKeyboardEntry;
@@ -141,7 +143,7 @@ private:
  * KEYBOARD ARBITRATION (controller decision D12) has two halves, both of them here
  * because both are Slate-side policy:
  *
- *  - While this widget holds Slate focus it installs FNullNavigationConfig. Slate's
+ *  - Each focused Slate user gets its own FNullNavigationConfig. Slate's
  *    navigation config consumes arrows and analog sticks in
  *    ProcessKeyDownEvent/ProcessAnalogInputEvent BEFORE OnKeyDown is ever reached, so
  *    without this RmlUi's own nav-* graph would simply never see a direction key. The
@@ -163,8 +165,11 @@ class VACUUSRENDER_API SVaCuusWidget : public SLeafWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SVaCuusWidget)
+		: _InputPlayer(nullptr)
 	{
 	}
+		/** Set for a player screen. A null player creates a shared input surface. */
+		SLATE_ARGUMENT(ULocalPlayer*, InputPlayer)
 	SLATE_END_ARGS()
 
 	//~ Analog navigation tuning (controller decision D13). Public and constexpr so the
@@ -283,6 +288,8 @@ public:
 	virtual FReply OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual FReply OnKeyChar(const FGeometry& MyGeometry, const FCharacterEvent& InCharacterEvent) override;
 	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) override;
+	virtual void OnFocusChanging(const FWeakWidgetPath& PreviousFocusPath, const FWidgetPath& NewWidgetPath,
+		const FFocusEvent& InFocusEvent) override;
 	virtual FReply OnFocusReceived(const FGeometry& MyGeometry, const FFocusEvent& InFocusEvent) override;
 	virtual void OnFocusLost(const FFocusEvent& InFocusEvent) override;
 	//~ End SWidget
@@ -364,9 +371,9 @@ public:
 	 *
 	 * Exposed for VaCuus.Input.SlateRouting: the swap has to happen on focus and be
 	 * undone on focus loss, and a leaked override would silently kill arrow-key
-	 * navigation for every other widget in the application.
+	 * navigation for that user after leaving the view.
 	 */
-	bool IsNavigationConfigOverridden_Debug() const { return InstalledNavigationConfig.IsValid(); }
+	bool IsNavigationConfigOverridden_Debug() const { return !NavigationOverrides.IsEmpty(); }
 
 	/**
 	 * How many navigation key presses the analog throttle has synthesized.
@@ -515,6 +522,7 @@ private:
 	 * entry before the view does).
 	 */
 	void DismissVirtualKeyboard(const TCHAR* Reason);
+	void RetireVirtualKeyboard(const TCHAR* Reason);
 
 	/**
 	 * The view's newest published snapshot, or a permanently empty one when there is
@@ -630,7 +638,7 @@ private:
 	 *
 	 * Slate never un-focuses a widget on its own, so without this one click on a text
 	 * field leaves this widget owning the focus path for the rest of the session -- which
-	 * keeps FNullNavigationConfig installed on the whole application and keeps every key
+	 * keeps FNullNavigationConfig installed for that user and keeps every key
 	 * and stick event routing here to be declined one at a time. Edge-triggered on
 	 * bWantsKeyboardFocus going true -> false, and only for focus this widget requested.
 	 */
@@ -661,22 +669,15 @@ private:
 	 */
 	static bool DoesKeyEnterUIFocus(const FKey& Key, const FVaCuusInteractiveSnapshot& Snapshot);
 
-	/**
-	 * Installs FNullNavigationConfig, saving the exact config that was there (D12).
-	 * Idempotent, and a no-op without Slate.
-	 *
-	 * UserIndex is only used to check, and log, whether the config that will ACTUALLY be
-	 * consulted for that user is the one we installed -- see the known limitation in the
-	 * implementation: SetNavigationConfig replaces the global config, while resolution
-	 * goes through GetRelevantNavConfig(UserIndex).
-	 */
+	int32 ResolveInputUser() const;
+	bool AcceptsInputFrom(uint32 UserIndex) const;
+	void RefreshInputUser();
 	void OverrideNavigationConfig(int32 UserIndex);
+	void RestoreNavigationConfig(int32 UserIndex = INDEX_NONE);
 
-	/**
-	 * Puts the saved config back -- but only if ours is still the installed one, so a
-	 * config somebody else swapped in meanwhile is not stomped.
-	 */
-	void RestoreNavigationConfig();
+	// Only an explicitly null player is shared. A scoped view must stay closed if its owner dies.
+	TWeakObjectPtr<ULocalPlayer> InputPlayer;
+	int32 InputUserIndex = INDEX_NONE;
 
 	/** Nulled by DetachView() so a late Tick is a no-op. */
 	TWeakObjectPtr<UVaCuusView> View;
@@ -764,18 +765,15 @@ private:
 	 */
 	TSet<FKey> PassThroughKeys;
 
-	/**
-	 * Slate's navigation config as it was before we replaced it, and the
-	 * FNullNavigationConfig we put in its place.
-	 *
-	 * BOTH, not just a bool: the previous config must be restored EXACTLY (an editor
-	 * session, CommonUI or a game may all have installed their own -- never assume the
-	 * engine default), and keeping our own instance is what lets RestoreNavigationConfig
-	 * check that it is still the installed one before stomping whatever is there now.
-	 * InstalledNavigationConfig being valid is also the "override is active" flag.
-	 */
-	TSharedPtr<FNavigationConfig> SavedNavigationConfig;
-	TSharedPtr<FNavigationConfig> InstalledNavigationConfig;
+	// A shared widget can hold focus for several users. A null previous config means
+	// inherit the application config, even if it changes while this view is focused.
+	struct FNavigationOverride
+	{
+		TWeakPtr<FSlateUser> User;
+		TSharedPtr<FNavigationConfig> Previous;
+		TSharedPtr<FNavigationConfig> Installed;
+	};
+	TMap<int32, FNavigationOverride> NavigationOverrides;
 
 	//~ Mobile text entry (bead VaCuus-ujm). See TickVirtualKeyboard.
 
@@ -792,6 +790,7 @@ private:
 
 	/** Field the shown keyboard belongs to; 0 means "no keyboard is up for this view". */
 	uint64 ShownVirtualKeyboardFieldGeneration = 0;
+	int32 ShownVirtualKeyboardUser = INDEX_NONE;
 
 	//~ Left-stick navigation state (D13). Latched from OnAnalogValueChanged, consumed by
 	//~ Tick -- see TickAnalogNavigation for why the clock and not the event drives it.

@@ -10,6 +10,7 @@
 #include "VaCuusEngine.h"
 #include "VaCuusFontRegistry.h"
 #include "VaCuusInputMap.h"
+#include "VaCuusLiveState.h"
 #include "VaCuusNodeCount.h"
 #include "VaCuusStats.h"
 #include "VaCuusStyleSet.h"
@@ -47,6 +48,12 @@
 
 namespace
 {
+#if WITH_EDITOR
+// Only the producer thread touches this flag. The consumer sees a copy in its command.
+bool GVaCuusPreserveLiveState = false;
+bool GVaCuusStylesOnly = false;
+#endif
+
 /**
  * OS id of the live UI thread, or 0 when there is none. Mirrors the engine's own
  * GGameThreadId / GRenderThreadId so IsInUIThread() needs no instance and costs a
@@ -575,6 +582,9 @@ void FVaCuusUIThread::RunFrameInline()
 	}
 
 	RunFrame();
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	Queues->Profiler.DisplayOnGameThread();
+#endif
 	FrameCount.fetch_add(1, std::memory_order_release);
 }
 
@@ -643,6 +653,12 @@ void FVaCuusUIThread::Stop()
 
 void FVaCuusUIThread::Trigger()
 {
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	if (IsInGameThread())
+	{
+		Queues->Profiler.DisplayOnGameThread();
+	}
+#endif
 	// The event is auto-reset, so it is a binary latch: N triggers arriving while a
 	// frame is in flight wake the worker exactly once. In inline mode nothing waits
 	// on it; the owner calls RunFrameInline() instead.
@@ -676,10 +692,39 @@ void FVaCuusUIThread::EnqueueRemoveView(uint32 ViewId)
 	Enqueue(MoveTemp(Command));
 }
 
+#if WITH_EDITOR
+int32 FVaCuusUIThread::WithLiveReloadState(TFunctionRef<int32()> Dispatch, bool bStylesOnly)
+{
+	check(IsInGameThread());
+	TGuardValue<bool> Scope(GVaCuusPreserveLiveState, true);
+	TGuardValue<bool> StylesScope(GVaCuusStylesOnly, bStylesOnly);
+	return Dispatch();
+}
+
+bool FVaCuusUIThread::TryEnqueueStyleRefresh(uint32 ViewId, const FString& VfsPath)
+{
+	check(IsInGameThread());
+	if (!GVaCuusStylesOnly)
+	{
+		return false;
+	}
+	FVaCuusUICommand Command;
+	Command.Kind = EVaCuusCommandKind::RefreshStyleSheet;
+	Command.ViewId = ViewId;
+	Command.Payload = VfsPath;
+	Enqueue(MoveTemp(Command));
+	return true;
+}
+#endif
+
 void FVaCuusUIThread::EnqueueLoadDocumentFile(uint32 ViewId, const FString& VfsPath, uint64 LoadSerial, FIntPoint ViewSize)
 {
 	FVaCuusUICommand Command;
 	Command.Kind = EVaCuusCommandKind::LoadDocumentFile;
+#if WITH_EDITOR
+	check(IsInGameThread());
+	Command.bPreserveLiveState = GVaCuusPreserveLiveState;
+#endif
 	Command.ViewId = ViewId;
 	Command.Payload = VfsPath;
 	Command.ViewSize = ViewSize;
@@ -1349,6 +1394,9 @@ void FVaCuusUIThread::RunFrame()
 	// remainder of RunFrame() is the per-view record loop, which is already covered by
 	// Update and Record inside RecordAndPublishFrame(). Nothing wraps that loop, because a
 	// scope around it would double-count those two into every window it printed.
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	Queues->Profiler.BeginFrame();
+#endif
 	bool bHadCommands;
 	{
 		VACUUS_PERF_SCOPE(DrainCommands);
@@ -1386,7 +1434,11 @@ void FVaCuusUIThread::RunFrame()
 	if (ScriptHost.IsValid())
 	{
 		VACUUS_PERF_SCOPE(JsPump);
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+		Queues->Profiler.Pump(*ScriptHost, Rml::GetSystemInterface()->GetElapsedTime());
+#else
 		ScriptHost->PumpFrame(Rml::GetSystemInterface()->GetElapsedTime());
+#endif
 	}
 
 	// One recorded frame per view, each publishing its own command buffer straight to
@@ -1429,13 +1481,18 @@ void FVaCuusUIThread::RunFrame()
 		}
 		if (Pair.Value->HasView())
 		{
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+			Queues->Profiler.Record(Pair.Key, *Pair.Value);
+#else
 			Pair.Value->RecordAndPublishFrame();
+#endif
 		}
 	}
 
 	// AFTER every view recorded, so each answer reads the tree this frame laid out. An empty
 	// array test on every frame nobody asked anything, which is all of them in a game.
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	Queues->Profiler.EndFrame();
 	for (const auto& Entry : AgentRequests)
 	{
 		AnswerAgent(Entry.Key, Entry.Value.Get());
@@ -1478,6 +1535,9 @@ void FVaCuusUIThread::ApplyModelUpdates()
 		{
 			if (Model->ApplyPendingUpdate())
 			{
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+				Queues->Profiler.Signal(Pair.Key, VaCuusProfile::Model);
+#endif
 				if (ScriptHost)
 				{
 					Changed.Add(Model->GetModelName());
@@ -1519,6 +1579,9 @@ bool FVaCuusUIThread::DrainCommands()
 	while (TOptional<FVaCuusUICommand> Command = Queues->Commands.Dequeue())
 	{
 		bHadCommands = true;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+		Queues->Profiler.Command(Command->ViewId, Command->Kind);
+#endif
 		if (Command->Kind == EVaCuusCommandKind::None)
 		{
 			// Producer bug: Kind is the one field with no sensible default, so an
@@ -1815,7 +1878,29 @@ bool FVaCuusUIThread::DrainCommands()
 
 		switch (Command->Kind)
 		{
+#if WITH_EDITOR
+			case EVaCuusCommandKind::RefreshStyleSheet:
+			{
+				auto* Context = Host->GetContext();
+				auto* Document = Context && Context->GetNumDocuments() == 1 ? Context->GetDocument(0) : nullptr;
+				const Rml::String Url(TCHAR_TO_UTF8(*Command->Payload.Replace(TEXT(":"), TEXT("|"))));
+				if (Document && !Url.empty() && Document->GetSourceURL() == Url)
+				{
+					// ElementDocument.cpp:290-311 reads the sheet through a temporary document.
+					// The original tree, script realm, focus and outstanding callbacks stay live.
+					Document->ReloadStyleSheet();
+				}
+				break;
+			}
+#endif
 			case EVaCuusCommandKind::LoadDocumentFile:
+#if WITH_EDITOR
+				if (Command->bPreserveLiveState)
+				{
+					VaCuusLiveState::Reload(*Host, ScriptHost.Get(), Command->ViewId, Command->Payload, Command->LoadSerial);
+					break;
+				}
+#endif
 				Host->LoadDocumentFromFile(Command->Payload, Command->LoadSerial);
 				break;
 
@@ -1927,6 +2012,9 @@ void FVaCuusUIThread::DrainInput()
 					break;
 			}
 		}
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+		Queues->Profiler.Signal(Event->ViewId, VaCuusProfile::Input);
+#endif
 		DispatchInputEvent(*Context, *Event);
 	}
 }
@@ -1984,6 +2072,9 @@ void FVaCuusUIThread::AddView(FVaCuusUICommand& Command)
 		VaCuusTranslationVariable::CreateStandaloneModel(Command.ViewId, *Context);
 	}
 
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	Queues->Profiler.Track(Command.ViewId, Command.Status);
+#endif
 	Hosts.Add(Command.ViewId, MoveTemp(Host));
 	NumViews.store(Hosts.Num(), std::memory_order_release);
 
@@ -2012,6 +2103,9 @@ void FVaCuusUIThread::RemoveView(uint32 ViewId)
 		return;
 	}
 
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+	Queues->Profiler.Retire(ViewId);
+#endif
 	NumViews.store(Hosts.Num(), std::memory_order_release);
 
 	// BEFORE the host's Shutdown(), which is what destroys the Rml context and its

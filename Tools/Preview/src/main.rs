@@ -4,9 +4,11 @@ mod batch;
 mod benchmark;
 mod engine;
 mod inspect;
+mod live;
 mod mcp;
 mod scenario;
 mod server;
+mod visual_audit;
 use anyhow::{Context, Result, bail, ensure};
 use clap::Parser;
 use serde_json::{Value, json};
@@ -24,6 +26,8 @@ use tempfile::NamedTempFile;
     about = "Capture RML without opening Unreal. Prints one JSON record per capture."
 )]
 struct Preview {
+    #[arg(skip)]
+    visual_audit: bool,
     /// Document path, relative to the calling directory
     document: PathBuf,
     /// Asset root, defaults to the closest DevUI ancestor or the document directory
@@ -415,7 +419,11 @@ impl Capture {
             ("VACUUS_PROFILE", a.profile),
             ("VACUUS_DEBUG", a.debug),
             ("VACUUS_FLASH", a.flash_check),
-            ("VACUUS_AUDIT", a.layout || a.contrast.is_some()),
+            (
+                "VACUUS_AUDIT",
+                a.layout || a.contrast.is_some() || a.visual_audit,
+            ),
+            ("VACUUS_VISUAL_AUDIT", a.visual_audit),
         ] {
             if on {
                 renderer.env(key, "1");
@@ -724,11 +732,25 @@ fn main() -> ExitCode {
         let mut argv = std::env::args_os();
         let exe = argv.next().unwrap();
         let command = argv.next();
+        if command.as_deref() == Some(std::ffi::OsStr::new("capture")) {
+            return live::Live::parse_from(std::iter::once(exe).chain(argv)).run("capture");
+        }
+        if command.as_deref() == Some(std::ffi::OsStr::new("record")) {
+            let cmd = live::Record::parse_from(std::iter::once(exe).chain(argv));
+            return cmd.live.run(if cmd.action == "start" {
+                "record_start"
+            } else {
+                "record_stop"
+            });
+        }
         if command.as_deref() == Some(std::ffi::OsStr::new("mcp")) {
             return mcp::Mcp::parse_from(std::iter::once(exe).chain(argv)).run();
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("serve")) {
             return server::Serve::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
+        if command.as_deref() == Some(std::ffi::OsStr::new("audit")) {
+            return visual_audit::Audit::parse_from(std::iter::once(exe).chain(argv)).run();
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("batch")) {
             return batch::Batch::parse_from(std::iter::once(exe).chain(argv)).run();
@@ -740,9 +762,13 @@ fn main() -> ExitCode {
             return benchmark::Bench::parse_from(std::iter::once(exe).chain(argv)).run();
         }
         if command.as_deref() != Some(std::ffi::OsStr::new("preview")) {
-            bail!("usage: vacuus <preview|serve|mcp|batch|verify-engine|benchmark> --help")
+            bail!(
+                "usage: vacuus <capture|record|preview|audit|serve|mcp|batch|verify-engine|benchmark> --help"
+            )
         }
-        let args = Preview::parse_from(std::iter::once(exe).chain(argv));
+        let raw = std::iter::once(exe).chain(argv).collect::<Vec<_>>();
+        let mut args = Preview::parse_from(&raw);
+        live::expand(&mut args, &raw)?;
         Capture::new(args)?.run()
     })();
     match result {

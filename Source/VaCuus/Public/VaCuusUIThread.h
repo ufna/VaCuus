@@ -183,6 +183,13 @@ public:
 	/** Retires a view; the rest of the views keep running. */
 	void EnqueueRemoveView(uint32 ViewId);
 
+#if WITH_EDITOR
+	/** Game thread. Mark only the file commands enqueued by this watcher dispatch. */
+	static int32 WithLiveReloadState(TFunctionRef<int32()> Dispatch, bool bStylesOnly = false);
+	/** A stylesheet-only watcher batch can keep the live DOM without starting a document load. */
+	bool TryEnqueueStyleRefresh(uint32 ViewId, const FString& VfsPath);
+#endif
+
 	void EnqueueLoadDocumentFile(uint32 ViewId, const FString& VfsPath, uint64 LoadSerial,
 		FIntPoint ViewSize = FIntPoint::ZeroValue);
 	void EnqueueLoadDocumentFromMemory(uint32 ViewId, const FString& RmlSource, uint64 LoadSerial, FIntPoint ViewSize = FIntPoint::ZeroValue);

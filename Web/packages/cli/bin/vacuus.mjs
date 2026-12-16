@@ -3,6 +3,7 @@
  * @vacuus/cli — the VaCuus web toolchain (M5 Task 8, spec §3.1):
  *
  *   vacuus preview <rml> --out <png> render and verify a document with the standalone CLI
+ *   vacuus audit <rml|json> --out <dir>   inspect rendered images and transient layout
  *   vacuus benchmark --help         run an isolated Unreal game-thread CPU measurement
  *   vacuus create <name>              scaffold a TSX app + its DevUI document
  *   vacuus build --app <dir>          bundle TSX -> Content/DevUI/<out>/, inline
@@ -42,9 +43,12 @@ async function main() {
 	const [command, ...args] = process.argv.slice(2);
 
 	switch (command) {
+		case 'audit':
 		case 'batch':
 		case 'verify-engine':
 		case 'serve':
+		case 'capture':
+		case 'record':
 		case 'mcp':
 		case 'benchmark':
 		case 'preview': {
@@ -53,6 +57,10 @@ async function main() {
 			if (result.error) console.error(result.error.message, 'Build Tools/Preview first. See docs/buyer/preview.md');
 			return result.status ?? 2;
 		}
+		case 'types': return (await import('../lib/schema.mjs')).runSchema(args);
+		case 'doctor': return (await import('../lib/doctor.mjs')).runDoctor(args);
+		case 'assets': return (await import('../lib/assets.mjs')).runAssets(args);
+		case 'tokens': return (await import('../lib/tokens.mjs')).runTokens(args);
 		case 'create': {
 			const appsDir = flag(args, '--apps-dir');
 			const devuiDir = flag(args, '--devui-dir');
@@ -90,7 +98,7 @@ async function main() {
 			break;
 	}
 
-	console.error('usage: vacuus mcp --help | vacuus serve --help | vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
+	console.error('usage: vacuus <types|doctor|assets|tokens|capture|record|mcp> --help | vacuus serve --help | vacuus audit --help | vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
 	console.error('       build --app <dir> [--devui-dir <dir>] | dev --app <dir> [--devui-dir <dir>] |');
 	console.error('       lint <files...> | symbolicate --bundle <js> [--stack <file>] | manifest [--check]');
 	return 2;

@@ -11,12 +11,14 @@
 #include "VaCuusView.h"
 #include "VaCuusVirtualKeyboard.h"
 
+#include "Engine/LocalPlayer.h"
 #include "Framework/Application/NavigationConfig.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
 #include "GenericPlatform/GenericWindow.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformApplicationMisc.h"
+#include "Layout/WidgetPath.h"
 #include "Rendering/DrawElements.h"
 #include "RenderingThread.h"
 #include "UnrealClient.h"
@@ -123,6 +125,8 @@ void SVaCuusWidget::Construct(const FArguments& InArgs,
 	View = InView;
 	Element = InElement;
 	bTakesKeyboardFocus = bInTakesKeyboardFocus;
+	InputPlayer = InArgs._InputPlayer;
+	InputUserIndex = ResolveInputUser();
 
 	// SNew has already made the shared reference by the time Construct runs -- operator<<=
 	// calls Construct on the held _Widget (DeclarativeSyntaxSupport.h:979-982) -- so SharedThis
@@ -218,7 +222,7 @@ SVaCuusWidget::~SVaCuusWidget()
 	}
 	// Last line of defence for the navigation config: a widget destroyed while it still
 	// holds focus never gets an OnFocusLost, and a leaked FNullNavigationConfig would
-	// disable arrow-key navigation for every other widget in the application -- with
+	// disable arrow-key navigation for that user -- with
 	// nothing left pointing at us to explain why.
 	RestoreNavigationConfig();
 }
@@ -239,6 +243,13 @@ void SVaCuusWidget::DetachView()
 {
 	check(IsInGameThread());
 	ReleaseOwnPointerCapture(TEXT("view detached"));
+	RetireVirtualKeyboard(TEXT("the view was detached"));
+	if (InputUserIndex != INDEX_NONE && FSlateApplication::IsInitialized() &&
+		FSlateApplication::Get().GetUserFocusedWidget(InputUserIndex).Get() == this)
+	{
+		FSlateApplication::Get().ClearUserFocus(InputUserIndex, EFocusCause::SetDirectly);
+	}
+	InputUserIndex = INDEX_NONE;
 	CancelOutstandingTouches();
 	CancelMouseGesture();
 	if (FSlateApplication::IsInitialized() && TouchActivationHandle.IsValid())
@@ -252,17 +263,6 @@ void SVaCuusWidget::DetachView()
 	// pointing at this widget's window -- and this widget is usually pulled out of the tree
 	// immediately after this call. Waiting for a destructor is not an option: it can run frames
 	// later, and an IME left mid-composition would call EndComposition() on a dead owner.
-	// THE SAME ARGUMENT, FOR THE OTHER TEXT-INPUT BRIDGE. The platform holds the virtual-keyboard
-	// entry by TWeakPtr and pushes the buffer back into it on dismiss (AndroidJNI.cpp:1234-1245),
-	// so an on-screen keyboard left up here would deliver its result into a detached view. Before
-	// the IME teardown for no reason beyond reading order -- the two are independent.
-	DismissVirtualKeyboard(TEXT("the view was detached"));
-	if (VirtualKeyboardEntry.IsValid())
-	{
-		VirtualKeyboardEntry->Shutdown();
-		VirtualKeyboardEntry.Reset();
-	}
-
 	if (UVaCuusView* ViewPtr = View.Get())
 	{
 		ViewPtr->DetachIme();
@@ -374,6 +374,8 @@ void SVaCuusWidget::Tick(const FGeometry& AllottedGeometry, const double InCurre
 			// inflate the window's fps for a view that no longer exists.
 			return;
 		}
+
+		RefreshInputUser();
 
 		// Resize is a command, not a direct call: Context::SetDimensions belongs to the
 		// UI thread. The view itself drops unchanged sizes, so the steady state costs
@@ -590,10 +592,16 @@ void SVaCuusWidget::PushImeSurface(TOptional<bool> bFocusOverride)
 
 	// Slate focus, not RmlUi focus: keys travel Slate's focus path, so a platform IME context
 	// activated while another widget owns focus is pointed at a field nothing can type into.
-	Surface.bHostHasFocus = bFocusOverride.IsSet() ? bFocusOverride.GetValue() : HasAnyUserFocus().IsSet();
+	Surface.bHostHasFocus = bFocusOverride.IsSet() ? bFocusOverride.GetValue() :
+		(InputPlayer.IsExplicitlyNull() ? HasAnyUserFocus().IsSet() :
+			InputUserIndex != INDEX_NONE && HasUserFocus(InputUserIndex).IsSet());
 
 	ViewPtr->UpdateIme(Surface);
 }
+
+// Slate delegates to one platform text field (SlateApplication.cpp:4424-4439).
+// Dismissing an older entry must never close another player's newer keyboard.
+static TWeakPtr<SVaCuusWidget> GVaCuusKeyboardOwner;
 
 void SVaCuusWidget::TickVirtualKeyboard()
 {
@@ -636,7 +644,8 @@ void SVaCuusWidget::TickVirtualKeyboard()
 	// guards the whole show at SlateEditableTextLayout.cpp:881). A modal keyboard over a field
 	// that will refuse every character is worse than none.
 	const bool bWantKeyboard = bVirtualKeyboardIsTheInputMethod && ViewPtr != nullptr &&
-		Snapshot.bTextInputFocused && Snapshot.TextField.Generation != 0 && !Snapshot.TextField.bReadOnly;
+		Snapshot.bTextInputFocused && Snapshot.TextField.Generation != 0 && !Snapshot.TextField.bReadOnly &&
+		(InputPlayer.IsExplicitlyNull() || (InputUserIndex != INDEX_NONE && HasUserFocus(InputUserIndex).IsSet()));
 
 	if (!bWantKeyboard)
 	{
@@ -670,18 +679,29 @@ void SVaCuusWidget::TickVirtualKeyboard()
 
 	ShownVirtualKeyboardFieldGeneration = Snapshot.TextField.Generation;
 
-	// User 0. Slate's own editable text passes the focus event's user through
-	// (SlateEditableTextLayout.cpp:887); we have no focus event here -- this is a reconcile, not
-	// a callback -- and both platform implementations ignore the index entirely
-	// (FAndroidPlatformTextField and FIOSPlatformTextField never read it), so 0 is the honest
-	// constant rather than a guess dressed up as a lookup.
-	FSlateApplication::Get().ShowVirtualKeyboard(/*bShow=*/true, /*UserIndex=*/0, VirtualKeyboardEntry);
+	ShownVirtualKeyboardUser = InputPlayer.IsExplicitlyNull() ?
+		FSlateApplication::Get().GetUserIndexForKeyboard() : InputUserIndex;
+	GVaCuusKeyboardOwner = SharedThis(this);
+	FSlateApplication::Get().ShowVirtualKeyboard(true, ShownVirtualKeyboardUser, VirtualKeyboardEntry);
 
 	UE_LOG(LogVaCuus, Verbose,
 		TEXT("Virtual keyboard: shown for field generation %llu (%d characters, %s, %s)"),
 		Snapshot.TextField.Generation, Snapshot.TextField.Value.Len(),
 		Snapshot.TextField.bPassword ? TEXT("password") : TEXT("default type"),
 		Snapshot.TextField.bMultiline ? TEXT("multiline") : TEXT("single line"));
+}
+
+void SVaCuusWidget::RetireVirtualKeyboard(const TCHAR* Reason)
+{
+	check(IsInGameThread());
+	// Unlike ordinary blur, a remap changes who may edit this document. Invalidate
+	// the old callback even if the same field stays focused or the OS retains the entry.
+	if (VirtualKeyboardEntry)
+	{
+		VirtualKeyboardEntry->Shutdown();
+	}
+	DismissVirtualKeyboard(Reason);
+	VirtualKeyboardEntry.Reset();
 }
 
 void SVaCuusWidget::DismissVirtualKeyboard(const TCHAR* Reason)
@@ -694,6 +714,13 @@ void SVaCuusWidget::DismissVirtualKeyboard(const TCHAR* Reason)
 	}
 
 	ShownVirtualKeyboardFieldGeneration = 0;
+	const int32 UserIndex = ShownVirtualKeyboardUser;
+	ShownVirtualKeyboardUser = INDEX_NONE;
+	if (GVaCuusKeyboardOwner.Pin().Get() != this)
+	{
+		return;
+	}
+	GVaCuusKeyboardOwner.Reset();
 
 	if (!FSlateApplication::IsInitialized())
 	{
@@ -709,11 +736,11 @@ void SVaCuusWidget::DismissVirtualKeyboard(const TCHAR* Reason)
 	// the entry (AndroidPlatformTextField.cpp:41 and :104-119, the hide path calling
 	// AndroidThunkCpp_HideVirtualKeyboardInput with no entry at all), so the null is not merely
 	// tolerated -- it is never dereferenced.
-	FSlateApplication::Get().ShowVirtualKeyboard(/*bShow=*/false, /*UserIndex=*/0);
+	FSlateApplication::Get().ShowVirtualKeyboard(false, UserIndex);
 
 	// The ENTRY OBJECT SURVIVES, deliberately: the platform may still push a final value into it
 	// as its keyboard animates away (Android's dismiss path, AndroidJNI.cpp:1267-1269), and that
-	// push is legitimate -- it is what the player typed. Shutdown() is teardown, in DetachView.
+	// push is legitimate -- it is what the player typed. RetireVirtualKeyboard ends the association with this player.
 	UE_LOG(LogVaCuus, Verbose, TEXT("Virtual keyboard: dismissed -- %s"), Reason);
 }
 
@@ -874,6 +901,11 @@ bool SVaCuusWidget::HoldsPointerCapture(uint32 UserIndex)
 
 FReply SVaCuusWidget::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (!AcceptsInputFrom(MouseEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	// THE "input" HALF OF THE SPEC'S GAME-THREAD BUDGET (Task 14), and every handler below
 	// carries the same scope. ONE SAMPLE PER EVENT, covering the whole handler rather than
 	// only the enqueue: the transform, the snapshot scan that produces the FReply and the
@@ -914,6 +946,11 @@ FReply SVaCuusWidget::OnMouseMove(const FGeometry& MyGeometry, const FPointerEve
 
 FReply SVaCuusWidget::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (!AcceptsInputFrom(MouseEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FIntPoint Position = ToViewPixels(MyGeometry, MouseEvent.GetScreenSpacePosition());
@@ -1077,6 +1114,11 @@ FReply SVaCuusWidget::AnswerPointerDown(FIntPoint Position, const FPointerEvent&
 
 FReply SVaCuusWidget::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (!AcceptsInputFrom(MouseEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FIntPoint Position = ToViewPixels(MyGeometry, MouseEvent.GetScreenSpacePosition());
@@ -1154,6 +1196,11 @@ FReply SVaCuusWidget::OnMouseButtonDoubleClick(const FGeometry& InMyGeometry, co
 
 FReply SVaCuusWidget::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (!AcceptsInputFrom(MouseEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FIntPoint Position = ToViewPixels(MyGeometry, MouseEvent.GetScreenSpacePosition());
@@ -1198,6 +1245,11 @@ FReply SVaCuusWidget::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEv
  */
 FReply SVaCuusWidget::OnTouchStarted(const FGeometry& MyGeometry, const FPointerEvent& InTouchEvent)
 {
+	if (!AcceptsInputFrom(InTouchEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FIntPoint Position = ToViewPixels(MyGeometry, InTouchEvent.GetScreenSpacePosition());
@@ -1223,6 +1275,11 @@ FReply SVaCuusWidget::OnTouchStarted(const FGeometry& MyGeometry, const FPointer
 
 FReply SVaCuusWidget::OnTouchMoved(const FGeometry& MyGeometry, const FPointerEvent& InTouchEvent)
 {
+	if (!AcceptsInputFrom(InTouchEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FIntPoint Position = ToViewPixels(MyGeometry, InTouchEvent.GetScreenSpacePosition());
@@ -1285,6 +1342,11 @@ FReply SVaCuusWidget::OnTouchFirstMove(const FGeometry& MyGeometry, const FPoint
  */
 FReply SVaCuusWidget::OnTouchEnded(const FGeometry& MyGeometry, const FPointerEvent& InTouchEvent)
 {
+	if (!AcceptsInputFrom(InTouchEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FIntPoint Position = ToViewPixels(MyGeometry, InTouchEvent.GetScreenSpacePosition());
@@ -1322,6 +1384,11 @@ FReply SVaCuusWidget::OnTouchEnded(const FGeometry& MyGeometry, const FPointerEv
 
 void SVaCuusWidget::OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (!AcceptsInputFrom(MouseEvent.GetUserIndex()))
+	{
+		return;
+	}
+
 	// Returns void, so there is nothing to answer -- but the move still has to be
 	// queued: it is what re-arms `mouse_active` after a ProcessMouseLeave
 	// (Context.cpp:667-669), and without it hover stays dead until the pointer
@@ -1334,6 +1401,11 @@ void SVaCuusWidget::OnMouseEnter(const FGeometry& MyGeometry, const FPointerEven
 
 void SVaCuusWidget::OnMouseLeave(const FPointerEvent& MouseEvent)
 {
+	if (!AcceptsInputFrom(MouseEvent.GetUserIndex()))
+	{
+		return;
+	}
+
 	// Slate synthesises a leave for each lifted finger (SlateUser.cpp:1258-1263).
 	// RmlUi now retires touch hover in ProcessTouchEnd/Cancel; this is only the physical mouse.
 	if (MouseEvent.IsTouchEvent())
@@ -1349,6 +1421,11 @@ void SVaCuusWidget::OnMouseLeave(const FPointerEvent& MouseEvent)
 
 void SVaCuusWidget::OnMouseCaptureLost(const FCaptureLostEvent& CaptureLostEvent)
 {
+	if (!AcceptsInputFrom(CaptureLostEvent.UserIndex))
+	{
+		return;
+	}
+
 	// Slate reports capture loss by pointer index (SlateUser.cpp:314). Cancel only
 	// that pointer; app deactivation and DetachView handle uncaptured ledger entries.
 	//
@@ -1419,6 +1496,11 @@ void SVaCuusWidget::OnApplicationActivationChanged(bool bActive)
 
 FCursorReply SVaCuusWidget::OnCursorQuery(const FGeometry& MyGeometry, const FPointerEvent& CursorEvent) const
 {
+	if (!AcceptsInputFrom(CursorEvent.GetUserIndex()))
+	{
+		return FCursorReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	// const, so this may only read the snapshot -- which is precisely why the cursor
@@ -1533,6 +1615,11 @@ bool SVaCuusWidget::DoesKeyEnterUIFocus(const FKey& Key, const FVaCuusInteractiv
 
 FReply SVaCuusWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
+	if (!AcceptsInputFrom(InKeyEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FKey Key = InKeyEvent.GetKey();
@@ -1589,6 +1676,11 @@ FReply SVaCuusWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& In
 
 FReply SVaCuusWidget::OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
+	if (!AcceptsInputFrom(InKeyEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FKey Key = InKeyEvent.GetKey();
@@ -1630,6 +1722,11 @@ FReply SVaCuusWidget::OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKe
 
 FReply SVaCuusWidget::OnKeyChar(const FGeometry& MyGeometry, const FCharacterEvent& InCharacterEvent)
 {
+	if (!AcceptsInputFrom(InCharacterEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	// Fetched once: the verdict cannot change inside one handler (the snapshot is a
@@ -1693,18 +1790,15 @@ FReply SVaCuusWidget::OnKeyChar(const FGeometry& MyGeometry, const FCharacterEve
 
 FReply SVaCuusWidget::OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent)
 {
+	if (!AcceptsInputFrom(InAnalogInputEvent.GetUserIndex()))
+	{
+		return FReply::Unhandled();
+	}
+
 	VACUUS_PERF_SCOPE(Input);
 
 	const FKey Key = InAnalogInputEvent.GetKey();
 	const float Value = InAnalogInputEvent.GetAnalogValue();
-
-	// SCOPE NOTE: InAnalogInputEvent.GetUserIndex() is deliberately ignored, so every
-	// connected controller writes the same two axes and the last one to move wins. That
-	// is the right trade for a single-player dev HUD and wrong for split-screen or any
-	// couch-multiplayer UI, where each local player needs their own view, their own
-	// snapshot and their own stick state. The fix when it is needed is per-user analog
-	// state keyed on GetUserIndex() (and a per-user view), not a filter here -- filtering
-	// to user 0 would silently ignore player two rather than serve them.
 
 	// LEFT STICK ONLY. The right stick and the trigger axes are left entirely to the
 	// game: a camera stick that also moved the UI focus would be unusable, and there is
@@ -1904,8 +1998,7 @@ void SVaCuusWidget::TickKeyboardFocusRelease()
 
 	// WHY RELEASE AT ALL: Slate never takes focus away from a widget on its own, so
 	// without this a single click on the HUD leaves this widget holding the focus path
-	// forever -- which keeps FNullNavigationConfig installed (so the rest of the
-	// application loses arrow-key navigation) and keeps every key and analog event coming
+	// forever -- which keeps FNullNavigationConfig installed for this user and every event coming
 	// here to be answered Unhandled one at a time. Blurring the last focused element (the
 	// pad's Back, or a script) is the player saying they are done with the UI.
 	FSlateApplication& Slate = FSlateApplication::Get();
@@ -1917,11 +2010,11 @@ void SVaCuusWidget::TickKeyboardFocusRelease()
 	Slate.ForEachUser(
 		[this, &UsersToRelease](FSlateUser& User)
 		{
-			if (User.GetFocusedWidget().Get() == this)
+			if (User.GetFocusedWidget().Get() == this && AcceptsInputFrom(User.GetUserIndex()))
 			{
 				UsersToRelease.Add(User.GetUserIndex());
 			}
-		});
+		}, /*bIncludeVirtualUsers=*/true);
 
 	if (UsersToRelease.IsEmpty())
 	{
@@ -1960,121 +2053,132 @@ void SVaCuusWidget::TickKeyboardFocusRelease()
 		UsersToRelease.Num(), bHasGameViewport ? TEXT("the game viewport") : TEXT("nothing (no game viewport)"));
 }
 
-void SVaCuusWidget::OverrideNavigationConfig(int32 UserIndex)
+int32 SVaCuusWidget::ResolveInputUser() const
+{
+	if (InputPlayer.IsExplicitlyNull() || !FSlateApplication::IsInitialized())
+	{
+		return INDEX_NONE;
+	}
+
+	// Match the player layer, even before Slate creates the user on the first input
+	// (SGameLayerManager.cpp:548-552). A split-screen slot is not a Slate user index.
+	const ULocalPlayer* Player = InputPlayer.Get();
+	return Player && Player->GetControllerId() >= 0 ?
+		FSlateApplication::Get().GetUserIndexForController(Player->GetControllerId()) : INDEX_NONE;
+}
+
+bool SVaCuusWidget::AcceptsInputFrom(uint32 UserIndex) const
+{
+	// A controller swap between ticks must not give either user the other's live gesture.
+	return InputPlayer.IsExplicitlyNull() || (InputUserIndex >= 0 &&
+		UserIndex == static_cast<uint32>(InputUserIndex) && InputUserIndex == ResolveInputUser());
+}
+
+void SVaCuusWidget::RefreshInputUser()
 {
 	check(IsInGameThread());
-
-	if (InstalledNavigationConfig.IsValid())
+	const int32 NewUser = ResolveInputUser();
+	if (NewUser == InputUserIndex)
 	{
-		// Already ours. OnFocusReceived can fire more than once for the same focus
-		// (different users, a re-focus within the same widget), and saving the config a
-		// second time would save our own null config as the thing to restore.
 		return;
 	}
 
+	// Callbacks for the old mapping are already filtered. Cancel its state explicitly
+	// before allowing the new user's first press, including a held analog repeat.
+	ReleaseOwnPointerCapture(TEXT("input player changed"));
+	CancelOutstandingTouches();
+	CancelMouseGesture();
+	SendInput(FVaCuusInputEvent::MouseLeave());
+	if (InputUserIndex != INDEX_NONE && FSlateApplication::IsInitialized() &&
+		FSlateApplication::Get().GetUserFocusedWidget(InputUserIndex).Get() == this)
+	{
+		FSlateApplication::Get().ClearUserFocus(InputUserIndex, EFocusCause::SetDirectly);
+	}
+	RestoreNavigationConfig();
+	RetireVirtualKeyboard(TEXT("input player changed"));
+	PendingHighSurrogate = 0;
+	AnalogAxisX = AnalogAxisY = 0.0f;
+	HeldAnalogDirection = EAnalogNavDirection::None;
+	bSelfRequestedUserFocus = false;
+	bLastWantedKeyboardFocus = false;
+	InputUserIndex = NewUser;
+}
+
+void SVaCuusWidget::OnFocusChanging(const FWeakWidgetPath& PreviousFocusPath, const FWidgetPath& NewWidgetPath,
+	const FFocusEvent& InFocusEvent)
+{
+	SLeafWidget::OnFocusChanging(PreviousFocusPath, NewWidgetPath, InFocusEvent);
+	if (NewWidgetPath.IsValid() && &NewWidgetPath.GetLastWidget().Get() == this &&
+		!AcceptsInputFrom(InFocusEvent.GetUser()) && FSlateApplication::IsInitialized())
+	{
+		// Even an unhandled press can focus the leaf (SlateApplication.cpp:5639-5657).
+		// A nested focus change interrupts that fallback (SlateApplication.cpp:3218-3229).
+		// Asking for the current holder alone is a no-op (SlateApplication.cpp:3167-3173).
+		FSlateApplication& Slate = FSlateApplication::Get();
+		const uint32 User = InFocusEvent.GetUser();
+		const TSharedPtr<SWidget> Previous = Slate.GetUserFocusedWidget(User);
+		Slate.ClearUserFocus(User, EFocusCause::SetDirectly);
+		if (Previous && Previous.Get() != this && !Slate.GetUserFocusedWidget(User))
+		{
+			Slate.SetUserFocus(User, Previous, EFocusCause::SetDirectly);
+		}
+	}
+}
+
+void SVaCuusWidget::OverrideNavigationConfig(int32 UserIndex)
+{
+	check(IsInGameThread());
 	if (!FSlateApplication::IsInitialized())
 	{
 		return;
 	}
 
-	FSlateApplication& Slate = FSlateApplication::Get();
-
-	// SAVED, NEVER ASSUMED. The engine default is one possibility among several: the
-	// editor installs its own, CommonUI installs FCommonAnalogCursor's, a game may
-	// install FTwinStickNavigationConfig. Restoring "the default" would silently break
-	// whichever of those was there.
-	SavedNavigationConfig = Slate.GetNavigationConfig();
-
-	const TSharedRef<FNullNavigationConfig> NullConfig = MakeShared<FNullNavigationConfig>();
-	InstalledNavigationConfig = NullConfig;
-	Slate.SetNavigationConfig(NullConfig);
-
-	// WHY THIS IS NOT OPTIONAL: FSlateApplication resolves a navigation direction from
-	// the key event and, if it finds one, turns the event into a navigation attempt
-	// BEFORE OnKeyDown is offered the key. RmlUi's nav-* graph would therefore never see
-	// an arrow, and a pad would move Slate's focus between engine widgets instead of the
-	// document's. FNullNavigationConfig turns all three sources off (tab, key, analog).
-	UE_LOG(LogVaCuus, Verbose,
-		TEXT("VaCuus widget installed FNullNavigationConfig while focused (previous config '%s'); ")
-		TEXT("RmlUi's nav-* graph now owns arrows, Tab and the stick"),
-		*SavedNavigationConfig->ToString());
-
-	// KNOWN LIMITATION -- SetNavigationConfig() only replaces the GLOBAL config, while
-	// GetNavigationDirectionFromKey/FromAnalog resolve through
-	// FSlateApplication::GetRelevantNavConfig(UserIndex), which prefers a config
-	// registered for that specific user and, in editor builds, substitutes
-	// EditorNavigationConfig for widget paths outside AllGameViewports. So an application
-	// that registers per-user navigation configs (CommonUI does) or a document hosted in
-	// an editor utility widget can still have its arrows eaten before OnKeyDown, and our
-	// save/restore would not notice.
-	//
-	// Detected rather than assumed away: the divergence is logged here so a "the pad does
-	// nothing in this one context" report has a first line to check, instead of looking
-	// like a VaCuus bug. Widening the fix (per-user overrides, or an IInputProcessor that
-	// intercepts before navigation runs at all) is deferred until something actually needs
-	// it -- both cost more global state than this milestone can justify.
-	//
-	// PROBED BEHAVIOURALLY, not by comparing config pointers: GetRelevantNavConfig itself
-	// is protected, and the question that matters is not "is our object installed" but
-	// "will Slate still turn an arrow into navigation for this user". Asking
-	// GetNavigationDirectionFromKey answers exactly that -- it resolves through
-	// GetRelevantNavConfig(InKeyEvent.GetUserIndex()), the same call the real key path
-	// makes, and the analog path resolves identically. Anything other than Invalid means
-	// some other config is winning.
-	const FKeyEvent ProbeEvent(EKeys::Right, FModifierKeysState(), uint32(UserIndex), /*bIsRepeat=*/false,
-		/*CharacterCode=*/0, /*KeyCode=*/0);
-	if (const EUINavigation ProbeDirection = Slate.GetNavigationDirectionFromKey(ProbeEvent);
-		ProbeDirection != EUINavigation::Invalid)
+	const TSharedPtr<FSlateUser> User = FSlateApplication::Get().GetUser(UserIndex);
+	if (!User)
 	{
-		UE_LOG(LogVaCuus, Verbose,
-			TEXT("VaCuus widget: the effective navigation config for user %d still resolves the Right arrow to ")
-			TEXT("navigation (%d) despite our override -- a per-user or editor config takes precedence over the ")
-			TEXT("global one, so Slate may consume arrows and the stick before OnKeyDown"),
-			UserIndex, int32(ProbeDirection));
+		return;
 	}
+
+	// A global override breaks the other player's menu and stacks incorrectly when
+	// the first player leaves first. Slate checks the user's config in a game viewport
+	// (SlateApplication.cpp:4956-4976). Preserve null as well as custom configs.
+	FNavigationOverride& Override = NavigationOverrides.FindOrAdd(UserIndex);
+	if (Override.User.Pin() == User)
+	{
+		return;
+	}
+	Override.User = User;
+	Override.Previous = User->GetUserNavigationConfig();
+	Override.Installed = MakeShared<FNullNavigationConfig>();
+	User->SetUserNavigationConfig(Override.Installed);
 }
 
-void SVaCuusWidget::RestoreNavigationConfig()
+void SVaCuusWidget::RestoreNavigationConfig(int32 UserIndex)
 {
-	if (!InstalledNavigationConfig.IsValid())
+	for (auto It = NavigationOverrides.CreateIterator(); It; ++It)
 	{
-		return;
+		if (UserIndex != INDEX_NONE && It.Key() != UserIndex)
+		{
+			continue;
+		}
+
+		const FNavigationOverride Override = MoveTemp(It.Value());
+		It.RemoveCurrent();
+		const TSharedPtr<FSlateUser> User = Override.User.Pin();
+		if (FSlateApplication::IsInitialized() && User && User->GetUserNavigationConfig() == Override.Installed)
+		{
+			User->SetUserNavigationConfig(Override.Previous);
+		}
 	}
-
-	// Taken out of the members first, so every exit below leaves the override flag
-	// cleared -- a half-restored state that still reports "overridden" would never be
-	// retried.
-	const TSharedPtr<FNavigationConfig> Installed = MoveTemp(InstalledNavigationConfig);
-	const TSharedPtr<FNavigationConfig> Saved = MoveTemp(SavedNavigationConfig);
-	InstalledNavigationConfig.Reset();
-	SavedNavigationConfig.Reset();
-
-	if (!FSlateApplication::IsInitialized() || !Saved.IsValid())
-	{
-		// Slate is already down (engine shutdown): there is nothing left to restore into.
-		return;
-	}
-
-	FSlateApplication& Slate = FSlateApplication::Get();
-	if (&Slate.GetNavigationConfig().Get() != Installed.Get())
-	{
-		// Somebody installed a config after us. Putting ours back would stomp theirs, and
-		// theirs is newer -- so leave it alone and say so, because the alternative is a
-		// silent fight over a global.
-		UE_LOG(LogVaCuus, Warning,
-			TEXT("VaCuus widget will not restore the navigation config: another config was installed after ours ")
-			TEXT("(now '%s'); leaving it in place"),
-			*Slate.GetNavigationConfig()->ToString());
-		return;
-	}
-
-	Slate.SetNavigationConfig(Saved.ToSharedRef());
-	UE_LOG(LogVaCuus, Verbose, TEXT("VaCuus widget restored the previous navigation config ('%s')"),
-		*Saved->ToString());
 }
 
 FReply SVaCuusWidget::OnFocusReceived(const FGeometry& MyGeometry, const FFocusEvent& InFocusEvent)
 {
+	if (!AcceptsInputFrom(InFocusEvent.GetUser()))
+	{
+		return FReply::Unhandled();
+	}
+
 	// Nothing is pushed into RmlUi: its focus is its own state, already set by the
 	// click that brought us here. This exists so the transition is observable, and so the
 	// IME learns that keys now reach us.
@@ -2086,14 +2190,18 @@ FReply SVaCuusWidget::OnFocusReceived(const FGeometry& MyGeometry, const FFocusE
 	PushImeSurface(/*bFocusOverride=*/true);
 
 	// Controller decision D12: while we own the keyboard, Slate must stop eating
-	// directions before OnKeyDown sees them. The user index is passed through only for
-	// the per-user divergence check documented in OverrideNavigationConfig.
+	// directions before OnKeyDown sees them for this user.
 	OverrideNavigationConfig(int32(InFocusEvent.GetUser()));
 	return FReply::Handled();
 }
 
 void SVaCuusWidget::OnFocusLost(const FFocusEvent& InFocusEvent)
 {
+	if (!AcceptsInputFrom(InFocusEvent.GetUser()))
+	{
+		return;
+	}
+
 	// Deliberately does NOT blur RmlUi. Slate focus and RmlUi focus are different
 	// things: clearing RmlUi's would lose the caret and the selection every time the
 	// player alt-tabs or the game takes focus back for a frame, and RmlUi's focus is
@@ -2116,7 +2224,7 @@ void SVaCuusWidget::OnFocusLost(const FFocusEvent& InFocusEvent)
 
 	// Hand navigation back. Not conditional on anything: whoever has focus now owns
 	// arrow keys, and it is not us.
-	RestoreNavigationConfig();
+	RestoreNavigationConfig(InFocusEvent.GetUser());
 
 	// Task 9: the platform IME context is DEACTIVATED here (through the republished
 	// bHostHasFocus == false), and deliberately not unregistered -- the field keeps its caret

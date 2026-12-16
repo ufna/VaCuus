@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <title>Field panel</title>
+    <link type="text/rcss" href="gen/atlas.rcss"/>
+    <link type="text/rcss" href="gen/tokens.rcss"/>
+    <style>
+        body { margin: 0; width: 100%; height: 100%; background-color: var(--vc-panel); font-family: var(--vc-body); }
+        #direction { position: absolute; left: var(--vc-gap); top: 2px; }
+        #stop { position: absolute; left: 24px; top: 2px; width: 16px; height: 16px; }
+        #signal { position: absolute; left: 44px; top: 2px; width: 15px; height: 10px; }
+        #label { position: absolute; left: 2px; top: 22px; color: var(--vc-text); font-size: 15px; }
+    </style>
+</head>
+<body class="vc-theme-night">
+    <img id="direction" sprite="atlas-nav-up" alt="Up"/>
+    <div id="stop" class="atlas-stop"/>
+    <img id="signal" sprite="atlas-signal" alt="Signal"/>
+    <div id="label" class="vc-theme-contrast">Route</div>
+</body>
+</rml>

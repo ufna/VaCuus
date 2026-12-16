@@ -18,6 +18,16 @@ class UVaCuusSubsystem;
 class UVaCuusView;
 struct FVaCuusPanelBudget;
 
+/** A tracked pointer in contact with a world panel. Cancel on tracking loss or interruption. */
+UENUM(BlueprintType)
+enum class EVaCuusRayPhase : uint8
+{
+	Press,
+	Move,
+	Release,
+	Cancel
+};
+
 /** Off by default. This controls UI layout, snapshot and draw work independently of scene rendering. */
 USTRUCT(BlueprintType)
 struct VACUUSRENDER_API FVaCuusPanelUpdatePolicy
@@ -205,6 +215,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "VaCuus")
 	void Close();
 
+	/**
+	 * Send a world-space controller ray to this panel. Choose the visible panel with your own trace.
+	 * Press returns true only for an interactive hit on the front face. Keep sending the same
+	 * (UserIndex, PointerIndex) to that component until Release or Cancel, even outside the quad.
+	 * A lost intersection cancels the contact and returns false. Cancel ignores the ray.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Input")
+	bool SendPanelRay(EVaCuusRayPhase Phase, FVector Origin, FVector Direction, int32 UserIndex, int32 PointerIndex);
+
 	/** This panel's view handle, or null (editor world, refused DrawSize, not registered). */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus")
 	UVaCuusView* GetView() const { return View; }
@@ -257,6 +276,9 @@ public:
 	//~ End UMeshComponent
 
 private:
+	void CancelPanelRays();
+	TSet<uint64> ActivePanelRays;
+
 	friend class UVaCuusPanelScheduler;
 	TSharedPtr<FVaCuusPanelBudget> PanelBudget;
 	TSharedPtr<FVaCuusWorldTonemap> TonemapExtension;

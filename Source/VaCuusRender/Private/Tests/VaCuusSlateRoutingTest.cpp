@@ -662,42 +662,33 @@ bool FVaCuusSlateRoutingTest::RunTest(const FString& Parameters)
 		TestFalse(TEXT("After losing capture a pass-through move is Unhandled"), Move.IsEventHandled());
 	}
 
-	// 4b. CONTROLLER DECISION D12, first half: FNullNavigationConfig while focused.
-	//
-	// WHY THIS MATTERS MORE THAN IT LOOKS: FSlateApplication asks the navigation config
-	// for a direction and, if it gets one, turns the key event into a navigation attempt
-	// BEFORE OnKeyDown is offered the key. Arrow keys and the analog stick would
-	// therefore never reach RmlUi's nav-* graph at all. The other half of the assertion
-	// is the restore: a leaked null config would silently disable arrow navigation for
-	// every other widget in the process, with nothing pointing back at us.
+	// 4b. A shared widget acquires and restores navigation separately for each focused user.
 	if (FSlateApplication::IsInitialized())
 	{
 		FSlateApplication& Slate = FSlateApplication::Get();
-		const TSharedRef<FNavigationConfig> ConfigBefore = Slate.GetNavigationConfig();
-
+		const auto User = Slate.GetUser(0);
+		if (!TestValid(TEXT("Default Slate user"), User))
+		{
+			return false;
+		}
+		const auto Global = Slate.GetNavigationConfig();
+		const auto ConfigBefore = User->GetUserNavigationConfig();
 		TestFalse(TEXT("No navigation override before focus"), Widget->IsNavigationConfigOverridden_Debug());
 
-		Widget->OnFocusReceived(Geometry, FFocusEvent(EFocusCause::Mouse, /*UserIndex=*/0));
-		TestTrue(TEXT("Taking Slate focus overrides the navigation config"),
-			Widget->IsNavigationConfigOverridden_Debug());
-		TestTrue(TEXT("The installed config is not the one that was there"),
-			&Slate.GetNavigationConfig().Get() != &ConfigBefore.Get());
-		TestFalse(TEXT("The installed config disables key navigation"), Slate.GetNavigationConfig()->bKeyNavigation);
-		TestFalse(TEXT("The installed config disables analog navigation"),
-			Slate.GetNavigationConfig()->bAnalogNavigation);
-		TestFalse(TEXT("The installed config disables tab navigation"), Slate.GetNavigationConfig()->bTabNavigation);
+		Widget->OnFocusReceived(Geometry, FFocusEvent(EFocusCause::Mouse, 0));
+		const auto Installed = User->GetUserNavigationConfig();
+		TestTrue(TEXT("Taking Slate focus overrides that user's navigation config"),
+			Widget->IsNavigationConfigOverridden_Debug() && Installed && Installed != ConfigBefore);
+		TestTrue(TEXT("The installed config disables key, analog and tab navigation"),
+			Installed && !Installed->bKeyNavigation && !Installed->bAnalogNavigation && !Installed->bTabNavigation);
+		TestTrue(TEXT("Application navigation is untouched while focused"), Slate.GetNavigationConfig() == Global);
 
-		// A second focus event must not overwrite the saved config with our own null one.
-		// Slate really does re-deliver focus (a different user, a re-focus of the same
-		// widget), and that mistake would make the restore below a no-op forever.
-		Widget->OnFocusReceived(Geometry, FFocusEvent(EFocusCause::SetDirectly, /*UserIndex=*/0));
-
-		Widget->OnFocusLost(FFocusEvent(EFocusCause::Mouse, /*UserIndex=*/0));
+		// Redelivery must not overwrite the saved config with our own null config.
+		Widget->OnFocusReceived(Geometry, FFocusEvent(EFocusCause::SetDirectly, 0));
+		Widget->OnFocusLost(FFocusEvent(EFocusCause::Mouse, 0));
 		TestFalse(TEXT("Losing focus clears the override"), Widget->IsNavigationConfigOverridden_Debug());
-		TestTrue(TEXT("The EXACT config that was there before is restored, not a fresh default"),
-			&Slate.GetNavigationConfig().Get() == &ConfigBefore.Get());
-
-		AddInfo(FString::Printf(TEXT("Navigation config restored to '%s'"), *ConfigBefore->ToString()));
+		TestTrue(TEXT("Restore the exact previous user config, including null"),
+			User->GetUserNavigationConfig() == ConfigBefore);
 	}
 	else
 	{

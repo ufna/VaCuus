@@ -2,6 +2,8 @@
 
 VaCuus Preview renders a document on Windows x64, macOS on Apple Silicon or Linux without launching Unreal. Each capture gives your agent a PNG and a JSON report.
 
+On `master` after 2.0.0, you can [capture model data and record actions](capture.md) or [audit a screen with evidence for each finding](visual-audit.md). Build the CLI from the same commit when using these commands.
+
 For the persistent renderer, MCP, layout jitter, profiling and translation checks see [agent tools](agent-tools.md).
 
 For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 2.0.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.

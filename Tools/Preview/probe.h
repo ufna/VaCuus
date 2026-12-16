@@ -15,7 +15,9 @@ class PreviewProbe
     using Box = std::array<float, 4>;
     struct Metrics
     {
-        Box low{}, high{}, previous{};
+        Box low{}, high{}, previous{}, prior{}, transientBox{};
+        int priorTick = -1, transientTick = -1, missingTick = -1;
+        float transient = 0;
         int samples = 0, changes = 0, worstTick = 0, lastTick = -1;
         int writes = 0, redundant = 0, reads = 0, nodes = 0, textBytes = 0;
         float peak = 0;
@@ -68,6 +70,28 @@ class PreviewProbe
             m.high[i]=std::max(m.high[i],box[i]);
             delta=std::max(delta,std::abs(m.previous[i]-box[i]));
         }
+        // A smooth transition has a direction. A single-frame excursion
+        // returns to its starting box on the next tick. Keep only the worst
+        // sample per ID so a long audit still takes bounded memory.
+        if (visual && m.samples)
+        {
+            if (m.lastTick==tick-2 && delta<=1.f) m.missingTick=tick-1;
+            if (m.samples>=2 && m.lastTick==tick-1 && m.priorTick==tick-2)
+            {
+                for (int i=0;i<4;++i)
+                {
+                    const float excursion=std::abs(m.previous[i]-m.prior[i]);
+                    if (excursion>m.transient && std::abs(box[i]-m.prior[i])<=1.f)
+                    {
+                        m.transient=excursion;
+                        m.transientTick=tick-1;
+                        m.transientBox=m.previous;
+                    }
+                }
+            }
+            m.prior=m.previous;
+            m.priorTick=m.lastTick;
+        }
         if (delta>0) ++m.changes;
         if (delta>m.peak) {m.peak=delta; m.worstTick=tick;}
         ++m.samples;
@@ -77,6 +101,7 @@ class PreviewProbe
     }
 public:
     using Clock = std::chrono::steady_clock;
+    const bool visual = std::getenv("VACUUS_VISUAL_AUDIT");
     const bool profile = std::getenv("VACUUS_PROFILE");
     const bool active = profile || std::getenv("VACUUS_MOTION");
     const bool debug = std::getenv("VACUUS_DEBUG");
@@ -136,6 +161,13 @@ public:
             Number(item,"boxChanges",m.changes);
             Number(item,"peakStep",m.peak);
             Number(item,"peakTick",m.worstTick);
+            if (m.transientTick>=0)
+            {
+                Number(item,"transientTick",m.transientTick);
+                Number(item,"transientShift",m.transient);
+                json_object_object_add(item,"transientBox",Numbers(m.transientBox));
+            }
+            if (m.missingTick>=0) Number(item,"missingTick",m.missingTick);
             if (!profile) continue;
             Number(item,"writes",m.writes);
             Number(item,"redundantWrites",m.redundant);

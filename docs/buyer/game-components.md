@@ -311,9 +311,10 @@ Build the current source in a C++ project and open a game viewport. Use a statio
 | `vacuus.Feature glass` | Pause the simulated radio display. The backdrop filter blurs the scene within the rounded panel. |
 | `vacuus.Feature materials` | Compare the changing power bar with the fixed frames. Both use the same nine-slice Unreal material. |
 | `vacuus.Feature scene` | Drag the crystal in the [live scene](scene-integration.md), then restart automatic rotation. |
+| `vacuus.Feature camp` | On master after 2.0.0, [equip the scout](basecamp.md), answer a call and open the summit cache. |
 | `vacuus.Feature ops` | Set a waypoint, split supplies, browse 10,000 survey sites and unlock skills. |
 | `vacuus.Feature trail` | Start the ascent, share supplies, answer the radio and test player preferences. |
 | `vacuus.Feature radio` | Skip a transmission, change input device or enable instant text. |
 | `vacuus.Feature vectors` | Watch the Lottie rays rotate behind the SVG crest. |
 
-The documents live in `Content/DevUI/Features`, `Content/DevUI/SummitOps`, `Content/DevUI/TrailConsole` and `Content/DevUI/RadioLog`. The world and glass scenes place illustrated backdrops in front of the camera when the view opens. The demo assets, model driver and console commands are intended for development builds.
+The documents live in `Content/DevUI/Features`, `Content/DevUI/Basecamp`, `Content/DevUI/SummitOps`, `Content/DevUI/TrailConsole` and `Content/DevUI/RadioLog`. The world and glass scenes place illustrated backdrops in front of the camera when the view opens. The demo assets, model driver and console commands are intended for development builds.

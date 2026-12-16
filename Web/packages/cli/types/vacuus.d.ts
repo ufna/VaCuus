@@ -274,6 +274,9 @@ interface VaCuusConsole {
 	error(...args: any[]): void;
 }
 
+/** Data that can cross a live edit. Scripts must exclude secrets and validate incoming state. */
+type VaCuusReloadValue = string | number | boolean | null | readonly VaCuusReloadValue[] | { readonly [name: string]: VaCuusReloadValue };
+
 /** The `vacuus` host object (M4 spec 3.11 + the M5 localization hook). */
 interface VaCuusHost {
 	/** Last intentional input in this view. Keyboard includes the mouse. */
@@ -344,6 +347,10 @@ interface VaCuusHost {
 	 * assigned (feature-testable, like `document`).
 	 */
 	onUnload: (() => void) | null;
+	/** Editor only. Null until assigned, undefined in games. Called before unload on a preserved edit. */
+	saveReloadState: (() => VaCuusReloadValue | undefined) | null | undefined;
+	/** Available before the first script on a preserved edit. Undefined on a cold start or in games. */
+	readonly reloadState: VaCuusReloadValue | undefined;
 	/**
 	 * Assign a function; invoked after the game publishes a new translation table, once per
 	 * view. `tag` is whatever the pusher labelled it with ("ru", a culture name, anything) —

@@ -205,6 +205,14 @@ bool UVaCuusView::ReloadDocument()
 		return false;
 	}
 
+#if WITH_EDITOR
+	// A stylesheet refresh never replaces the document. Issuing a load serial here would
+	// strand the view in Loading because no AdoptDocument call follows it.
+	if (UIThread->TryEnqueueStyleRefresh(ViewId, DocumentPath))
+	{
+		return true;
+	}
+#endif
 	const uint64 Serial = NextLoadSerial++;
 	Status->LoadRequestSerial.store(Serial, std::memory_order_relaxed);
 

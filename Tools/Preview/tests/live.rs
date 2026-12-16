@@ -1,0 +1,109 @@
+// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+
+use serde_json::{Value, json};
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+fn tool(root: &Path, argv: &[&str], expected: i32) -> Value {
+    let path = std::env::var_os("VACUUS_PREVIEW_CLI")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../Intermediate/Preview")
+                .join(format!("vacuus{}", std::env::consts::EXE_SUFFIX))
+        });
+    let out = Command::new(path.canonicalize().unwrap())
+        .args(argv)
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(expected), "{out:?}");
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+// A game-free transport test also runs on the hosted Windows and Apple workers.
+#[test]
+fn export_exercise_and_reopen_from_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let game = root.join("Saved/VaCuus/Agent/fixture");
+    fs::create_dir_all(&game).unwrap();
+    fs::write(root.join("Demo.uproject"), "{}").unwrap();
+    let docs = root.join("Content/DevUI");
+    fs::create_dir_all(&docs).unwrap();
+    fs::write(
+        docs.join("shop.rml"),
+        r#"<rml><head><style>body,div {display:block;width:220px;height:40px;font-family:LatoLatin;}</style></head><body data-model="store"><div id="count">{{Items[0].Amount}}</div></body></rml>"#,
+    )
+    .unwrap();
+
+    let handler = std::thread::spawn(move || {
+        for op in ["record_start", "record_stop"] {
+            let start = Instant::now();
+            let req = loop {
+                if let Some(p) = fs::read_dir(&game)
+                    .unwrap()
+                    .filter_map(Result::ok)
+                    .map(|e| e.path())
+                    .find(|p| {
+                        p.extension().is_some_and(|s| s == "request")
+                            && !p.with_extension("response").exists()
+                    })
+                {
+                    let action: Value = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
+                    if action["op"] == op {
+                        break p;
+                    }
+                }
+                assert!(start.elapsed() < Duration::from_secs(8));
+                std::thread::sleep(Duration::from_millis(10));
+            };
+            let reply = if op == "record_start" {
+                json!({"ok":true,"document":"shop.rml","width":400,"height":120,"view":7,"dpi":1.0,
+                    "models":{"store":{"Items":[{"Amount":27}],"Empty":false}}})
+            } else {
+                json!({"ok":true,"skipped":0,"scenario":[{"wait":4},{"expect":{"id":"count","text":"27"}}]})
+            };
+            let tmp = req.with_extension("temp");
+            fs::write(&tmp, reply.to_string()).unwrap();
+            fs::rename(tmp, req.with_extension("response")).unwrap();
+        }
+    });
+    let args = |action| {
+        [
+            "record",
+            action,
+            "--project",
+            "Demo.uproject",
+            "--session",
+            "fixture",
+            "--out",
+            "shop",
+        ]
+    };
+    assert_eq!(tool(root, &args("start"), 0)["view"], 7);
+    tool(root, &args("start"), 2);
+    assert_eq!(tool(root, &args("stop"), 0)["ticks"], 4);
+    handler.join().unwrap();
+    let replay = [
+        "preview",
+        "shop",
+        "--root",
+        "Content/DevUI",
+        "--out",
+        "view.png",
+    ];
+    assert_eq!(tool(root, &replay, 0)["ok"], true);
+    let data: Value =
+        serde_json::from_slice(&fs::read(root.join("shop/data.json")).unwrap()).unwrap();
+    assert_eq!(data["store"]["Empty"], false);
+    assert_eq!(data["store"]["Items"][0]["Amount"], 27);
+    fs::write(
+        root.join("shop/data.json"),
+        r#"{"store":{"Items":[{"Amount":26}]}}"#,
+    )
+    .unwrap();
+    assert_eq!(tool(root, &replay, 1)["ok"], false);
+}

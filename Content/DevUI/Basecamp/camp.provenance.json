@@ -1,0 +1,5 @@
+{
+  "preactVersion": "11.0.1",
+  "facadeManifestHash": "035dcd4fb761e8d15da733805d4d0315208e3df4",
+  "buildCommand": "node Web/packages/cli/bin/vacuus.mjs build --app Web/apps/basecamp"
+}

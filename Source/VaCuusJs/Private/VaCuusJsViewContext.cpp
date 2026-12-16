@@ -191,6 +191,12 @@ void FVaCuusJsViewContext::InstallGlobals()
 	// property set below hands ownership of the object to the global.
 	JSValue Vacuus = JS_NewObject(Ctx);
 	JS_SetPropertyStr(Ctx, Vacuus, "onUnload", JS_NULL);
+#if WITH_EDITOR || WITH_DEV_AUTOMATION_TESTS
+	// The facade manifest checks own names even on a cold boot. Only an editor context
+	// advertises support (null). Ordinary packaged contexts need no registration.
+	JS_SetPropertyStr(Ctx, Vacuus, "saveReloadState", WITH_EDITOR ? JS_NULL : JS_UNDEFINED);
+	JS_SetPropertyStr(Ctx, Vacuus, "reloadState", JS_UNDEFINED);
+#endif
 
 	// `vacuus.onLanguageChanged(tag)` -- the live-localization signal, seeded NULL for the
 	// same feature-test reason as onUnload above. Fired after a new table is installed AND

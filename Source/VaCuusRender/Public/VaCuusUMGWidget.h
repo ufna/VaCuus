@@ -124,6 +124,14 @@ public:
 	bool bTakesKeyboardFocus = true;
 
 	/**
+	 * Use the owning local player's Slate user for input and focus. Put one widget tree per
+	 * controller on its player screen. Disable for a shared menu. Without an owning player
+	 * the widget accepts all users. Like Takes Keyboard Focus this is read on rebuild.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus|Input")
+	bool bRestrictInputToOwningPlayer = true;
+
+	/**
 	 * Replaces the current document. Asynchronous, like everything else on the view:
 	 * the UI thread loads it and reports back through UVaCuusView::OnLoadCompleted.
 	 *

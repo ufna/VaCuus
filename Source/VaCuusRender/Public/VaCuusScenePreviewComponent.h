@@ -7,7 +7,10 @@
 
 #include "VaCuusScenePreviewComponent.generated.h"
 
+class UAnimSequence;
 class UFXSystemComponent;
+class USkeletalMesh;
+class USkeletalMeshComponent;
 class USceneCaptureComponent2D;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -15,7 +18,7 @@ class UTextureRenderTarget2D;
 class UVaCuusView;
 
 /**
- * Render one inventory item and/or several local-space particle effects into an
+ * Render a character, an inventory item or a layer of local-space effects into an
  * <img src="unreal://key">. A preview owns the mesh, the camera and its texture.
  * The game owns each emitter and its simulation. Use unit scale on the preview.
  */
@@ -39,6 +42,25 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Preview")
 	FRotator ItemRotation = FRotator::ZeroRotator;
+
+	/** Initial character. Takes precedence over Item on startup. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Character")
+	TObjectPtr<USkeletalMesh> CharacterMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Character")
+	TObjectPtr<UAnimSequence> CharacterAnimation;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Character")
+	bool bLoopAnimation = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Character", meta = (ClampMin = "0.01", ClampMax = "8"))
+	float AnimationRate = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "VaCuus|Preview")
+	float CameraZoom = 1.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "VaCuus|Preview")
+	FVector2D CameraOffset = FVector2D::ZeroVector;
 
 	/** Degrees per second. Zero lets an idle item keep its last capture. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus|Preview")
@@ -66,13 +88,53 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")
 	void RotatePreview(float DeltaYaw, float DeltaPitch = 0.f);
 
+	/** Zoom 0.25..4. Offset on the capture plane in Unreal units, positive right and up. */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")
+	void SetPreviewCamera(float Zoom, FVector2D Offset);
+
+	/** Replace the subject and clear its equipment. A null sequence shows the reference pose. */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Character")
+	bool SetPreviewCharacter(USkeletalMesh* Mesh, UAnimSequence* Sequence = nullptr, bool bLoop = true, float Rate = 1.f);
+
+	/** Play a matching, non-additive sequence, or return to the reference pose with null. */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Character")
+	bool PlayPreviewAnimation(UAnimSequence* Sequence, bool bLoop = true, float Rate = 1.f);
+
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Character")
+	void SetPreviewAnimationPaused(bool bPaused);
+
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Character")
+	void SeekPreviewAnimation(float Seconds);
+
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Character")
+	float GetPreviewAnimationTime() const { return AnimationTime; }
+
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Character")
+	bool IsPreviewAnimationPlaying() const { return CharacterComponent && CharacterAnimation && !bAnimationPaused; }
+
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Character")
+	USkeletalMeshComponent* GetPreviewCharacterComponent() const { return CharacterComponent; }
+
+	/**
+	 * Put a static mesh on a socket, bone or the subject root (None).
+	 * The offset is relative to that attachment point. A null mesh clears this slot.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Character")
+	bool SetPreviewEquipment(FName Slot, UStaticMesh* Mesh, FName Socket, const FTransform& Offset);
+
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Character")
+	UStaticMeshComponent* GetPreviewEquipment(FName Slot) const;
+
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Character")
+	void ClearPreviewEquipment();
+
 	/** Queue a fresh capture, e.g. after changing a material or light. */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")
 	void RefreshPreview();
 
 	/**
 	 * Track the image rectangle or pass -1 for a full-view image. Null unbinds.
-	 * An optional JS event name accepts numeric yaw, pitch (deltas) and spin (degrees per second).
+	 * An optional JS event accepts yaw and pitch deltas, spin speed, zoom, panX and panY.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")
 	void BindPreviewImage(UVaCuusView* View, int32 ImageMeasureId = -1, FName ControlEvent = NAME_None);
@@ -102,6 +164,10 @@ public:
 	virtual void OnUnregister() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 
+protected:
+	/** Runs at capture cadence after the visibility check. Return true after changing an articulated subject. */
+	virtual bool AdvancePreviewPose(float Seconds) { return false; }
+
 private:
 	UFUNCTION()
 	void HandlePreviewControl(FName Name, const TArray<FVaCuusJsKeyValue>& Payload);
@@ -118,6 +184,8 @@ private:
 	};
 
 	void UpdateItemTransform();
+	void ReleaseCharacter();
+	void SampleAnimation(float Seconds);
 	void ReleaseEffect(FEffect& Binding);
 	bool UpdateEffects();
 
@@ -129,6 +197,16 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> ItemComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> CharacterComponent;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UStaticMeshComponent>> Equipment;
+
+	float AnimationTime = 0.f;
+	bool bAnimationPaused = false;
+	bool bAnimationNeedsSetup = false;
 
 	TArray<FEffect> Effects;
 	TWeakObjectPtr<UVaCuusView> ImageView;

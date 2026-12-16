@@ -48,7 +48,9 @@ function Exchange({id, speaker, text, portrait, speed, instant, choices, onSelec
 	const canChoose = done && !!choices?.length;
 	const bindings = {keyboard: 'Enter', gamepad: 'Gamepad_FaceButton_Bottom', touch: 'Touch1'};
 	return <div id={id} class="vc-dialogue">
-		{portrait && <img class="vc-portrait" src={portrait} alt=""/>}
+		{portrait && (portrait.toLowerCase().endsWith('.svg')
+			? <svg class="vc-portrait" src={portrait} aria-hidden="true"/>
+			: <img class="vc-portrait" src={portrait} alt=""/>)}
 		<div class="vc-speaker">{speaker}</div>
 		<Typewriter id={id + '-line'} text={text} speed={speed} instant={instant} skip={skip || reveal}
 			onComplete={reason => { finish(true); onComplete?.(reason); }}/>

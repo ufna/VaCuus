@@ -2,6 +2,9 @@
 
 #include "SVaCuusWidget.h"
 #include "VaCuusContentPaths.h"
+#include "VaCuusBasecamp.h"
+#include "VaCuusFeedback.h"
+#include "Sound/SoundBase.h"
 #include "VaCuusDefines.h"
 #include "VaCuusDemoModel.h"
 #include "VaCuusRefHudModel.h"
@@ -69,6 +72,7 @@ AActor* SpawnSceneDemo(UWorld* World, UVaCuusView* View);
  * The demo documents this toggle can bring up. FVaCuusFileInterface resolves relative
  * paths against the ordered DevUI roots (plugin's Content/DevUI first -- D19).
  */
+static constexpr const TCHAR* GFeatureCamp = TEXT("Basecamp/camp.rml");
 static constexpr const TCHAR* GFeatureScene = TEXT("Features/scene.rml");
 static constexpr const TCHAR* GFeatureHud = TEXT("Features/hud.rml");
 static constexpr const TCHAR* GFeatureMaterials = TEXT("Features/materials.rml");
@@ -371,6 +375,7 @@ struct FState
 	 */
 	bool bM5Demo = false;
 	TArray<TWeakObjectPtr<AActor>> FeaturePanels;
+	TStrongObjectPtr<UVaCuusFeedback> Feedback;
 
 	//~ ------------------------------------------------------- M5 material demo (plan Task 5b)
 
@@ -440,6 +445,7 @@ static void TearDown()
 		VaCuusWorldDemo::TearDownM5HudQuad();
 	}
 
+	if (State->Feedback.IsValid()) State->Feedback->Unbind();
 	for (const TWeakObjectPtr<AActor>& Panel : State->FeaturePanels)
 	{
 		if (Panel.IsValid())
@@ -1171,6 +1177,18 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 	if (FCString::Strcmp(GDocumentVfsPath, GTexDemoVfsPath) == 0)
 	{
 		StartTexDemo(View, World);
+	}
+	if (FCString::Strcmp(GDocumentVfsPath, GFeatureCamp) == 0 && World)
+	{
+		if (AActor* Hero = VaCuusBasecamp::SpawnHero(World, View)) GState->FeaturePanels.Add(Hero);
+		GState->Feedback = TStrongObjectPtr<UVaCuusFeedback>(NewObject<UVaCuusFeedback>());
+		auto& Reward = GState->Feedback->Cues.Add(FName(TEXT("reward")));
+		Reward.Sound = LoadObject<USoundBase>(nullptr, TEXT("/Engine/EngineSounds/1kSineTonePing.1kSineTonePing"));
+		Reward.Volume = 0.18f;
+		Reward.PulseStrength = 0.25f;
+		Reward.PulseSeconds = 0.12f;
+		if (!GState->Feedback->BindToView(View, World->GetFirstPlayerController()))
+			GState->Feedback->BindToView(View);
 	}
 	if (FCString::Strcmp(GDocumentVfsPath, GFeatureScene) == 0)
 	{
@@ -2950,7 +2968,7 @@ static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal
 
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
-	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors, scene, radio, trail, ops."),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors, scene, radio, trail, ops, camp."),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
 		static const TPair<const TCHAR*, const TCHAR*> Scenes[] = {
@@ -2963,6 +2981,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			{TEXT("scene"), GFeatureScene},
 			{TEXT("radio"), TEXT("RadioLog/radio.rml")},
 			{TEXT("trail"), TEXT("TrailConsole/trail.rml")},
+			{TEXT("camp"), GFeatureCamp},
 			{TEXT("ops"), TEXT("SummitOps/ops.rml")}
 		};
 		for (const auto& Scene : Scenes)
@@ -2985,7 +3004,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			}
 			return;
 		}
-		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors|scene|radio|trail|ops"));
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors|scene|radio|trail|ops|camp"));
 	}));
 
 static FAutoConsoleCommand GNorthboundCommand(

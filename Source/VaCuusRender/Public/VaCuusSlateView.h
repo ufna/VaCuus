@@ -8,9 +8,9 @@ class FVaCuusSlateElement;
 class IVaCuusDocumentHost;
 
 /**
- * Standing a view up in Slate BY HAND, for a game that cannot use UVaCuusUMGWidget.
+ * Standing a view up in Slate BY HAND, for a game that cannot use UVaCuusWidget.
  *
- * WHY THIS EXISTS AT ALL (bead VaCuus-akj.25). The normal door is UVaCuusUMGWidget: drop it
+ * WHY THIS EXISTS AT ALL (bead VaCuus-akj.25). The normal door is UVaCuusWidget: drop it
  * in a UMG hierarchy, name a document, done. It composes exactly ONE view into ONE widget,
  * which is the right shape for almost everything and the wrong shape for a UI that stacks
  * views -- a persistent chrome layer over a swapped content layer, say -- because stacked
@@ -31,9 +31,13 @@ class IVaCuusDocumentHost;
  * THE WHOLE RECIPE, in the order it has to happen:
  *
  *   TSharedRef<FVaCuusSlateElement> Element = VaCuusSlateView::MakeElement();
- *   UVaCuusView* View = Subsystem->CreateView(Size, VaCuusSlateView::MakeDocumentHost(Element));
+ *   UVaCuusView* View = Subsystem->CreateView(VaCuusSlateView::MakeDocumentHost(Element), Size);
  *   TSharedRef<SVaCuusWidget> Widget = SNew(SVaCuusWidget, View, Element);
  *   Viewport->AddViewportWidgetContent(Widget, ZOrder);
+ *
+ * For split screen, construct the widget with .InputPlayer(Player) and use
+ * Viewport->AddViewportWidgetForPlayer(Player, Widget, ZOrder) and its matching
+ * RemoveViewportWidgetForPlayer. Each local player needs its own element, view and widget.
  *
  * TEARDOWN IS THE PART THAT BITES, and it is the widget's contract rather than this
  * header's: call SVaCuusWidget::ReleaseOwnPointerCapture() and DetachView() BEFORE the view

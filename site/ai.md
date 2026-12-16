@@ -15,6 +15,16 @@ to capture the same action for keyboard, gamepad and touch.
 
 [Replay three design briefs](/#agent) to see the source, preview command and report for each screen.
 
+## Expedition Basecamp
+
+**On master after 2.0.0.** Give an agent this test. Equip Afterglow, answer the radio and collect the supply drop twice. The shard count should rise from 1,250 to 1,400 only once.
+
+<video controls playsinline preload="none" poster="/features/camp.webp" src="/northbound/basecamp.mp4" width="1600" height="900" style="width:100%;height:auto;border-radius:12px" aria-label="Expedition Basecamp, a silent 22-second tour in VaCuus Preview"></video>
+
+[Replay the tour](/docs/basecamp) with a matching build of Preview. The tour uses three renders per suit. Run `vacuus.Feature camp` in Unreal to turn the live 3D character and see the animation.
+
+For your own screen, [generate types from Unreal](/docs/project-tools), [record actions and model values](/docs/capture) and [audit the result](/docs/visual-audit). The audit can flag a moving score or repeated gear artwork and save a crop for review.
+
 ## Northbound in one command
 
 Give the agent a concrete task. Selecting **Power Cell** should switch the route to

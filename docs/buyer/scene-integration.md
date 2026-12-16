@@ -1,6 +1,6 @@
 # Scene integration
 
-Use **VaCuus Scene Preview** to render an inventory item or a layer of particle effects inside a document. Use **Update Policy** on **VaCuus World Panel** to control how often documents on world geometry run layout and draw. Both features live in the `VaCuusRender` module.
+Use **VaCuus Scene Preview** to render an animated character, an inventory item or a layer of particle effects inside a document. Use **Update Policy** on **VaCuus World Panel** to control how often documents on world geometry run layout and draw. Both features live in the `VaCuusRender` module.
 
 ## Try a rotating item
 
@@ -32,7 +32,7 @@ document.getElementById('right').addEventListener('click', function () {
 });
 ```
 
-The component accepts only finite numbers. It clamps yaw and pitch deltas and spin speed to ±360. Omitted values leave the corresponding setting unchanged. Choose separate event names for independently controlled previews.
+The component accepts only finite numbers. It clamps yaw and pitch deltas and spin speed to ±360. Set absolute `zoom` between 0.25 and 4 and absolute `panX` and `panY` between −200 and 200 Unreal units. Positive offsets move the camera right and up. Omitted values leave the corresponding setting unchanged. Choose separate event names for independently controlled previews.
 
 ### C++ setup
 
@@ -57,6 +57,51 @@ bool InspectItem(UVaCuusScenePreviewComponent* Preview, UVaCuusView* View, UStat
 
 Use **Get Preview Mesh Component** to override materials. Call **Refresh Preview** after changing a material or light on a static item. The camera uses a show-only list in the current world, so scene lighting and exposure still matter. The preview mesh has no collision, navigation or shadow casting. It is visible only in scene captures. Exclude it from unrelated captures that render the entire scene, such as a minimap.
 
+## Animate a character and swap equipment
+
+> **On master after 2.0.0.** Use the plugin source and the [Basecamp demo](basecamp.md) from the same checkout.
+
+Use the same image, key and controls as the item setup above. Each portrait uses its own skeletal mesh component, leaving the player's gameplay animation independent of menu playback.
+
+1. In Blueprint, set **Character Mesh** and optionally **Character Animation** on **VaCuus Scene Preview**. A character takes precedence over **Item** at startup. Choose **Loop Animation** and set **Animation Rate** between 0.01 and 8. Use **Set Preview Character** to replace the entire subject later. The preview fits the character's mesh bounds and rotates around their center.
+2. Call **Set Preview Equipment** after startup. Supply a slot name such as `Backpack`, a static mesh, a socket or bone such as `spine_03` and an offset transform relative to that attachment point. Use a socket authored for your mesh or adjust the offset to fit. An empty socket attaches to the subject root. Calling again with the same slot replaces that piece. An unknown socket returns false and keeps the previous piece.
+3. Call **Play Preview Animation** to switch clips without replacing equipment. **Set Preview Animation Paused** and **Seek Preview Animation** let a slider hold a pose in seconds. Read **Get Preview Animation Time** and **Is Preview Animation Playing** to update controls. One-shot clips hold the final pose. Pass an empty sequence for the reference pose.
+4. **Set Preview Camera** takes zoom and a 2D offset in the capture plane. For a closer view of the upper body, try zoom 1.6 and offset (0, 32). Reset with 1 and (0, 0). Rotation and spin move the complete outfit.
+5. Pass an empty mesh to **Set Preview Equipment** to remove a single slot. **Clear Preview Equipment**, **Set Preview Character**, **Set Preview Mesh** and **Stop Preview** remove all pieces. Fetch the new components with **Get Preview Character Component** and **Get Preview Equipment** after a swap.
+
+The following C++ example assumes a running preview, already loaded assets and a mesh with a `spine_03` bone. Check both return values. If an attachment fails the new character remains on display.
+
+```cpp
+#include "VaCuusScenePreviewComponent.h"
+
+bool InspectOutfit(UVaCuusScenePreviewComponent* Preview, USkeletalMesh* Body,
+                   UAnimSequence* Idle, UStaticMesh* Pack)
+{
+    if (!Preview->SetPreviewCharacter(Body, Idle, true, 1.f))
+    {
+        return false;
+    }
+    Preview->SetPreviewCamera(1.6f, FVector2D(0, 32));
+    return Preview->SetPreviewEquipment(TEXT("Backpack"), Pack, TEXT("spine_03"),
+                                        FTransform::Identity);
+}
+```
+
+The preview accepts non-additive `UAnimSequence` assets with the same skeleton as the mesh. It samples poses at capture cadence and pauses while the measured image is absent or fully offscreen. A paused portrait can keep its last capture when nothing else moves. Use this path for menu poses and inspection. Animation Blueprints, montages, cloth simulation and gameplay notify handling are outside its scope.
+
+### Try the Northbound scout
+
+Run `vacuus.Feature camp` in a development game viewport. Choose **Sunburst**, **Icebreaker** or **Afterglow**, then turn the scout and zoom in to inspect the gear. The [Basecamp document](../../Content/DevUI/Basecamp/camp.rml) sends the following events to the [sample actor](../../Source/VaCuusRender/Private/VaCuusBasecamp.cpp).
+
+```js
+vacuus.emit('outfit', {index: 1});
+vacuus.emit('inspect', {yaw: -42, pitch: 0, spin: 0, zoom: 1.6, panX: 0, panY: 32});
+```
+
+The sample uses eleven articulated rigid parts and a custom `AdvancePreviewPose` override. The scout blinks, breathes and looks around while hair and scarf move in the wind. The boots stay planted. This approach lets the same mesh data travel between supported Unreal versions. For an existing rigged character, use **Set Preview Character** above.
+
+Unreal displays the live `unreal://vacuus-scout` capture at measure ID 73. The standalone preview uses three transparent stills per outfit. To regenerate both the mesh data and stills from the original geometry, run `blender -b --factory-startup --python Tools/Basecamp/scout.py` from the plugin root of the source repository. Blender is only needed to regenerate these assets.
+
 ## Attach Niagara effects to UI elements
 
 The preview accepts Unreal's `UFXSystemComponent` base class. Projects that use Niagara can pass **Niagara Component** directly. VaCuus has no Niagara module dependency. Several emitters can share a single transparent overlay and camera. For example, put the following inside a positioned panel.
@@ -75,11 +120,13 @@ The preview accepts Unreal's `UFXSystemComponent` base class. Projects that use 
 
 In C++, an existing `UFXSystemComponent* Sparks` can follow the button with `Preview->BindPreviewEffect(Sparks, 7, FVector2D(0.5, 0.5))`. Only game code that explicitly uses Niagara types needs the Niagara dependency. Use the same view for the overlay and all target IDs.
 
-The capture plane spans 200 Unreal units on its shorter side. In this example the button center is at (280, 110) inside a 512 × 256 overlay. The emitter sits at local (0, 18.75, 14.0625). Positive Y goes right and positive Z goes up. A missing target or a target outside the image removes that effect from the capture until it returns. Use [unique measure IDs](ui-recipes.md#read-wrapped-label-sizes-on-the-game-thread). Measurements are unclipped, axis-aligned border boxes from the latest published layout. Allow a frame for changes and avoid padding, borders, cropping or rotations on the overlay image.
+At zoom 1 the capture plane spans 200 Unreal units on its shorter side. In this example the button center is at (280, 110) inside a 512 × 256 overlay. The emitter sits at local (0, 18.75, 14.0625). Positive Y goes right and positive Z goes up. A missing target or a target outside the image removes that effect from the capture until it returns. Use [unique measure IDs](ui-recipes.md#read-wrapped-label-sizes-on-the-game-thread). Measurements are unclipped, axis-aligned border boxes from the latest published layout. Allow a frame for changes and avoid padding, borders, cropping or rotations on the overlay image.
 
 ### Capture cost and transparency
 
 Each active preview owns one HDR render target, one scene capture and one image key. A 512 × 512 RGBA16F target uses about 2 MiB before renderer working storage. **Max Frames Per Second** defaults to 30. Zero removes the cap. Static items capture only after changes. Visible bound effects request an update at each allowed tick, including effects whose simulation has stopped. Unbind them to return to a static preview. Use **Get Capture Count** to check your setup.
+
+To reduce jagged edges, give the image more source pixels than its screen size. Basecamp uses a 1024 × 1024 target (8 MiB) for a 680 × 680 portrait. When shrinking a scene capture, the UI shader samples four locations across each destination pixel before color conversion. At native size or larger it takes one bilinear sample. This requires no extra render target or capture pass.
 
 The camera uses `SCS_SceneColorHDR`. VaCuus converts inverse opacity to coverage and encodes the linear color when it samples the texture. A custom capture can use the same path with `EVaCuusTextureEncoding::EncodeFromLinear` and `EVaCuusTextureAlpha::SceneCapture`. For translucent particles, test the actual material and rendering path on your target platform. An additive emitter can contribute light without changing coverage.
 
@@ -116,4 +163,4 @@ A panel retains its last image and resources while paused. The model queue, JS t
 
 ## Verification
 
-Run the `VaCuus.Scene` Unreal automation group. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. A NullRHI run omits pixel assertions.
+Run the `VaCuus.Scene` Unreal automation group. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. **Character** samples a walk clip on the engine tutorial mesh and checks a hand bone, its attached prop, playback controls and the camera. **Basecamp** exercises the packaged scout data, pose changes and inventory events. On a rendering RHI it checks that the jacket changes color in the UI itself and the reduced silhouette has partial coverage along its edges. A NullRHI run omits pixel assertions.

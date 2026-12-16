@@ -164,6 +164,7 @@ public class VaCuusRender : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[] {
 			"Json",
+			"MoviePlayer",
 			// FPlatformApplicationMisc::RequiresVirtualKeyboard, the runtime signal
 			// SVaCuusWidget::TickVirtualKeyboard arbitrates the IME and the on-screen
 			// keyboard with (the same one SlateEditableTextLayout.cpp:879 uses). Engine

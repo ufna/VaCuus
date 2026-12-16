@@ -71,7 +71,8 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
       <a class="text-btn" href="/showcase#features">All features <Icon name="arrow"/></a>
     </div>
     <CaptureGrid featured />
-    <p class="caption">VaCuus 2.0 / <a href="/docs/agent-tools">Connect an agent to a running game</a>, <a href="/docs/advanced-game-ui">browse 10,000 inventory items</a> or <a href="/docs/scene-integration">rotate a live 3D model</a>.</p>
+    <p class="caption">On master after 2.0.0 / <a href="/docs/basecamp">Outfit the scout</a> or <a href="/ai#expedition-basecamp">watch the Basecamp tour</a>.</p>
+    <p class="caption">VaCuus 2.0 / <a href="/docs/scene-integration">Rotate a live 3D model</a>, <a href="/docs/advanced-game-ui">browse 10,000 inventory items</a> or <a href="/docs/agent-tools">connect an agent to a running game</a>.</p>
   </section>
 
   <Workflow />

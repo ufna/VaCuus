@@ -3,6 +3,8 @@
 #include "Misc/AutomationTest.h"
 
 #include "VaCuus.h"
+#include "VaCuusBasecamp.h"
+#include "VaCuusBasecampHero.h"
 #include "VaCuusCommandBuffer.h"
 #include "VaCuusDefines.h"
 #include "VaCuusPanelScheduler.h"
@@ -15,11 +17,16 @@
 #include "VaCuusWorldSink.h"
 #include "VaCuusWorldSubsystem.h"
 
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Engine/SkeletalMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #if WITH_EDITOR
+#include "AssetCompilingManager.h"
 #include "StaticMeshCompiler.h"
 #endif
 #if __has_include("FXSystemComponent.h")
@@ -35,8 +42,11 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/App.h"
+#include "Misc/EngineVersionComparison.h"
 #include "Misc/ScopeExit.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "RHI.h"
 #include "RHIGPUReadback.h"
 #include "RenderingThread.h"
@@ -1431,6 +1441,9 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 		if (!TestTrue(TEXT("Anchor moved"), Load(44))) return false;
 		Tick(.1f);
 		TestTrue(TEXT("Niagara follows a new layout"), FX->GetRelativeLocation().Equals(FVector(0, -50, 50)));
+		Preview->SetPreviewCamera(2.f, FVector2D(8, 20));
+		Tick(.1f);
+		TestTrue(TEXT("Effects stay anchored after zoom and pan"), FX->GetRelativeLocation().Equals(FVector(0, -17, 45)));
 		Preview->BindPreviewEffect(FX, 99);
 		Tick(.1f);
 		TestFalse(TEXT("A missing anchor clears the old effect"), Camera->ShowOnlyComponents.Contains(FX));
@@ -1462,5 +1475,285 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 	FlushRenderingCommands();
 	return true;
 }
+
+#if WITH_EDITOR
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusSceneCharacterTest, "VaCuus.Scene.Character",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusSceneCharacterTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusWorldComponentTest;
+	if (!SuiteViable(*this)) return true;
+	FWorldFixture Fixture;
+	if (!Fixture.Init(*this)) return false;
+	UWorld* World = Fixture.GetWorld();
+	const TCHAR* BodyPath = TEXT("/Engine/Tutorial/SubEditors/TutorialAssets/Character/TutorialTPP.TutorialTPP");
+	const TCHAR* ClipPath = TEXT("/Engine/Tutorial/SubEditors/TutorialAssets/Character/Tutorial_Walk_Fwd.Tutorial_Walk_Fwd");
+	USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, BodyPath);
+	UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, ClipPath);
+	auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	auto* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (!TestNotNull(TEXT("Engine tutorial skeletal mesh"), Body) || !TestNotNull(TEXT("Walk clip"), Clip) ||
+		!TestNotNull(TEXT("First equipment"), Cube) || !TestNotNull(TEXT("Second equipment"), Sphere)) return false;
+	UObject* Inputs[] = {Body, Clip, Cube, Sphere};
+	FAssetCompilingManager::Get().FinishCompilationForObjects(Inputs);
+
+	AActor* Owner = World->SpawnActor<AActor>();
+	auto* Preview = NewObject<UVaCuusScenePreviewComponent>(Owner);
+	Owner->SetRootComponent(Preview);
+	Preview->RegisterComponent();
+	const float Duration = Clip->GetPlayLength();
+	const FString Key(TEXT("character-automation"));
+	TestTrue(TEXT("Character can be configured before starting"), Preview->SetPreviewCharacter(Body, Clip, true, 1));
+	if (!TestTrue(TEXT("Start a live portrait"), Preview->StartPreview(Key, FIntPoint(128, 128)))) return false;
+	ON_SCOPE_EXIT
+	{
+		Preview->UnregisterComponent();
+		FlushRenderingCommands();
+	};
+	auto* Subject = Preview->GetPreviewCharacterComponent();
+	auto* Camera = Owner->FindComponentByClass<USceneCaptureComponent2D>();
+	if (!TestNotNull(TEXT("Registered skinned component"), Subject) || !TestNotNull(TEXT("Portrait camera"), Camera)) return false;
+	Preview->MaxFramesPerSecond = 0;
+	auto Tick = [Preview](float Seconds)
+	{
+		Preview->TickComponent(Seconds, LEVELTICK_All, &Preview->PrimaryComponentTick);
+	};
+	Tick(0);
+	TestTrue(TEXT("Animation is sampled by the preview clock"), Preview->IsPreviewAnimationPlaying() &&
+		!Subject->IsComponentTickEnabled() && Subject->GetSingleNodeInstance() &&
+		Subject->GetSingleNodeInstance()->GetCurrentAsset() == Clip);
+#if !UE_VERSION_OLDER_THAN(5, 8, 0)
+	TestTrue(TEXT("The preview suppresses gameplay notify dispatch"), Subject->bSuppressNotifyEventDispatch);
+#endif
+	TestTrue(TEXT("Character cannot interfere with the game camera or collisions"),
+		Subject->bVisibleInSceneCaptureOnly && Subject->GetCollisionEnabled() == ECollisionEnabled::NoCollision &&
+		Camera->ShowOnlyComponents.Contains(Subject));
+	const FName Slot(TEXT("badge"));
+	const FName Hand(TEXT("hand_r"));
+	const FTransform Fit(FQuat::Identity, FVector(0, 0, 2), FVector(.1));
+	if (!TestTrue(TEXT("Equipment attaches to an actual bone"), Preview->SetPreviewEquipment(Slot, Cube, Hand, Fit))) return false;
+	auto* Badge = Preview->GetPreviewEquipment(Slot);
+	if (!TestNotNull(TEXT("Equipped object"), Badge)) return false;
+	TestTrue(TEXT("The subject owns the attachment transform"), Badge->GetAttachParent() == Subject &&
+		Badge->GetAttachSocketName() == Hand && Badge->GetRelativeTransform().Equals(Fit) &&
+		Camera->ShowOnlyComponents.Contains(Badge) && Badge->bVisibleInSceneCaptureOnly);
+	const FTransform StartHand = Subject->GetSocketTransform(Hand);
+	const FTransform StartBadge = Badge->GetComponentTransform();
+	Tick(Duration * .33f);
+	TestFalse(TEXT("The sampled pose changes the actual hand bone"), Subject->GetSocketTransform(Hand).Equals(StartHand, .001f));
+	TestFalse(TEXT("The accessory follows the animated hand"), StartBadge.Equals(Badge->GetComponentTransform(), .001f));
+	TestTrue(TEXT("Playback advances at the requested rate"), FMath::IsNearlyEqual(Subject->GetPosition(), Duration * .33f, .001f));
+	TestFalse(TEXT("A missing socket is refused"), Preview->SetPreviewEquipment(Slot, Sphere, TEXT("absent-socket"), Fit));
+	TestTrue(TEXT("A failed swap preserves the old item"), Preview->GetPreviewEquipment(Slot) == Badge);
+	TestTrue(TEXT("Replace by slot"), Preview->SetPreviewEquipment(Slot, Sphere, Hand, Fit));
+	TestTrue(TEXT("Only the replacement survives"), Preview->GetPreviewEquipment(Slot)->GetStaticMesh() == Sphere &&
+		!IsValid(Badge) && Camera->ShowOnlyComponents.Num() == 3);
+
+	Preview->SetPreviewAnimationPaused(true);
+	Preview->SeekPreviewAnimation(Duration * .7f);
+	Tick(.1f);
+	TestTrue(TEXT("Seek applies while paused"), FMath::IsNearlyEqual(Subject->GetPosition(), Duration * .7f, .001f));
+	const auto PausedCaptures = Preview->GetCaptureCount();
+	Tick(.25f);
+	TestEqual(TEXT("An idle pose needs no new capture"), Preview->GetCaptureCount(), PausedCaptures);
+	Preview->SetPreviewAnimationPaused(false);
+	Tick(Duration * .55f);
+	TestTrue(TEXT("Loop preserves the remainder"), FMath::IsNearlyEqual(Subject->GetPosition(), Duration * .25f, .001f));
+	TestTrue(TEXT("Change to one-shot playback"), Preview->PlayPreviewAnimation(Clip, false, 2.f));
+	Tick(Duration * .6f);
+	TestTrue(TEXT("One-shot holds its last frame"), !Preview->IsPreviewAnimationPlaying() &&
+		FMath::IsNearlyEqual(Preview->GetPreviewAnimationTime(), Duration, .001f));
+	TestFalse(TEXT("Invalid playback rate rejected"), Preview->PlayPreviewAnimation(Clip, false, -1));
+	TestFalse(TEXT("A missing character cannot replace the subject"), Preview->SetPreviewCharacter(nullptr));
+	TestTrue(TEXT("An invalid swap preserves the current subject"), Preview->GetPreviewCharacterComponent() == Subject);
+	TestTrue(TEXT("A null animation requests the reference pose"), Preview->PlayPreviewAnimation(nullptr));
+	Tick(.05f);
+	TestTrue(TEXT("The reference pose keeps its equipment and has no clip"),
+		!Preview->IsPreviewAnimationPlaying() && Subject->GetSingleNodeInstance() &&
+		!Subject->GetSingleNodeInstance()->GetCurrentAsset() &&
+		Preview->GetPreviewEquipment(Slot) != nullptr);
+	TestTrue(TEXT("The player can explicitly clear a slot"),
+		Preview->SetPreviewEquipment(Slot, nullptr, NAME_None, FTransform::Identity) &&
+		!Preview->GetPreviewEquipment(Slot) && Camera->ShowOnlyComponents.Num() == 2);
+	TestTrue(TEXT("Another item can attach at the subject root"),
+		Preview->SetPreviewEquipment(Slot, Cube, NAME_None, Fit));
+	Preview->SetPreviewCamera(2.f, FVector2D(8, 24));
+	Preview->RotatePreview(20, 10);
+	Tick(.1f);
+	TestTrue(TEXT("Zoom changes the real projection and pan moves the camera"), Camera->FOVAngle < 20 &&
+		Camera->GetRelativeLocation().Equals(FVector(-300, 8, 24)));
+	TestTrue(TEXT("Rotation applies to the character too"), Subject->GetRelativeRotation().Equals(FRotator(10, 20, 0)));
+	Preview->SetPreviewMesh(Cube);
+	TestTrue(TEXT("A static item retires the character and the entire loadout"), !Preview->GetPreviewCharacterComponent() &&
+		!Preview->GetPreviewEquipment(Slot) && Camera->ShowOnlyComponents.Num() == 1 && !IsValid(Subject));
+	TestTrue(TEXT("The image key stays stable across a character switch"),
+		FVaCuusTextureRegistry::IsRegisteredTexture(Key, Preview->GetPreviewTexture()));
+	return true;
+}
+#endif
+
+#if !UE_BUILD_SHIPPING
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusSceneScoutTest, "VaCuus.Scene.Basecamp",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusSceneScoutTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusWorldComponentTest;
+	using namespace VaCuusWorldMipsGPU;
+	if (!SuiteViable(*this)) return true;
+	FVaCuusModule& Module = FVaCuusModule::Get();
+	auto* Thread = Module.GetOrStartUIThread();
+	if (!TestNotNull(TEXT("UI thread"), Thread)) return false;
+	ON_SCOPE_EXIT { Module.StopUIThread(); };
+	FWorldFixture Fixture;
+	if (!Fixture.Init(*this)) return false;
+	UWorld* World = Fixture.GetWorld();
+	auto* Panel = NewObject<UVaCuusWorldComponent>(World->SpawnActor<AActor>());
+	Panel->DrawSize = FIntPoint(128, 128);
+	Panel->bGenerateMips = false;
+	Panel->RegisterComponentWithWorld(World);
+	UVaCuusView* View = Panel->GetView();
+	if (!TestNotNull(TEXT("View"), View)) return false;
+	AActor* Owner = VaCuusBasecamp::SpawnHero(World, View);
+	if (!TestNotNull(TEXT("Built the scout from the shipped model data"), Owner)) return false;
+	ON_SCOPE_EXIT
+	{
+		Owner->Destroy();
+		Panel->UnregisterComponent();
+		RunFrames(*Thread, 2);
+		FlushRenderingCommands();
+	};
+	auto* Hero = Owner->FindComponentByClass<UVaCuusBasecampHero>();
+	if (!TestNotNull(TEXT("Live scout"), Hero)) return false;
+	if (FApp::CanEverRender() && !GUsingNullRHI)
+	{
+		auto* Jacket = Hero->GetPreviewEquipment(TEXT("torso"));
+		UMaterialInterface* Material = Jacket ? Jacket->GetMaterial(0) : nullptr;
+		if (!TestNotNull(TEXT("Baked color material"), Material)) return false;
+		// In this synchronous fixture no editor tick can finish an on-demand
+		// shader before the readback (MaterialInterface.cpp:2637-2650).
+		Material->EnsureIsComplete();
+	}
+	// Match the live command. The first draw must see an already registered texture.
+	const FString Ready = Thread->HasScriptHost() ? TEXT("<script>vacuus.basecampReady=function(){};</script>") : TEXT("");
+	View->LoadDocumentFromMemory(FString::Printf(TEXT("<rml><head>%s<style>body,img{display:block;width:128px;height:128px;}")
+		TEXT("</style></head><body><img vacuus-measure=\"73\" src=\"unreal://vacuus-scout\"/></body></rml>"), *Ready));
+	if (!TestTrue(TEXT("Initial layout"), RunFrames(*Thread, 3))) return false;
+	View->PollStatus();
+	const auto Tick = [&](float Seconds)
+	{
+		++GFrameCounter;
+		Hero->TickComponent(Seconds, LEVELTICK_All, &Hero->PrimaryComponentTick);
+		return RunFrames(*Thread, 2);
+	};
+	if (!TestTrue(TEXT("First capture"), Tick(.1f))) return false;
+	const FName Head(TEXT("head"));
+	const FName Pack(TEXT("pack"));
+	const FName Goggles(TEXT("goggles"));
+	if (!TestNotNull(TEXT("Head mesh"), Hero->GetPreviewEquipment(Head)) ||
+		!TestNotNull(TEXT("Pack mesh"), Hero->GetPreviewEquipment(Pack)) ||
+		!TestNotNull(TEXT("Goggles mesh"), Hero->GetPreviewEquipment(Goggles))) return false;
+	const FTransform Rest = Hero->GetPreviewEquipment(Head)->GetRelativeTransform();
+	Tick(.48f);
+	TestFalse(TEXT("The head moves independently of the feet"), Rest.Equals(
+		Hero->GetPreviewEquipment(Head)->GetRelativeTransform(), .001f));
+	TestTrue(TEXT("No skating"), Hero->GetPreviewEquipment(TEXT("boots"))->GetRelativeTransform().Equals(FTransform::Identity));
+	UStaticMesh* InitialPack = Hero->GetPreviewEquipment(Pack)->GetStaticMesh();
+	UStaticMesh* InitialGoggles = Hero->GetPreviewEquipment(Goggles)->GetStaticMesh();
+	TestTrue(TEXT("Render-only gear opts out of triangle collision cooking"), InitialPack &&
+		InitialPack->GetBodySetup() && InitialPack->GetBodySetup()->bNeverNeedsCookedCollisionData);
+	auto Send = [View](FName Name, const FString& Key, double Number)
+	{
+		TArray<FVaCuusJsKeyValue> Payload;
+		auto& Field = Payload.AddDefaulted_GetRef();
+		Field.Key = Key;
+		Field.Value = FVaCuusJsValue::MakeNumber(Number);
+		View->OnJsEvent.Broadcast(Name, Payload);
+	};
+	const auto Read = [&]()
+	{
+		FMipReadback Pixels;
+		if (FApp::CanEverRender() && !GUsingNullRHI)
+		{
+			auto* Resource = Panel->GetRenderTarget()->GameThread_GetRenderTargetResource();
+			ENQUEUE_RENDER_COMMAND(VaCuusScoutPixels)([&Pixels, Resource](FRHICommandListImmediate& RHICmdList)
+			{
+				if (Resource && Resource->GetRenderTargetTexture())
+				{
+					Pixels = ReadMip(RHICmdList, Resource->GetRenderTargetTexture(), 0);
+				}
+			});
+			FlushRenderingCommands();
+		}
+		return Pixels;
+	};
+	const FMipReadback Orange = Read();
+	const auto FirstPublished = View->GetFramesPublished();
+	Send(TEXT("outfit"), TEXT("index"), 1);
+	TestEqual(TEXT("The inventory event selects Icebreaker"), Hero->GetOutfitIndex(), 1);
+	Tick(.1f);
+	TestTrue(TEXT("Backpack and goggles both changed"), Hero->GetPreviewEquipment(Pack)->GetStaticMesh() != InitialPack &&
+		Hero->GetPreviewEquipment(Goggles)->GetStaticMesh() != InitialGoggles);
+	TestTrue(TEXT("New outfit reaches the UI thread"), View->GetFramesPublished() > FirstPublished);
+	const FMipReadback Blue = Read();
+	if (FApp::CanEverRender() && !GUsingNullRHI)
+	{
+		if (!TestTrue(TEXT("Read both UI surfaces"), Orange.bRead && Blue.bRead)) return false;
+		int32 Sunburst = 0, Icebreaker = 0, Changed = 0, Opaque = 0;
+		int32 FineCoverage = 0;
+		for (int32 I = 0; I < Orange.Pixels.Num(); ++I)
+		{
+			const FColor A = Orange.Pixels[I], B = Blue.Pixels[I];
+			const bool bWarm = A.A > 240 && A.R > A.B + 40;
+			const bool bCold = B.A > 240 && B.B > B.R + 40;
+			Sunburst += bWarm;
+			Icebreaker += bCold;
+			Changed += bWarm && bCold;
+			Opaque += B.A > 240;
+			// At exactly 8:1 a single bilinear sample of this opaque mesh can
+			// only cover 0, 1/4, 1/2, 3/4 or all of a pixel. Look for an actual
+			// intermediate edge coverage after the scene downsample.
+			const int32 Remainder = A.A % 64;
+			FineCoverage += Remainder > 8 && Remainder < 56;
+		}
+		AddInfo(FString::Printf(TEXT("Scout coverage %d, opaque %d, orange %d, blue %d, orange to blue %d, chest %s to %s"),
+			FineCoverage, Opaque, Sunburst, Icebreaker, Changed,
+			*Orange.At(61, 59).ToString(), *Blue.At(61, 59).ToString()));
+		TestTrue(TEXT("An outfit swap recolors the actual jacket in UI pixels"), Changed > 100);
+		TestTrue(TEXT("Capture keeps the portrait corners clear"), Blue.At(1,1).A < 8);
+		TestTrue(TEXT("Reduced portrait retains subpixel silhouette coverage"), FineCoverage > 24);
+	}
+	Send(TEXT("outfit"), TEXT("index"), 2);
+	TestEqual(TEXT("Afterglow is available"), Hero->GetOutfitIndex(), 2);
+	Send(TEXT("outfit"), TEXT("index"), 0.5);
+	TestEqual(TEXT("Fractional indexes cannot select an outfit"), Hero->GetOutfitIndex(), 2);
+	Send(TEXT("inspect"), TEXT("yaw"), -42);
+	TestTrue(TEXT("Inspection rotates the full outfit"), FMath::IsNearlyEqual(Hero->GetPreviewMeshComponent()->GetRelativeRotation().Yaw, -54., .001));
+	Send(TEXT("inspect"), TEXT("zoom"), 1.6);
+	Send(TEXT("inspect"), TEXT("panY"), 32);
+	TestTrue(TEXT("Independent inspect messages preserve the previous field"),
+		FMath::IsNearlyEqual(Hero->CameraZoom, 1.6f) && Hero->CameraOffset.Equals(FVector2D(0, 32)));
+	Send(TEXT("outfit"), TEXT("index"), 0);
+	TestTrue(TEXT("Returning to the first outfit reuses its mesh"), Hero->GetPreviewEquipment(Pack)->GetStaticMesh() == InitialPack);
+	if (Thread->HasScriptHost())
+	{
+		auto* UI = Fixture.GameInstance->GetSubsystem<UVaCuusSubsystem>();
+		if (!TestNotNull(TEXT("Game instance UI"), UI)) return false;
+		View->LoadDocumentFromMemory(TEXT("<rml><head><script>"
+			"vacuus.basecampReady=function(){vacuus.emit('outfit',{index:1});};"
+			"</script></head><body/></rml>"));
+		if (!TestTrue(TEXT("New Basecamp document loaded"), RunFrames(*Thread, 3))) return false;
+		View->PollStatus();
+		TestTrue(TEXT("Reload resets the turntable to the document's Front angle"),
+			FMath::IsNearlyEqual(Hero->GetPreviewMeshComponent()->GetRelativeRotation().Yaw, -12., .001));
+		UI->PumpUIFrame();
+		if (!TestTrue(TEXT("Ready callback reached JS"), RunFrames(*Thread, 3))) return false;
+		UI->Tick(.016f);
+		TestEqual(TEXT("An outfit request returned from JS through the game event queue"), Hero->GetOutfitIndex(), 1);
+	}
+	return true;
+}
+#endif
 
 #endif	// WITH_DEV_AUTOMATION_TESTS

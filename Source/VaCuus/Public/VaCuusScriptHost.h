@@ -82,6 +82,11 @@ public:
 	 */
 	virtual void OnDocumentClosing(uint32 ViewId) = 0;
 
+#if WITH_EDITOR
+	/** UI thread. Scope a same-file editor handoff to the synchronous close/ready pair, if any. */
+	virtual void WithLiveReloadState(uint32 /*ViewId*/, TFunctionRef<void()> Load) { Load(); }
+#endif
+
 	/**
 	 * A new translation table has been installed; dispatch point for `vacuus.onLanguageChanged`
 	 * in every live view context. Tag is whatever the pusher labelled the table with, carried

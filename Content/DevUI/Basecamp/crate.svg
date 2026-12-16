@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+ <defs>
+  <linearGradient id="steel" x1="0" x2=".22" y1="0" y2="1">
+   <stop stop-color="#4f5c99"/><stop offset="1" stop-color="#131837"/>
+  </linearGradient>
+  <linearGradient id="gold" x1=".2" x2=".7" y1="0" y2="1">
+   <stop stop-color="#fff5a8"/><stop offset=".35" stop-color="#ffce39"/><stop offset="1" stop-color="#ff7c15"/>
+  </linearGradient>
+  <linearGradient id="felt" x1="0" x2=".22" y1="0" y2="1">
+   <stop stop-color="#c92959"/><stop offset="1" stop-color="#671a50"/>
+  </linearGradient>
+ </defs>
+ <path fill="#0c1232" d="M19 97L99 80L296 98L295 177L283 191L220 225L36 202L21 185Z"/>
+ <path fill="url(#felt)" d="M28 103L113 84L288 102L216 148Z"/>
+ <path fill="url(#steel)" stroke="#09142b" stroke-width="3" d="M26 104L214 125L214 217L46 197L27 180Z"/>
+ <path fill="#23204f" d="M216 126L292 103L289 177L222 215Z"/>
+ <g fill="#0f1232">
+  <path d="M50 130L192 144V188L48 172Z"/>
+  <path d="M237 136L273 126V167L235 186Z"/>
+ </g>
+ <g fill="url(#gold)" stroke="#190f31" stroke-linejoin="round" stroke-width="3">
+  <path d="M18 96L217 115L298 94V116L217 142L18 120Z"/>
+  <path d="M20 111L52 114L57 176L80 179L81 204L34 199L19 187Z"/>
+  <path d="M168 188L191 191L190 131L218 135L240 128L236 187L259 176V202L221 225L167 218Z"/>
+  <path d="M269 121L296 112L295 184L271 197Z"/>
+  <path d="M57 159L91 163V173L58 169ZM150 169L184 173V183L150 179Z"/>
+ </g>
+ <path fill="#c75c1b" d="M219 141L238 135L235 191L257 179V201L222 222ZM272 122L295 115L292 181L272 195ZM220 123L297 100V112L218 137Z"/>
+ <path fill="#fff69f" d="M16 99L216 117L296 96L298 101L216 125L16 107ZM34 123L46 125L49 175L40 174ZM197 141L210 144L211 193L201 191Z"/>
+ <path fill="#181e38" stroke="#f59425" stroke-width="6" d="M79 115L153 123L154 170L120 195L79 166Z"/>
+ <path fill="#32dcee" d="M117 129L126 145L143 150L126 158L119 177L110 156L92 145L112 143Z"/>
+ <path fill="#f3ffff" d="M117 131L120 145L138 150L120 151L118 167L115 151L101 146L115 147Z"/>
+ <g fill="#481b35"><circle cx="35" cy="188" r="4"/><circle cx="208" cy="211" r="4"/><circle cx="230" cy="205" r="4"/><circle cx="280" cy="174" r="4"/></g>
+</svg>

@@ -56,6 +56,19 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
 > Breaking API changes are reserved for major versions and documented in release notes.
 
+## On master after 2.0.0
+
+Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
+Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour](https://vacuus.ufna.dev/northbound/basecamp.mp4).
+For these features, build the plugin and Preview from the same checkout.
+
+| Task | Start here |
+| --- | --- |
+| Give an agent a real screen to fix | [Generate TypeScript from Unreal](docs/buyer/project-tools.md), [record a scenario](docs/buyer/capture.md) and [audit its layout, motion and artwork](docs/buyer/visual-audit.md). |
+| Build a playable menu | Combine [radial input, inventory and dialogue](docs/buyer/gameplay-systems.md) with [controller cues and loading screens](docs/buyer/feedback-loading.md). |
+| Iterate in a running game | [Keep state on reload and profile a view](docs/buyer/runtime-iteration.md). [Pack sprites and generate theme tokens](docs/buyer/assets-and-tokens.md). |
+| Connect a project | [Bind GAS or MVVM](docs/buyer/model-integrations.md) and [route local multiplayer, touch and VR input](docs/buyer/multiplayer-input.md). |
+
 ## VaCuus 2.0
 
 | Try it | What to look for |

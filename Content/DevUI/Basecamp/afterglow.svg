@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="160" height="160" viewBox="0 0 160 160">
+ <defs>
+  <linearGradient id="shell" x1="0" x2=".28" y1="0" y2="1">
+   <stop stop-color="#ff9a98"/><stop offset=".35" stop-color="#ff5275"/><stop offset="1" stop-color="#d41263"/>
+  </linearGradient>
+  <linearGradient id="lining" x1="0" x2="0" y1="0" y2="1">
+   <stop stop-color="#081529"/><stop offset="1" stop-color="#334d68"/>
+  </linearGradient>
+  <g id="arm" stroke="#0f1937" stroke-width="2.6" stroke-linejoin="round">
+   <path fill="url(#shell)" d="M56 37L43 36L22 48L7 117L9 128L27 135L45 95Z"/>
+   <path fill="#790b64" stroke="none" d="M41 54L39 68L29 90L26 111L17 125L26 131L45 88Z"/>
+   <path fill="#14293d" d="M8 113L30 121L26 135L6 129Z"/>
+   <path fill="none" stroke="#fdd790" d="M9 115L29 122"/>
+   <path fill="none" stroke="#d41263" d="M20 70L38 75M16 90L34 97"/>
+   <path fill="none" stroke="#f3f5ff" stroke-width="3" d="M22 61L39 66"/>
+   <path fill="#283858" d="M40 43L46 49L40 63L20 57L24 48Z"/>
+  </g>
+ </defs>
+ <use xlink:href="#arm"/><use xlink:href="#arm" transform="translate(160 0) scale(-1 1)"/>
+ <path stroke="#102037" stroke-width="3" fill="url(#shell)" d="M44 38L52 17Q76 4 108 17L116 38L121 60L117 89L120 136Q83 151 40 136L43 89L39 59Z"/>
+ <path fill="#790b64" d="M43 69L51 89L55 135L42 135L46 90ZM116 69L109 89L103 135L118 135L114 90Z"/>
+ <path fill="#193044" d="M42 130Q80 136 119 130V140Q82 150 41 140Z"/>
+ <path stroke="#ff9a98" fill="none" stroke-width="2" d="M44 132Q83 139 116 132"/>
+ <path fill="none" stroke="#790b64" stroke-width="2" d="M44 83Q79 90 116 83M44 102Q79 109 116 102M44 120Q79 127 116 120"/>
+ <path fill="none" stroke="#132a45" stroke-width="5" d="M61 95L51 115M99 95L109 115"/>
+ <path fill="none" stroke="#ff9a98" stroke-width="2" d="M61 91L50 112M99 91L110 112"/>
+ <path fill="#243150" d="M42 49L80 60L118 49L115 54L80 65L44 55Z"/>
+ <path fill="url(#lining)" stroke="#071a33" stroke-width="3" d="M47 29L54 19Q76 11 106 19L113 29L99 50H61Z"/>
+ <path fill="#790b64" d="M56 29L62 25Q80 19 98 25L104 29L98 38L87 29H71L60 38Z"/>
+ <path fill="#152746" stroke="#112233" stroke-width="2" d="M44 29L49 23L80 38L111 23L116 29L107 47L80 58L53 47Z"/>
+ <path fill="none" stroke="#ff9a98" stroke-width="3" d="M47 25L80 41L113 25"/>
+ <path stroke="#13203b" stroke-width="6" d="M80 40V140"/>
+ <path stroke="#c6dee4" stroke-width="1" d="M80 42V140"/>
+ <path stroke="#f7c94d" stroke-width="4" d="M80 57V67"/>
+ <path fill="none" stroke="#eaf4ea" stroke-width="3" d="M59 45V67M102 45V55"/>
+ <path fill="#fcfff3" fill-rule="evenodd" d="M101 57L90 69H98L95 79L110 65H102L106 57Z"/>
+</svg>
