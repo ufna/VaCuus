@@ -50,7 +50,7 @@ function Route({progress, started, toggle}: {progress: number; started: boolean;
 				{id:'flag', label:'Summit', x:large ? 499 : 545, y:102, distance:Math.round((1-progress)*4140),
 					visible:true, behind:false, offscreen:false, angle:0},
 			]}}/>
-			<div id="beacon" style={{left:x + 'px', top:y + 'px'}}><div id="core"/></div>
+			<svg id="beacon" src="beacon.svg" aria-hidden="true" style={{left:x + 'px', top:y + 'px'}}/>
 		</div>
 		<div id="telemetry">
 			<div id="route-label">ASCENT PROFILE</div>

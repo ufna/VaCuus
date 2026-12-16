@@ -19,8 +19,7 @@ img, svg { pointer-events:none; }
 #pages { height:102px; padding:24px 28px 20px; border-bottom:2px #244268; flex-wrap:nowrap; }
 #pages .vc-tab { flex:1 1 0px; font-size:1.08em; line-height:52px; padding:0; }
 #nav { position:absolute; left:-740px; top:320px; width:660px; height:500px; }
-#beacon { position:absolute; width:44px; height:44px; border:2px #ffffff; border-radius:22px; transform:translate(-50%, -50%); background-color:#031c46bb; }
-#core { margin:8px; width:24px; height:24px; background-color:#ffde20; border-radius:12px; }
+#beacon { position:absolute; width:48px; height:48px; transform:translate(-50%, -50%); }
 #stations .vc-marker { font-size:1.35em; border-bottom:3px #6feaff; }
 #telemetry, .page { position:absolute; top:104px; left:0; width:100%; height:696px; padding:30px 44px; overflow-y:auto; }
 #route-label { font-size:1em; color:#a0c4ea; letter-spacing:3px; }
