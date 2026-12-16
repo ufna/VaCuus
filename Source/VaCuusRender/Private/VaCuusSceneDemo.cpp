@@ -10,6 +10,7 @@
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
+#include "UObject/Package.h"
 #endif
 
 namespace VaCuusM1HUD

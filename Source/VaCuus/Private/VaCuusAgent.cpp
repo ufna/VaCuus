@@ -11,6 +11,7 @@
 #include "VaCuusInputDevice.h"
 #include "Containers/Ticker.h"
 #include "Dom/JsonObject.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonSerializer.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
