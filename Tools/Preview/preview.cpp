@@ -102,7 +102,20 @@ private:
     static fs::path SharedRoot()
     {
 #ifdef _WIN32
-        if (const auto* path = _wgetenv(L"VACUUS_DEVUI")) return fs::weakly_canonical(path);
+        if (const auto* path = _wgetenv(L"VACUUS_DEVUI")) {
+            // Rust canonicalize() returns verbatim paths. MinGW weakly_canonical
+            // treats the device prefix as a network server, even for a local drive.
+            std::wstring root(path);
+            if (root.compare(0, 8, L"\\\\?\\UNC\\") == 0)
+                root.replace(0, 8, L"\\\\");
+            else if (root.compare(0, 4, L"\\\\?\\") == 0 && root.size() >= 7 && root[5] == L':' && root[6] == L'\\')
+                root.erase(0, 4);
+            std::error_code ec;
+            const auto resolved = fs::weakly_canonical(root, ec);
+            if (!ec && !resolved.empty()) return resolved;
+            // Keep the search inside the selected document if its shared root is unavailable.
+            return fs::current_path();
+        }
 #else
         if (const auto* path = std::getenv("VACUUS_DEVUI")) return fs::weakly_canonical(path);
 #endif

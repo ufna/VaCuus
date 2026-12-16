@@ -12,6 +12,7 @@
 #include "VaCuusSlateElement.h"
 #include "VaCuusSubsystem.h"
 #include "VaCuusTestDocumentHost.h"
+#include "VaCuusTestClock.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusView.h"
 #include "VaCuusViewStatus.h"
@@ -261,6 +262,12 @@ bool FVaCuusTextEntryTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+
+	// An automatic wake for a setup command can still be in flight when RunFrames
+	// samples the counter. Only explicit pulses may finish the frame for this test
+	// (VaCuusUIThread.cpp:1041-1050). Input is still queued through the real widget.
+	VaCuusTestClock::SetPreviewTick(0);
+	ON_SCOPE_EXIT { VaCuusTestClock::SetPreviewTick(-1); };
 
 	FVaCuusModule& Module = FVaCuusModule::Get();
 	FVaCuusUIThread* UIThread = Module.GetOrStartUIThread();
