@@ -52,7 +52,7 @@ const OPERATIONS: &[(&str, &str)] = &[
     ),
     (
         "record_start",
-        "Start recording player and agent actions, returning the initial fixture",
+        "Start recording actions and return the initial fixture. Set state to include later model changes. These may contain private game data.",
     ),
     (
         "record_stop",
@@ -97,6 +97,9 @@ impl Server {
                 let mut required = vec![];
                 if !matches!(name, "views" | "screenshot") {
                     properties["view"] = json!({"type":"integer","minimum":1,"maximum":u32::MAX});
+                }
+                if name == "record_start" {
+                    properties["state"] = json!({"type":"boolean","default":false});
                 }
                 if name == "drag" {
                     for key in ["from", "to"] {
@@ -180,6 +183,9 @@ impl Server {
             return self.preview(&args);
         }
         let mut action = json!({"op":op});
+        if let Some(state) = args.get("state") {
+            action["state"] = json!(state.as_bool().context("state must be boolean")?);
+        }
         if let Some(v) = args.get("view") {
             let id = v
                 .as_u64()

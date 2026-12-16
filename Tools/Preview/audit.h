@@ -26,6 +26,10 @@ inline void AddMetrics(json_object* entry, Rml::Element& node)
     rgba("background",values.background_color());
     json_object_object_add(entry,"opacity",json_object_new_double(values.opacity()));
     if (values.has_decorator()) json_object_object_add(entry,"decorated",json_object_new_boolean(true));
+    if (node.GetContext() && node.GetContext()->GetFocusElement()==&node)
+        json_object_object_add(entry,"ownsFocus",json_object_new_boolean(true));
+    if (node.HasAttribute("data-explore-ignore"))
+        json_object_object_add(entry,"exploreIgnore",json_object_new_boolean(true));
     if (node.HasAttribute("data-layout-ignore"))
         json_object_object_add(entry,"ignoreLayout",json_object_new_boolean(true));
     using Overflow = Rml::Style::Overflow;
@@ -133,7 +137,7 @@ public:
 
 // Modify only resolved text at capture time. Parsing the RML again would
 // reinterpret markup, user strings and bindings, and lose the live state.
-inline void Pseudo(Rml::Element& node)
+inline void Pseudo(Rml::Element& node, const std::string& stress={})
 {
     if (node.HasAttribute("data-noloc") || node.GetTagName()=="input" || node.GetTagName()=="textarea") return;
     if (auto* text = rmlui_dynamic_cast<Rml::ElementText*>(&node))
@@ -145,10 +149,20 @@ inline void Pseudo(Rml::Element& node)
         auto content=original.substr(first,last-first+1);
         size_t letters=0;
         for (auto c: content) if ((c&0xc0)!=0x80) ++letters;
-        text->SetText(original.substr(0, first) + "[" + content + Rml::String((letters+2)/3,'~') + "]" + original.substr(last+1));
+        Rml::String replacement;
+        if (stress=="long") replacement=content+" "+content;
+        else if (stress=="rtl") replacement="\xd8\xa7\xd8\xae\xd8\xaa\xd8\xa8\xd8\xa7\xd8\xb1 "+content;
+        else if (stress=="cjk")
+        {
+            // Simulate dense ideographic labels at around half the source
+            // character count. This also probes the actual fallback fonts.
+            for(size_t n=0;n<letters;n+=8) replacement+="\xe8\xbf\x9c\xe5\xbe\x81\xe8\xa3\x9c\xe7\xb5\xa6";
+        }
+        else replacement="["+content+Rml::String((letters+2)/3,'~')+"]";
+        text->SetText(original.substr(0, first)+replacement+original.substr(last+1));
         return;
     }
-    for (int i=0; i<node.GetNumChildren(); ++i) Pseudo(*node.GetChild(i));
+    for (int i=0; i<node.GetNumChildren(); ++i) Pseudo(*node.GetChild(i),stress);
 }
 
 // This intentionally counts large alternating luminance steps, not individual

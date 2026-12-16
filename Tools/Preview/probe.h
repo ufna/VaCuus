@@ -13,11 +13,42 @@
 class PreviewProbe
 {
     using Box = std::array<float, 4>;
+    struct Peak
+    {
+        float magnitude=0.f;
+        int axis=0, tick=0;
+        std::array<float,3> speeds{};
+        void Update(int component,int at,float value,float a,float b,float c)
+        {
+            if (std::abs(value)>magnitude)
+            {
+                magnitude=std::abs(value);
+                axis=component;
+                tick=at;
+                speeds={a,b,c};
+            }
+        }
+        void Report(json_object* item,const char* name) const
+        {
+            auto* p=json_object_new_object();
+            json_object_object_add(item,name,p);
+            json_object_object_add(p,"value",json_object_new_double(magnitude));
+            json_object_object_add(p,"tick",json_object_new_int(tick));
+            const char* axes[]={"x","y","width","height"};
+            json_object_object_add(p,"axis",json_object_new_string(axes[axis]));
+            auto* list=json_object_new_array();
+            for(auto v:speeds) json_object_array_add(list,json_object_new_double(v));
+            json_object_object_add(p,"velocities",list);
+        }
+    };
     struct Metrics
     {
         Box low{}, high{}, previous{}, prior{}, transientBox{};
         int priorTick = -1, transientTick = -1, missingTick = -1;
         float transient = 0;
+        int consecutive = 0;
+        Box speed{}, priorSpeed{};
+        Peak acceleration, jerk, movingJerk;
         int samples = 0, changes = 0, worstTick = 0, lastTick = -1;
         int writes = 0, redundant = 0, reads = 0, nodes = 0, textBytes = 0;
         float peak = 0;
@@ -70,6 +101,33 @@ class PreviewProbe
             m.high[i]=std::max(m.high[i],box[i]);
             delta=std::max(delta,std::abs(m.previous[i]-box[i]));
         }
+        // Finite differences on consecutive 60 Hz ticks only. A remount
+        // starts a new series. Keep a second peak for a burst between two
+        // moving samples so a one-off discrete screen change is not a jerk.
+        if (m.samples && m.lastTick==tick-1)
+        {
+            for(int i=0;i<4;++i)
+            {
+                const float a=m.priorSpeed[i], b=m.speed[i], c=box[i]-m.previous[i];
+                if(m.consecutive>=2) m.acceleration.Update(i,tick,c-b,a,b,c);
+                if(m.consecutive>=3)
+                {
+                    const float jerk=c-2.f*b+a;
+                    m.jerk.Update(i,tick,jerk,a,b,c);
+                    if (std::abs(a)>=0.5f && std::abs(c)>=0.5f)
+                        m.movingJerk.Update(i,tick-1,jerk,a,b,c);
+                }
+                m.priorSpeed[i]=b;
+                m.speed[i]=c;
+            }
+        }
+        else
+        {
+            m.speed={};
+            m.priorSpeed={};
+            m.consecutive=0;
+        }
+        ++m.consecutive;
         // A smooth transition has a direction. A single-frame excursion
         // returns to its starting box on the next tick. Keep only the worst
         // sample per ID so a long audit still takes bounded memory.
@@ -161,6 +219,9 @@ public:
             Number(item,"boxChanges",m.changes);
             Number(item,"peakStep",m.peak);
             Number(item,"peakTick",m.worstTick);
+            m.acceleration.Report(item,"acceleration");
+            m.jerk.Report(item,"jerk");
+            m.movingJerk.Report(item,"movingJerk");
             if (m.transientTick>=0)
             {
                 Number(item,"transientTick",m.transientTick);

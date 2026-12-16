@@ -288,14 +288,24 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     renderer.SetViewport(width, height);
 
     PreviewProbe probe(report);
+    Scenario::Observations observations(report);
     const char* motionFrom = std::getenv("VACUUS_MOTION_FROM");
     const int first = motionFrom ? std::stoi(motionFrom) : 0;
     const char* localeFile=std::getenv("VACUUS_LOCALE");
+    const char* mode=std::getenv("VACUUS_STRESS_LOCALE");
+    const std::string stress=mode ? mode : "";
+    if (!stress.empty()) Field(report,"localeStress",stress);
     Json locale(localeFile ? json_object_from_file(localeFile) : json_object_new_object(),json_object_put);
     if (!locale) throw std::runtime_error("Invalid locale");
     system.translations=Scenario::Get(locale.get(),"strings");
     Json models(*args[6] ? json_object_from_file(args[6]) : json_object_new_object(), json_object_put);
     if (!models) throw std::runtime_error("Invalid JSON model file");
+    // Model slots point into both JSON owners until Rml::Shutdown().
+    const auto* path = std::getenv("VACUUS_SCENARIO");
+    Json actions(path ? json_object_from_file(path) : json_object_new_array(), json_object_put);
+    if (!actions || !json_object_is_type(actions.get(), json_type_array))
+        throw std::runtime_error("Invalid scenario");
+    PreviewModels bindings;
     Rml::SetSystemInterface(&system);
     Rml::SetFileInterface(&files);
     Rml::SetRenderInterface(&renderer);
@@ -307,7 +317,7 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     auto* context = Rml::CreateContext("preview", {width, height});
     if (!context) throw std::runtime_error("Could not create context");
     context->SetDensityIndependentPixelRatio(dpi);
-    PreviewModels::Bind(*context, models.get());
+    bindings.Bind(*context, models.get());
     auto* document = context->LoadDocument(args[1]);
     if (!document || !FVaCuusScriptDocumentInstancer::Get().IsOurs(document)) throw std::runtime_error("Could not load document");
     if (localeFile)
@@ -316,6 +326,11 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
             if (auto* value=Scenario::Get(locale.get(),name))
                 document->SetAttribute(name,Rml::String(json_object_get_string(value)));
     }
+    if (stress=="rtl" || stress=="cjk")
+    {
+        document->SetAttribute("lang",Rml::String(stress=="rtl" ? "ar" : "zh"));
+        document->SetAttribute("dir",Rml::String(stress=="rtl" ? "rtl" : "ltr"));
+    }
     document->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
     PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height,probe,json_object_to_json_string(locale.get()));
     const auto* fps = std::getenv("VACUUS_VIDEO_FPS");
@@ -323,10 +338,6 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     const bool flash = std::getenv("VACUUS_FLASH") != nullptr;
     PreviewAudit::FlashCheck flashes;
     std::vector<unsigned char> pixels((video || flash) ? size_t(width) * height * 4 : 0);
-    const auto* path = std::getenv("VACUUS_SCENARIO");
-    Json actions(path ? json_object_from_file(path) : json_object_new_array(), json_object_put);
-    if (!actions || !json_object_is_type(actions.get(), json_type_array))
-        throw std::runtime_error("Invalid scenario");
     auto* trace = json_object_new_array();
     json_object_object_add(report, "steps", trace);
     size_t cursor = 0;
@@ -365,7 +376,16 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
             const auto renderStart = std::chrono::steady_clock::now();
             paint();
             scripts.ExcludeRenderTime(std::chrono::steady_clock::now() - renderStart);
-            try { Scenario::Run(action, trace, *context, *document, scripts); }
+            observations.Sample(*document,*context,tick,json_object_get_int(Scenario::Get(action,"step")));
+            try
+            {
+                if (std::string_view(json_object_get_string(Scenario::Get(action,"op")))=="model")
+                {
+                    Scenario::UpdateModels(actions.get(),cursor,trace,*context,scripts,bindings);
+                    continue;
+                }
+                Scenario::Run(action, trace, *context, *document, scripts);
+            }
             catch (const std::exception& e)
             {
                 throw std::runtime_error("Scenario step " + std::to_string(json_object_get_int(Scenario::Get(action,"step"))) + ": " + e.what());
@@ -381,9 +401,9 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
             scripts.Flush();
             context->Update();
         }
-        if (tick == frame && std::getenv("VACUUS_PSEUDO"))
+        if (tick == frame && (!stress.empty() || std::getenv("VACUUS_PSEUDO")))
         {
-            PreviewAudit::Pseudo(*document);
+            PreviewAudit::Pseudo(*document,stress);
             context->Update();
         }
         const auto start = std::chrono::steady_clock::now();
@@ -399,6 +419,7 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
         }
         scripts.ExcludeRenderTime(std::chrono::steady_clock::now()-start);
     }
+    observations.Sample(*document,*context,frame,-1);
     probe.Finish(probe.profile ? scripts.HeapBytes() : 0);
     if (flash)
     {
@@ -412,7 +433,7 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     if (probe.visual) json_object_object_add(report,"visualAudit",json_object_new_int(1));
     Walk(*document, elements, -1, std::getenv("VACUUS_STYLES") != nullptr,
         probe.visual ? &images : nullptr);
-    if (localeFile)
+    if (localeFile || !stress.empty())
     {
         const auto dir = document->GetComputedValues().direction();
         Field(report,"direction",dir==Rml::Style::Direction::Rtl ? "rtl" : dir==Rml::Style::Direction::Ltr ? "ltr" : "auto");
@@ -477,7 +498,7 @@ int main(int argc, char** argv)
         if (!dimensions.empty() && dimensions != size) return 2;
         dimensions = size;
         for (const char* key : {"VACUUS_INPUT_DEVICE","VACUUS_SCENARIO","VACUUS_AUDIT","VACUUS_FLASH",
-                 "VACUUS_STYLES","VACUUS_PSEUDO","VACUUS_PROFILE","VACUUS_MOTION","VACUUS_DEBUG","VACUUS_LOCALE","VACUUS_MOTION_FROM","VACUUS_INSETS"})
+                 "VACUUS_STYLES","VACUUS_STRESS_LOCALE","VACUUS_OBSERVE","VACUUS_VISUAL_AUDIT","VACUUS_PSEUDO","VACUUS_PROFILE","VACUUS_MOTION","VACUUS_DEBUG","VACUUS_LOCALE","VACUUS_MOTION_FROM","VACUUS_INSETS"})
         {
             const char* value = json_object_get_string(Scenario::Get(env, key));
 #ifdef _WIN32

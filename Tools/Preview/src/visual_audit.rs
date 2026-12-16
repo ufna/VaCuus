@@ -23,6 +23,21 @@ pub(super) struct Audit {
     /// Minimum out-and-back excursion in physical pixels
     #[arg(long, default_value_t = 4.)]
     min_excursion: f64,
+    /// Fail above this absolute change of speed in px/tick²
+    #[arg(long)]
+    max_acceleration: Option<f64>,
+    /// Fail above this absolute change of acceleration in px/tick³
+    #[arg(long)]
+    max_jerk: Option<f64>,
+    /// Record per-element performance counters for a future baseline
+    #[arg(long)]
+    profile: bool,
+    /// JSON per-element limits and optional previous raw Preview report
+    #[arg(long)]
+    budget: Option<PathBuf>,
+    /// Repeat every case with long, RTL and CJK stress text
+    #[arg(long)]
+    locale_matrix: bool,
     /// Exclude an entrance animation from per-tick checks
     #[arg(long,default_value_t=0,value_parser=clap::value_parser!(u32).range(0..=3600))]
     motion_from: u32,
@@ -158,6 +173,19 @@ fn advise(code: &str) -> &'static str {
         "transient-hidden" | "motion-hidden" => {
             "Keep the element mounted during the update. Check display, visibility and recycled keys."
         }
+        "motion-jerk" | "motion-acceleration" => {
+            "Inspect transform, animation timing and layout at this tick. Reconcile keyframes and avoid resetting animated properties during a frame."
+        }
+        "profile-regression" => {
+            "Coalesce repeated writes and layout reads. Compare the element counters against the same input sequence and viewport."
+        }
+        "profile-target-missing" => {
+            "Keep a stable ID for the measured control and check that this scenario opens the intended screen."
+        }
+        "missing-glyph" => {
+            "Add a fallback face containing the reported codepoint and rerun this locale case."
+        }
+        "rtl-direction" => "Check that the root and layout respect the active locale direction.",
         "control-overlap" => "Separate the interactive bounds or remove unintended focusability.",
         "viewport-overflow" | "clipped-content" => {
             "Inspect width, height, padding and overflow at this viewport."
@@ -551,7 +579,7 @@ fn read_report(capture: &mut Capture) -> Result<Value> {
 // Keep the original scenario timeline through the evidence tick. Otherwise
 // Preview would advance to the last action, hiding the transient once again.
 fn evidence_frame(job: &batch::Job, tick: u32, path: &Path) -> Result<Value> {
-    let mut a = Preview::try_parse_from(&job.args)?;
+    let mut a = agent_qa::expand(&job.args)?;
     let mut truncated = None;
     if let Some(scenario) = &a.scenario {
         let script: Value = serde_json::from_slice(&fs::read(scenario)?)?;
@@ -599,6 +627,27 @@ impl Audit {
                 .any(|j| nodes[j]["ignoreAudit"] == true || matches_id(&nodes[j], &self.ignore))
             {
                 continue;
+            }
+            let jerk = if self.max_jerk.is_some() {
+                "jerk"
+            } else {
+                "movingJerk"
+            };
+            for (field, limit, code) in [
+                ("acceleration", self.max_acceleration, "motion-acceleration"),
+                (jerk, self.max_jerk.or(Some(32.)), "motion-jerk"),
+            ] {
+                let Some(limit) = limit else { continue };
+                let peak = &row[field];
+                if number(peak, "value") <= limit
+                    || (field == "movingJerk"
+                        && number(row, "transientShift") >= self.min_excursion)
+                {
+                    continue;
+                }
+                out.push(Finding{code:code.into(),indices:vec![i],tick:number(peak,"tick") as u32,
+                    evidence:json!({"axis":peak["axis"],"value":peak["value"],"allowed":limit,"velocities":peak["velocities"],"metric":field}),
+                    fix:advise(code)});
             }
             for (key, code) in [
                 ("transientTick", "transient-shift"),
@@ -725,7 +774,7 @@ impl Audit {
             image.clone().into_os_string(),
         ];
         args.extend(flags);
-        let size = Preview::try_parse_from(&args)?.size;
+        let size = agent_qa::expand(&args)?.size;
         Ok(vec![batch::Job {
             key: "screen".to_owned(),
             args,
@@ -734,11 +783,12 @@ impl Audit {
         }])
     }
 
-    fn run_case(&self, job: &batch::Job, out: &Path) -> Result<Value> {
-        let mut a = Preview::try_parse_from(&job.args)?;
+    fn run_case(&self, job: &batch::Job, out: &Path, budget: Option<&Budget>) -> Result<Value> {
+        let mut a = agent_qa::expand(&job.args)?;
         a.visual_audit = true;
         a.styles = true;
         a.motion = true;
+        a.profile |= self.profile || budget.is_some();
         a.motion_from = self.motion_from;
         a.layout |= !self.no_layout;
         a.strict |= self.strict;
@@ -756,6 +806,9 @@ impl Audit {
         let frame = number(&report, "frame") as u32;
         let mut findings = Vec::new();
         self.motion(nodes, &report, &mut findings);
+        if let Some(policy) = budget {
+            policy.check(job, nodes, &report, &mut findings)?;
+        }
         let inspected = self.images(nodes, job.size, frame, &mut findings);
         self.native(nodes, &report, &mut findings);
         let sources = (!findings.is_empty()).then(|| Sources::read(&document, &report));
@@ -765,7 +818,12 @@ impl Audit {
         let mut decoded = (String::new(), Vec::new());
         let total = findings.len();
         for (ordinal, finding) in findings.into_iter().take(128).enumerate() {
-            let ids = ids(nodes, &finding.indices);
+            let mut ids = ids(nodes, &finding.indices);
+            if ids.is_empty()
+                && let Some(id) = finding.evidence["id"].as_str()
+            {
+                ids.push(id.to_string());
+            }
             let mut screenshot = report["image"].clone();
             let mut tick = frame;
             if finding.tick < frame {
@@ -820,7 +878,7 @@ impl Audit {
             || (report["ok"] != true && report["issues"].as_array().is_none_or(|v| v.is_empty()));
         Ok(
             json!({"case":job.key,"ok":total==0 && !native_error,"document":document,"image":report["image"],
-            "frame":frame,"size":job.size,"report":report["report"],"imagesChecked":inspected,
+            "frame":frame,"size":job.size,"localeStress":report["localeStress"],"direction":report["direction"],"report":report["report"],"imagesChecked":inspected,
             "diagnostics":report["diagnostics"],"findingCount":total,"findings":records}),
         )
     }
@@ -831,12 +889,20 @@ impl Audit {
             "minimum excursion must be positive"
         );
         let out = std::env::current_dir()?.join(&self.out);
-        let jobs = self.jobs(&out)?;
+        ensure!(
+            [self.max_acceleration, self.max_jerk]
+                .into_iter()
+                .flatten()
+                .all(|n| n.is_finite() && n >= 0.),
+            "motion limits must be non-negative"
+        );
+        let budget = self.budget.as_deref().map(Budget::load).transpose()?;
+        let jobs = batch::locale_matrix(self.jobs(&out)?, self.locale_matrix)?;
         new_directory(&out)?;
         let mut cases = Vec::new();
         for job in &jobs {
             cases.push(
-                self.run_case(job, &out).unwrap_or_else(
+                self.run_case(job, &out, budget.as_ref()).unwrap_or_else(
                     |e| json!({"case":job.key,"ok":false,"error":format!("{e:#}")}),
                 ),
             );
@@ -847,5 +913,165 @@ impl Audit {
         fs::write(&path, serde_json::to_vec_pretty(&result)?)?;
         println!("{result}");
         Ok(failed == 0)
+    }
+}
+
+type Counters = BTreeMap<String, u64>;
+const METRICS: [&str; 6] = [
+    "writes",
+    "redundantWrites",
+    "geometryReads",
+    "peakSubtreeNodes",
+    "peakTextBytes",
+    "boxChanges",
+];
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Budget {
+    #[serde(default)]
+    defaults: Counters,
+    #[serde(default)]
+    elements: BTreeMap<String, Counters>,
+    baseline: Option<PathBuf>,
+    #[serde(default)]
+    max_growth_percent: f64,
+}
+
+impl Budget {
+    fn load(path: &Path) -> Result<Self> {
+        let mut policy: Self = serde_json::from_slice(&fs::read(path)?)?;
+        ensure!(
+            !policy.elements.is_empty() || !policy.defaults.is_empty() || policy.baseline.is_some(),
+            "empty profile budget"
+        );
+        ensure!(
+            policy.max_growth_percent.is_finite() && policy.max_growth_percent >= 0.,
+            "invalid maxGrowthPercent"
+        );
+        ensure!(
+            policy.max_growth_percent == 0. || policy.baseline.is_some(),
+            "maxGrowthPercent needs a baseline"
+        );
+        for metric in policy
+            .defaults
+            .keys()
+            .chain(policy.elements.values().flat_map(|m| m.keys()))
+        {
+            ensure!(
+                METRICS.contains(&metric.as_str()),
+                "unknown per-element counter {metric}"
+            );
+        }
+        for (id, limits) in &policy.elements {
+            ensure!(
+                !id.is_empty() && !limits.is_empty(),
+                "profile target needs an ID and limits"
+            );
+        }
+        if let Some(base) = &mut policy.baseline {
+            *base = path
+                .parent()
+                .unwrap()
+                .join(&*base)
+                .canonicalize()
+                .context("missing profile baseline")?;
+        }
+        Ok(policy)
+    }
+
+    fn check(
+        &self,
+        job: &batch::Job,
+        nodes: &[Value],
+        report: &Value,
+        out: &mut Vec<Finding>,
+    ) -> Result<()> {
+        ensure!(report["profile"].is_object(), "missing profile counters");
+        let baseline = if let Some(file) = &self.baseline {
+            let path = if file.is_dir() {
+                file.join(format!("{}.json", job.key))
+            } else {
+                file.clone()
+            };
+            let old: Value = serde_json::from_slice(
+                &fs::read(&path).with_context(|| format!("read {}", path.display()))?,
+            )?;
+            ensure!(
+                old["profile"].is_object() && old["motion"].is_array(),
+                "baseline needs a raw report captured with --profile"
+            );
+            for field in ["size", "frame", "dpi"] {
+                ensure!(
+                    old[field] == report[field],
+                    "profile baseline {field} differs"
+                );
+            }
+            ensure!(
+                old["motionSummary"]["start"] == report["motionSummary"]["start"],
+                "profile motion window differs"
+            );
+            old
+        } else {
+            Value::Null
+        };
+        let previous = baseline["motion"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|row| Some((row["id"].as_str()?, row)))
+            .collect::<BTreeMap<_, _>>();
+        let mut pending = self
+            .elements
+            .keys()
+            .collect::<std::collections::BTreeSet<_>>();
+        let frame = number(report, "frame") as u32;
+        for row in report["motion"].as_array().into_iter().flatten() {
+            let Some(id) = row["id"].as_str() else {
+                continue;
+            };
+            pending.remove(&id.to_string());
+            let mut violations = vec![];
+            for key in METRICS {
+                let current = row[key].as_f64().context("counter missing from profile")? as u64;
+                let absolute = self
+                    .elements
+                    .get(id)
+                    .and_then(|m| m.get(key))
+                    .or_else(|| self.defaults.get(key))
+                    .copied();
+                let old = previous.get(id).and_then(|r| r[key].as_f64());
+                let growth =
+                    old.map(|v| (v * (1. + self.max_growth_percent / 100.)).floor() as u64);
+                if let Some(limit) = absolute.into_iter().chain(growth).min()
+                    && current > limit
+                {
+                    violations.push(
+                        json!({"counter":key,"current":current,"allowed":limit,"baseline":old}),
+                    );
+                }
+            }
+            if !violations.is_empty() {
+                let code = "profile-regression";
+                out.push(Finding {
+                    code: code.into(),
+                    indices: index_for(nodes, id).into_iter().collect(),
+                    tick: frame,
+                    evidence: json!({"id":id,"violations":violations}),
+                    fix: advise(code),
+                });
+            }
+        }
+        for id in pending {
+            let code = "profile-target-missing";
+            out.push(Finding {
+                code: code.into(),
+                indices: vec![],
+                tick: frame,
+                evidence: json!({"id":id}),
+                fix: advise(code),
+            });
+        }
+        Ok(())
     }
 }

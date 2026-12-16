@@ -2,11 +2,12 @@
 
 use serde_json::{Value, json};
 use std::fs;
+use std::io::Write;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-fn tool(root: &Path, argv: &[&str], expected: i32) -> Value {
+fn executable() -> std::path::PathBuf {
     let path = std::env::var_os("VACUUS_PREVIEW_CLI")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
@@ -14,7 +15,11 @@ fn tool(root: &Path, argv: &[&str], expected: i32) -> Value {
                 .join("../../Intermediate/Preview")
                 .join(format!("vacuus{}", std::env::consts::EXE_SUFFIX))
         });
-    let out = Command::new(path.canonicalize().unwrap())
+    path.canonicalize().unwrap()
+}
+
+fn tool(root: &Path, argv: &[&str], expected: i32) -> Value {
+    let out = Command::new(executable())
         .args(argv)
         .current_dir(root)
         .output()
@@ -26,6 +31,11 @@ fn tool(root: &Path, argv: &[&str], expected: i32) -> Value {
 // A game-free transport test also runs on the hosted Windows and Apple workers.
 #[test]
 fn export_exercise_and_reopen_from_disk() {
+    exercise_recording(false);
+    exercise_recording(true);
+}
+
+fn exercise_recording(state: bool) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let game = root.join("Saved/VaCuus/Agent/fixture");
@@ -40,7 +50,7 @@ fn export_exercise_and_reopen_from_disk() {
     .unwrap();
 
     let handler = std::thread::spawn(move || {
-        for op in ["record_start", "record_stop"] {
+        for op in ["record_start", "record_stop", "record_start"] {
             let start = Instant::now();
             let req = loop {
                 if let Some(p) = fs::read_dir(&game)
@@ -54,6 +64,11 @@ fn export_exercise_and_reopen_from_disk() {
                 {
                     let action: Value = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
                     if action["op"] == op {
+                        if state && op == "record_start" {
+                            assert_eq!(action["state"], true);
+                        } else {
+                            assert!(action.get("state").is_none());
+                        }
                         break p;
                     }
                 }
@@ -83,9 +98,55 @@ fn export_exercise_and_reopen_from_disk() {
             "shop",
         ]
     };
-    assert_eq!(tool(root, &args("start"), 0)["view"], 7);
+    let mut start = args("start").to_vec();
+    if state {
+        start.push("--state");
+    }
+    let started = tool(root, &start, 0);
+    assert_eq!(started["view"], 7);
+    assert_eq!(started["state"], state);
+    let mut bad = args("stop").to_vec();
+    bad.push("--state");
+    tool(root, &bad, 2);
     tool(root, &args("start"), 2);
     assert_eq!(tool(root, &args("stop"), 0)["ticks"], 4);
+    let mut mcp = Command::new(executable())
+        .args(["mcp", "--project", "Demo.uproject", "--session", "fixture"])
+        .current_dir(root)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = mcp.stdin.take().unwrap();
+    let mut options = json!({"view":7});
+    if state {
+        options["state"] = json!(true);
+    }
+    for request in [
+        json!({"id":1,"jsonrpc":"2.0","method":"tools/list"}),
+        json!({"id":2,"jsonrpc":"2.0","method":"tools/call","params":{"name":"vacuus_record_start","arguments":{"state":"true"}}}),
+        json!({"id":3,"jsonrpc":"2.0","method":"tools/call","params":{"name":"vacuus_record_start","arguments":options}}),
+    ] {
+        writeln!(input, "{request}").unwrap();
+    }
+    drop(input);
+    let response = mcp.wait_with_output().unwrap();
+    assert!(response.status.success());
+    let replies = String::from_utf8(response.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    let tools = replies[0]["result"]["tools"].as_array().unwrap();
+    assert_eq!(
+        tools
+            .iter()
+            .filter(|x| x["inputSchema"]["properties"]["state"].is_object())
+            .count(),
+        1
+    );
+    assert_eq!(replies[1]["result"]["isError"], true);
+    assert_eq!(replies[2]["result"]["isError"], false);
     handler.join().unwrap();
     let replay = [
         "preview",

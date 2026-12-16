@@ -575,6 +575,7 @@ private:
 	void AnswerBoundsQueries(bool bShuttingDown);
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
 	TArray<TPair<uint32, TSharedRef<FVaCuusAgentQuery>>> AgentRequests;
+	void RecordAgentModel(uint32 ViewId, const FVaCuusBoundModel& Model);
 	void AnswerAgent(uint32 ViewId, FVaCuusAgentQuery& Query);
 #endif
 

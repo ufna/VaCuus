@@ -22,6 +22,9 @@ pub struct Batch {
     columns: u32,
     #[arg(long,default_value_t=2,value_parser=clap::value_parser!(u32).range(1..=4))]
     jobs: u32,
+    /// Also capture long, RTL and CJK stress text for each case
+    #[arg(long)]
+    locale_matrix: bool,
 }
 
 #[derive(Deserialize)]
@@ -110,6 +113,54 @@ fn thumbnail(sheet: &mut [u8], columns: u32, index: u32, job: &Job, passed: bool
         }
     }
     Ok(())
+}
+
+pub(super) fn locale_matrix(jobs: Vec<Job>, enabled: bool) -> Result<Vec<Job>> {
+    if !enabled {
+        return Ok(jobs);
+    }
+    ensure!(
+        jobs.len() <= 32,
+        "locale matrix expands each case fourfold, limit 32 base cases"
+    );
+    let mut expanded = Vec::new();
+    let mut keys = HashSet::new();
+    for job in jobs {
+        for suffix in ["", "long", "rtl", "cjk"] {
+            let key = if suffix.is_empty() {
+                job.key.clone()
+            } else {
+                format!("{}-{suffix}", job.key)
+            };
+            ensure!(
+                keys.insert(key.to_ascii_lowercase()),
+                "duplicate locale case {key}"
+            );
+            let image = job.image.with_file_name(format!("{key}.png"));
+            let mut args = job.args.clone();
+            if !suffix.is_empty() {
+                ensure!(
+                    !args.iter().any(|a| a == "--pseudo"),
+                    "--locale-matrix conflicts with a screen's pseudo flag"
+                );
+                for flag in ["--out", "--baseline"] {
+                    if let Some(pos) = args.iter().position(|a| a == flag) {
+                        args[pos + 1] = PathBuf::from(&args[pos + 1])
+                            .with_file_name(format!("{key}.png"))
+                            .into_os_string();
+                    }
+                }
+                args.extend(["--stress-locale".into(), suffix.into()]);
+            }
+            expanded.push(Job {
+                key,
+                args,
+                size: job.size,
+                image,
+            });
+        }
+    }
+    Ok(expanded)
 }
 
 impl Batch {
@@ -254,7 +305,7 @@ impl Batch {
     }
 
     pub fn run(self) -> Result<bool> {
-        let jobs = self.expand()?;
+        let jobs = locale_matrix(self.expand()?, self.locale_matrix)?;
         let count = jobs.len();
         let columns = self.columns.min(count as u32);
         let dims = (columns * TILE.0, (count as u32).div_ceil(columns) * TILE.1);

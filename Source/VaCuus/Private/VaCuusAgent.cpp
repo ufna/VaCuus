@@ -37,6 +37,54 @@ static FString Encode(const FObject& Object)
 	return Out;
 }
 
+static FRecorder& CurrentRecorder()
+{
+	static thread_local FRecorder Instance;
+	return Instance;
+}
+
+// ApplyModelUpdates runs after queued input and before agent requests
+// (VaCuusUIThread.cpp:1403-1498). Sample only the UI shadow at that boundary,
+// so a faster producer never records changes that the player did not see.
+void FRecorder::RecordState(uint32 View, const FVaCuusBoundModel& Model)
+{
+	if (!Active(View) || !Previous || !Failure.IsEmpty()) return;
+	const FString& Name = Model.GetModelNameString();
+	const TSharedPtr<FJsonObject>* Old = nullptr;
+	auto Fields = MakeShared<FJsonObject>();
+	FSnapshot Snapshot;
+	if (!Previous->TryGetObjectField(Name, Old) || !Old || !Old->IsValid() ||
+		!Snapshot.Read(Model.GetLayout(), Model.GetUIShadow().GetData(), Fields) ||
+		Fields->Values.Num() != (*Old)->Values.Num())
+	{
+		Failure = TEXT("Cannot replay missing, resized schema or invalid model: ") + Name;
+		return;
+	}
+	auto Changes = MakeShared<FJsonObject>();
+	for (const auto& Entry : Fields->Values)
+	{
+		const auto* Before = (*Old)->Values.Find(Entry.Key);
+		if (!Before)
+		{
+			Failure = TEXT("Model schema changed during recording: ") + Name;
+			return;
+		}
+		if (**Before != *Entry.Value) Changes->SetField(Entry.Key, Entry.Value);
+	}
+	if (Changes->Values.IsEmpty()) return;
+	auto Patch = MakeShared<FJsonObject>();
+	Patch->SetStringField(TEXT("name"), Name);
+	Patch->SetObjectField(TEXT("values"), Changes);
+	ModelBytes += FTCHARToUTF8(*Encode(Patch)).Length();
+	if (ModelBytes > 1024 * 1024)
+	{
+		Failure = TEXT("State recording exceeds 1 MiB. Shorten the capture.");
+		return;
+	}
+	Previous->SetObjectField(Name, Fields);
+	Append(TEXT("model"), MakeShared<FJsonValueObject>(Patch));
+}
+
 static FString String(const Rml::String& S) { return UTF8_TO_TCHAR(S.c_str()); }
 static FString Field(const FJsonObject& Object, const TCHAR* Key)
 {
@@ -231,6 +279,12 @@ void FVaCuusUIThread::EnqueueAgent(uint32 ViewId, TSharedRef<FVaCuusAgentQuery> 
 	Enqueue(MoveTemp(Command));
 }
 
+void FVaCuusUIThread::RecordAgentModel(uint32 ViewId, const FVaCuusBoundModel& Model)
+{
+	check(IsInUIThread());
+	VaCuusAgent::CurrentRecorder().RecordState(ViewId, Model);
+}
+
 void FVaCuusUIThread::AnswerAgent(uint32 ViewId, FVaCuusAgentQuery& Query)
 {
 	check(IsInUIThread());
@@ -260,7 +314,7 @@ void FVaCuusUIThread::AnswerAgent(uint32 ViewId, FVaCuusAgentQuery& Query)
 	else
 	{
 		if (!ViewId && Hosts.Num() == 1) ViewId = Hosts.CreateConstIterator().Key();
-		static thread_local FRecorder Recorder;
+		FRecorder& Recorder = CurrentRecorder();
 		const FString Op = Field(*Action, TEXT("op"));
 		auto* Host = FindHost(ViewId);
 		if (!Host || !Host->GetContext()) Error = TEXT("Select a live view with views");
@@ -295,12 +349,26 @@ void FVaCuusUIThread::AnswerAgent(uint32 ViewId, FVaCuusAgentQuery& Query)
 				if (Error.IsEmpty())
 				{
 					Out->SetObjectField(TEXT("models"), Data);
-					if (Op == TEXT("record_start") && !Recorder.Start(ViewId, *Doc))
-						Error = TEXT("A recording is already active");
+					if (Op == TEXT("record_start"))
+					{
+						bool bState = false;
+						if (Action->HasField(TEXT("state")) && !Action->TryGetBoolField(TEXT("state"), bState))
+							Error = TEXT("state must be boolean");
+						else if (!Recorder.Start(ViewId, *Doc, bState ? TSharedPtr<FJsonObject>(Data) : nullptr))
+							Error = TEXT("A recording is already active");
+					}
 				}
 			}
 		}
-		else if (Op == TEXT("record_stop")) Error = Recorder.Stop(ViewId, *Out);
+		else if (Op == TEXT("record_stop"))
+		{
+			Error = Recorder.Stop(ViewId, *Out);
+			if (Error.IsEmpty() && FTCHARToUTF8(*Encode(Out)).Length() > 1024 * 1024)
+			{
+				Out->RemoveField(TEXT("scenario"));
+				Error = TEXT("Recording exceeds 1 MiB. Shorten the capture.");
+			}
+		}
 		else if (Op == TEXT("models"))
 		{
 			auto Data = MakeShared<FJsonObject>();

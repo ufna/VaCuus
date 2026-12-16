@@ -12,6 +12,7 @@ public:
     int64_t HeapBytes() const;
     ~PreviewScript();
     void Flush();
+    void UpdateModel(const char* patch);
     void InputDevice(const char* device);
     void ExcludeRenderTime(std::chrono::steady_clock::duration elapsed);
     void Tick(double milliseconds);

@@ -83,6 +83,7 @@
     }
     const empty = () => {};
     const deviceListeners = new Set();
+    const modelListeners = new Map();
     function lookup(source, path) {
         return path.replace(/\[(\d+)\]/g, '.$1').split('.').reduce((value, key) => {
             if (Array.isArray(value) && key === 'size') return value.length;
@@ -100,7 +101,12 @@
             meshTurntable:true,
             inputDevice:() => inputDevice,
             onInputDeviceChange:fn => {deviceListeners.add(fn); return () => deviceListeners.delete(fn);},
-            onModelChange:() => empty,
+            onModelChange:(name, fn) => {
+                if (!modelListeners.has(name)) modelListeners.set(name, new Set());
+                const listeners = modelListeners.get(name);
+                listeners.add(fn);
+                return () => listeners.delete(fn);
+            },
             model: name => ({ get: path => lookup(models[name],path) }),
             translate: (key, values) => (Object.hasOwn(locale.strings || {},key) ? locale.strings[key] : key).replace(/\{([^{}]+)\}/g, (s,k)=>values?.[k] ?? s)
         },
@@ -110,6 +116,14 @@
         setTimeout: (fn, delay, ...args) => timer(fn,delay,false,args),
         setInterval: (fn, delay, ...args) => timer(fn,delay,true,args),
         clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
+        __model: patches => {
+            const changed = new Set();
+            for (const {name, values} of patches) {
+                for (const [field, value] of Object.entries(values)) models[name][field] = value;
+                changed.add(name);
+            }
+            for (const name of changed) for (const fn of [...(modelListeners.get(name) || [])]) fn();
+        },
         __device: next => {
             if (inputDevice === next) return;
             inputDevice = next;

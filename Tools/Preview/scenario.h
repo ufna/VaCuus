@@ -1,6 +1,7 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 #pragma once
 #include "script.h"
+#include "model.h"
 #include "VaCuusScenario.h"
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/Elements/ElementFormControl.h>
@@ -8,6 +9,8 @@
 #include <RmlUi/Core/ElementUtilities.h>
 #include <json-c/json.h>
 #include <cmath>
+#include <string_view>
+#include <cstdlib>
 #include <stdexcept>
 
 namespace Scenario
@@ -19,6 +22,90 @@ inline json_object* Get(json_object* object, const char* field)
 
 using VaCuusScenario::Text;
 using VaCuusScenario::Visible;
+
+// Record named, public state at interaction boundaries. Form values and
+// protected subtrees are deliberately absent from the generated oracle.
+class Observations
+{
+    json_object* frames = nullptr;
+    int samples = 0;
+    void Visit(Rml::Element& node, Rml::Context& context, json_object* state)
+    {
+        if (node.HasAttribute("data-record-ignore") ||
+            node.GetAttribute<Rml::String>("type","")=="password") return;
+        const auto& id = node.GetId();
+        if (!id.empty())
+        {
+            if (++samples>32768) throw std::runtime_error("Too many recorded elements. Reduce scenario length.");
+            if (Get(state,id.c_str())) throw std::runtime_error("Duplicate observed ID "+id);
+            auto* item=json_object_new_object();
+            json_object_object_add(state,id.c_str(),item);
+            Rml::Rectanglef box{};
+            const bool visible = Visible(&node,context,box);
+            json_object_object_add(item,"visible",json_object_new_boolean(visible));
+            if (visible)
+            {
+                json_object_object_add(item,"focused",json_object_new_boolean(context.GetFocusElement()==&node));
+                json_object_object_add(item,"disabled",json_object_new_boolean(node.HasAttribute("disabled")));
+                const auto classes=node.GetClassNames();
+                if (classes.size()<=256) json_object_object_add(item,"class",json_object_new_string(classes.c_str()));
+                // Text on containers can include secrets in descendant fields.
+                // Keep only direct display text, never an editor's value.
+                if (node.GetNumChildren()==1 && !rmlui_dynamic_cast<Rml::ElementFormControl*>(&node))
+                    if (auto* text=rmlui_dynamic_cast<Rml::ElementText*>(node.GetChild(0));
+                        text && text->GetText().size()<=512)
+                        json_object_object_add(item,"text",json_object_new_string(text->GetText().c_str()));
+            }
+        }
+        for (int i=0;i<node.GetNumChildren();++i) Visit(*node.GetChild(i),context,state);
+    }
+public:
+    explicit Observations(json_object* report)
+    {
+        if (!std::getenv("VACUUS_OBSERVE")) return;
+        frames=json_object_new_array();
+        json_object_object_add(report,"observations",frames);
+    }
+    void Sample(Rml::Element& node,Rml::Context& context,int tick,int beforeStep)
+    {
+        if (!frames) return;
+        auto* frame=json_object_new_object();
+        json_object_array_add(frames,frame);
+        json_object_object_add(frame,"tick",json_object_new_int(tick));
+        json_object_object_add(frame,"before",json_object_new_int(beforeStep));
+        auto* state=json_object_new_object();
+        json_object_object_add(frame,"state",state);
+        Visit(node,context,state);
+    }
+};
+
+// Consecutive model operations from one game pulse are a single UI
+// update. Every listener must observe the same values across all models.
+inline void UpdateModels(json_object* actions, size_t& cursor, json_object* trace,
+    Rml::Context& context, PreviewScript& scripts, PreviewModels& bindings)
+{
+    std::unique_ptr<json_object, decltype(&json_object_put)> patches(json_object_new_array(),json_object_put);
+    auto* first=json_object_array_get_idx(actions,cursor);
+    int expected=json_object_get_int(json_object_object_get(first,"step"));
+    while(cursor<json_object_array_length(actions))
+    {
+        auto* action=json_object_array_get_idx(actions,cursor);
+        if (std::string_view(json_object_get_string(Get(action,"op")))!="model" ||
+            json_object_get_int(Get(action,"step"))!=expected) break;
+        auto* arg=Get(action,"arg");
+        const std::string name=json_object_get_string(Get(arg,"name"));
+        bindings.Update(context,name,Get(arg,"values"));
+        json_object_array_add(patches.get(),json_object_get(arg));
+        auto* entry=json_object_new_object();
+        json_object_array_add(trace,entry);
+        for(auto* key:{"step","tick","op"}) json_object_object_add(entry,key,json_object_get(Get(action,key)));
+        json_object_object_add(entry,"model",json_object_new_string(name.c_str()));
+        ++cursor;
+        ++expected;
+    }
+    scripts.UpdateModel(json_object_to_json_string(patches.get()));
+    context.Update();
+}
 
 inline void Run(json_object* action, json_object* trace, Rml::Context& context, Rml::ElementDocument& document, PreviewScript& scripts)
 {

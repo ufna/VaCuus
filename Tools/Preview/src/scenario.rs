@@ -37,6 +37,15 @@ pub fn load(path: &Path) -> Result<(Value, u32)> {
                 matches!(arg.as_str(), Some("keyboard" | "gamepad" | "touch")),
                 "step {index}: invalid device"
             ),
+            "model" => {
+                ensure!(
+                    arg.as_object().is_some_and(|o| o.len() == 2)
+                        && string(&arg["name"])
+                        && arg["values"].as_object().is_some_and(|o| !o.is_empty()
+                            && o.keys().all(|k| !k.is_empty() && !k.contains('\0'))),
+                    "step {index}: model requires name and a nonempty values object"
+                );
+            }
             "expect" => {
                 ensure!(string(&arg["id"]), "step {index}: expected an element id");
                 for (key, value) in arg.as_object().unwrap() {

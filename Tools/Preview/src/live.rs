@@ -22,6 +22,9 @@ pub struct Live {
 pub struct Record {
     #[arg(value_parser = ["start", "stop"])]
     pub action: String,
+    /// Also record model updates. Use on start only. May include private game data.
+    #[arg(long)]
+    pub state: bool,
     #[command(flatten)]
     pub live: Live,
 }
@@ -54,9 +57,16 @@ fn document(meta: &Value) -> Result<PathBuf> {
 }
 
 impl Live {
-    pub fn run(self, action: &str) -> Result<bool> {
+    pub fn run(self, action: &str, state: bool) -> Result<bool> {
+        ensure!(
+            !state || action == "record_start",
+            "--state is only valid on record start"
+        );
         let game = mcp::directory(&self.project, &self.session)?;
         let mut req = json!({"op":action});
+        if state {
+            req["state"] = json!(true);
+        }
         let path = self.out.join("scenario.json");
         if let Some(view) = self.view {
             req["view"] = json!(view);
@@ -107,13 +117,14 @@ impl Live {
                 "dpi":reply["dpi"],"view":reply["view"],"recording":recording});
             if recording {
                 meta["session"] = json!(self.session);
+                meta["state"] = json!(state);
             }
             save(&self.out.join("data.json"), &models)?;
             save(&self.out.join("capture.json"), &meta)?;
             println!(
                 "{}",
                 json!({"ok":true,"document":name,"view":reply["view"],"out":self.out,
-                "models":models.as_object().unwrap().len(),"recording":recording})
+                "models":models.as_object().unwrap().len(),"recording":recording,"state":state})
             );
             Ok(())
         })();

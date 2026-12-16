@@ -1,4 +1,5 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+mod agent_qa;
 mod audit;
 mod batch;
 mod benchmark;
@@ -28,6 +29,10 @@ use tempfile::NamedTempFile;
 struct Preview {
     #[arg(skip)]
     visual_audit: bool,
+    #[arg(skip)]
+    observe: bool,
+    #[arg(skip)]
+    explore: bool,
     /// Document path, relative to the calling directory
     document: PathBuf,
     /// Asset root, defaults to the closest DevUI ancestor or the document directory
@@ -108,6 +113,9 @@ struct Preview {
     /// Translation JSON containing lang, dir and strings. Enables layout and glyph checks
     #[arg(long)]
     locale: Option<PathBuf>,
+    /// Stress display text after the final action and check layout and font coverage
+    #[arg(long,value_parser=["long","rtl","cjk"],conflicts_with_all=["pseudo","video","flash_check"])]
+    stress_locale: Option<String>,
     /// Capture after this many fixed 60 Hz ticks
     #[arg(long,default_value_t=2,value_parser=clap::value_parser!(u32).range(0..=3600))]
     frame: u32,
@@ -317,7 +325,7 @@ impl Capture {
                 "invalid safe area"
             );
         }
-        args.layout |= args.locale.is_some();
+        args.layout |= args.locale.is_some() || args.stress_locale.is_some();
         ensure!(
             !args.video || (args.size.0.is_multiple_of(2) && args.size.1.is_multiple_of(2)),
             "video requires even viewport dimensions"
@@ -424,9 +432,10 @@ impl Capture {
             ("VACUUS_FLASH", a.flash_check),
             (
                 "VACUUS_AUDIT",
-                a.layout || a.contrast.is_some() || a.visual_audit,
+                a.layout || a.contrast.is_some() || a.visual_audit || a.explore,
             ),
             ("VACUUS_VISUAL_AUDIT", a.visual_audit),
+            ("VACUUS_OBSERVE", a.observe),
         ] {
             if on {
                 renderer.env(key, "1");
@@ -436,6 +445,11 @@ impl Capture {
         }
         if a.styles {
             renderer.env("VACUUS_STYLES", "1");
+        }
+        if let Some(mode)=&a.stress_locale {
+            renderer.env("VACUUS_STRESS_LOCALE",mode);
+        } else {
+            renderer.env_remove("VACUUS_STRESS_LOCALE");
         }
         let mut frame = a.frame;
         let _scenario = if let Some(path) = &a.scenario {
@@ -647,6 +661,7 @@ impl Capture {
         report.as_object_mut().unwrap().remove("motion");
         report.as_object_mut().unwrap().remove("elements");
         report.as_object_mut().unwrap().remove("dependencies");
+        report.as_object_mut().unwrap().remove("observations");
         Ok(report)
     }
     fn run(&mut self) -> Result<bool> {
@@ -738,21 +753,24 @@ fn main() -> ExitCode {
         let exe = argv.next().unwrap();
         let command = argv.next();
         if command.as_deref() == Some(std::ffi::OsStr::new("capture")) {
-            return live::Live::parse_from(std::iter::once(exe).chain(argv)).run("capture");
+            return live::Live::parse_from(std::iter::once(exe).chain(argv)).run("capture", false);
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("record")) {
             let cmd = live::Record::parse_from(std::iter::once(exe).chain(argv));
-            return cmd.live.run(if cmd.action == "start" {
-                "record_start"
-            } else {
-                "record_stop"
-            });
+            let action=if cmd.action=="start" {"record_start"} else {"record_stop"};
+            return cmd.live.run(action,cmd.state);
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("mcp")) {
             return mcp::Mcp::parse_from(std::iter::once(exe).chain(argv)).run();
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("serve")) {
             return server::Serve::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
+        if command.as_deref() == Some(std::ffi::OsStr::new("explore")) {
+            return agent_qa::Explore::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
+        if command.as_deref() == Some(std::ffi::OsStr::new("expect")) {
+            return agent_qa::Expect::parse_from(std::iter::once(exe).chain(argv)).run();
         }
         if command.as_deref() == Some(std::ffi::OsStr::new("audit")) {
             return visual_audit::Audit::parse_from(std::iter::once(exe).chain(argv)).run();
@@ -768,7 +786,7 @@ fn main() -> ExitCode {
         }
         if command.as_deref() != Some(std::ffi::OsStr::new("preview")) {
             bail!(
-                "usage: vacuus <capture|record|preview|audit|serve|mcp|batch|verify-engine|benchmark> --help"
+                "usage: vacuus <capture|record|expect|explore|preview|audit|serve|mcp|batch|verify-engine|benchmark> --help"
             )
         }
         let raw = std::iter::once(exe).chain(argv).collect::<Vec<_>>();

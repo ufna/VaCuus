@@ -5,6 +5,8 @@
 #if WITH_DEV_AUTOMATION_TESTS && !UE_BUILD_SHIPPING && !UE_BUILD_TEST
 #include "VaCuus.h"
 #include "VaCuusInputEvent.h"
+#include "VaCuusBoundModel.h"
+#include "VaCuusModelLayoutTestTypes.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusTestDocumentHost.h"
 #include "VaCuusViewStatus.h"
@@ -38,6 +40,17 @@ bool FVaCuusRecorderTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT { Module.StopUIThread(); };
 	const auto Id = Thread->AllocateViewId();
 	Thread->EnqueueAddView(Id, MakeUnique<VaCuusAgentTest::FInputHost>(), FIntPoint(480, 360), MakeShared<FVaCuusViewStatus>());
+	const auto Model = MakeShared<FVaCuusBoundModel>(TEXT("stats"), FVaCuusArrayTestModel::StaticStruct());
+	Thread->EnqueueBindModel(Id, Model);
+	FVaCuusArrayTestModel Data;
+	Data.Scalar = 5;
+	Data.Numbers = { 7, 8 };
+	auto Publish = [&]
+	{
+		Model->Sample(FVaCuusArrayTestModel::StaticStruct(), &Data);
+		Model->PublishPending();
+	};
+	Publish();
 	Thread->EnqueueLoadDocumentFromMemory(Id,
 		TEXT(R"(<rml><body style="display:block;width:480px;height:360px;margin:0;">
 		<button id="go" style="display:block;width:200px;height:90px;"/>
@@ -66,6 +79,9 @@ bool FVaCuusRecorderTest::RunTest(const FString& Parameters)
 	};
 	if (!Frame() || !Frame()) return false;
 	Query(TEXT(R"({"op":"record_start"})"));
+	Data.Scalar = 6;
+	Publish();
+	if (!Frame()) return false;
 	const FIntPoint Point(45, 28);
 	Thread->EnqueueInput(Id, FVaCuusInputEvent::MouseMove(Point, {}));
 	Thread->EnqueueInput(Id, FVaCuusInputEvent::MouseButton(true, Point, EKeys::LeftMouseButton, {}));
@@ -75,6 +91,7 @@ bool FVaCuusRecorderTest::RunTest(const FString& Parameters)
 	Query(TEXT(R"({"op":"focus","arg":"pin"})"));
 	Query(TEXT(R"({"op":"text","arg":"secret-fixture"})"));
 	const auto Raw = Query(TEXT(R"({"op":"record_stop"})"));
+	TestFalse(TEXT("Model recording is opt-in"), Raw.Contains(TEXT("\"model\"")));
 	TestFalse(TEXT("Omit password text"), Raw.Contains(TEXT("secret-fixture")));
 	TSharedPtr<FJsonObject> Response;
 	const TArray<TSharedPtr<FJsonValue>>* Steps = nullptr;
@@ -88,6 +105,42 @@ bool FVaCuusRecorderTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("One player click and one agent click, each exactly once"), Clicks, 2);
 	TestEqual(TEXT("One private action skipped"), Response->GetNumberField(TEXT("skipped")), 1.);
+
+	Query(TEXT(R"({"op":"record_start","state":true})"));
+	Data.Scalar = 9;
+	Publish();
+	if (!Frame()) return false;
+	Query(TEXT(R"({"op":"click","arg":"go"})"));
+	Data.Numbers = { 19, 20, 21 };
+	Publish();
+	if (!Frame()) return false;
+	const FString Timeline = Query(TEXT(R"({"op":"record_stop"})"));
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Timeline), Response) ||
+		!Response->TryGetArrayField(TEXT("scenario"), Steps)) return false;
+	TArray<FString> Sequence;
+	for (const auto& Step : *Steps)
+	{
+		const auto& Object = Step->AsObject();
+		if (Object->HasField(TEXT("click"))) Sequence.Add(TEXT("click"));
+		if (!Object->HasField(TEXT("model"))) continue;
+		const auto& Patch = Object->GetObjectField(TEXT("model"));
+		TestEqual(TEXT("Bound model name"), Patch->GetStringField(TEXT("name")), FString(TEXT("stats")));
+		const auto& Values = Patch->GetObjectField(TEXT("values"));
+		TestEqual(TEXT("Only changed top-level fields"), Values->Values.Num(), 1);
+		if (Values->HasField(TEXT("Scalar")))
+		{
+			Sequence.Add(TEXT("score"));
+			TestEqual(TEXT("Numeric score"), Values->GetNumberField(TEXT("Scalar")), 9.);
+		}
+		if (Values->HasField(TEXT("Numbers")))
+		{
+			Sequence.Add(TEXT("items"));
+			const auto& Items = Values->GetArrayField(TEXT("Numbers"));
+			if (TestEqual(TEXT("Whole resized array"), Items.Num(), 3))
+				TestEqual(TEXT("Latest item"), Items.Last()->AsNumber(), 21.);
+		}
+	}
+	TestEqual(TEXT("Updates bracket the click"), FString::Join(Sequence, TEXT("/")), FString(TEXT("score/click/items")));
 	return true;
 }
 #endif

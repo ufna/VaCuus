@@ -338,6 +338,15 @@ void PreviewScript::Tick(double milliseconds)
     Flush();
 }
 
+void PreviewScript::UpdateModel(const char* patch)
+{
+    if (!state) return;
+    JSValue arg = JS_ParseJSON(state->ctx, patch, std::strlen(patch), "model patch");
+    if (JS_IsException(arg)) state->Check(arg);
+    state->Call("__model", 1, &arg);
+    Flush();
+}
+
 void PreviewScript::InputDevice(const char* device)
 {
     if (!state) return;

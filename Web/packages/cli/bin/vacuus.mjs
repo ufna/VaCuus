@@ -49,6 +49,8 @@ async function main() {
 		case 'serve':
 		case 'capture':
 		case 'record':
+		case 'expect':
+		case 'explore':
 		case 'mcp':
 		case 'benchmark':
 		case 'preview': {
@@ -98,7 +100,7 @@ async function main() {
 			break;
 	}
 
-	console.error('usage: vacuus <types|doctor|assets|tokens|capture|record|mcp> --help | vacuus serve --help | vacuus audit --help | vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
+	console.error('usage: vacuus <types|doctor|assets|tokens|capture|record|mcp> --help | vacuus serve --help | vacuus expect --help | vacuus explore --help | vacuus audit --help | vacuus batch --help | vacuus verify-engine --help | vacuus benchmark --help | vacuus preview <document> --out <png> [--watch] | vacuus create <name> [--apps-dir <dir>] [--devui-dir <dir>] |');
 	console.error('       build --app <dir> [--devui-dir <dir>] | dev --app <dir> [--devui-dir <dir>] |');
 	console.error('       lint <files...> | symbolicate --bundle <js> [--stack <file>] | manifest [--check]');
 	return 2;

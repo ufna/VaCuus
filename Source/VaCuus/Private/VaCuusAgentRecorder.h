@@ -8,6 +8,8 @@
 #include <RmlUi/Core/EventListener.h>
 #include <RmlUi/Core/Input.h>
 
+class FVaCuusBoundModel;
+
 namespace VaCuusAgent
 {
 // One active recording per UI thread. Listen in capture phase so a handler
@@ -23,6 +25,8 @@ class FRecorder final : public Rml::EventListener
 	int32 Skipped = 0;
 	FString DragId;
 	FString Failure;
+	TSharedPtr<FJsonObject> Previous;
+	int32 ModelBytes = 0;
 	TArray<TSharedPtr<FJsonValue>> Steps;
 	static FString Target(Rml::Element* Node)
 	{
@@ -72,10 +76,12 @@ public:
 		return false;
 	}
 
-	bool Start(uint32 View, Rml::ElementDocument& Doc)
+	bool Start(uint32 View, Rml::ElementDocument& Doc, TSharedPtr<FJsonObject> Initial = {})
 	{
 		if (Document) return false;
 		Steps.Reset();
+		Previous = MoveTemp(Initial);
+		ModelBytes = 0;
 		Failure.Reset();
 		DragId.Reset();
 		Tick = Skipped = 0;
@@ -88,7 +94,11 @@ public:
 
 	void OnDetach(Rml::Element* Element) override
 	{
-		if (Element == Document) Document = nullptr;
+		if (Element == Document)
+		{
+			Document = nullptr;
+			Previous.Reset();
+		}
 	}
 
 	FString Stop(uint32 View, FJsonObject& Out)
@@ -97,6 +107,7 @@ public:
 		auto* Owner = Document;
 		for (auto Id : Events) Owner->RemoveEventListener(Id, this, true);
 		Document = nullptr;
+		Previous.Reset();
 		if (!Failure.IsEmpty()) return Failure;
 		if (Steps.IsEmpty()) return TEXT("No supported actions recorded");
 		Push(TEXT("wait"), MakeShared<FJsonValueNumber>(4));
@@ -119,6 +130,8 @@ public:
 		Tick = Now;
 		Push(Op, Arg);
 	}
+
+	void RecordState(uint32 View, const FVaCuusBoundModel& Model);
 
 	void Skip() { ++Skipped; }
 

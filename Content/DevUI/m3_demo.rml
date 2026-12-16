@@ -21,9 +21,9 @@
 	     published frames and also the reason "0 published frames" alone cannot tell an idle
 	     model from one that dirties everything every frame. -->
 	<div id="p-scalars" data-class-alert="bAlert">
-		<div class="panel-title">1 : SCALARS ({{Tick}} updates published)</div>
+		<div id="m3-tick" class="panel-title">1 : SCALARS ({{Tick}} updates published)</div>
 		<div class="row"><span class="key">CallSign</span><span class="val">{{CallSign}}</span></div>
-		<div class="row"><span class="key">Ammo</span><span class="val">{{Ammo}}</span></div>
+		<div class="row"><span class="key">Ammo</span><span id="m3-ammo" class="val">{{Ammo}}</span></div>
 		<div class="row"><span class="key">Stance</span><span class="val">{{Stance}}</span></div>
 		<div class="row"><span class="key">Zone</span><span class="val">{{Zone}}</span></div>
 		<div class="row"><span class="key">Objective</span><span class="val">{{Objective}}</span></div>

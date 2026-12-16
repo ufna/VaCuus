@@ -91,7 +91,21 @@ pub fn analyze(
     language: Option<&Value>,
     issues: &mut Vec<Value>,
 ) -> Result<()> {
-    if let Some(locale) = language {
+    if let Some(stress) = &a.stress_locale {
+        ensure!(
+            report["localeStress"] == *stress,
+            "update both Preview binaries to enable locale stress"
+        );
+        if report["elements"].is_array() {
+            glyphs(report, issues)?;
+        }
+        if stress == "rtl" && report["direction"] != "rtl" {
+            issues.push(json!({"code":"rtl-direction","actual":report["direction"]}));
+        }
+        if let Some(locale) = language {
+            report["locale"] = json!({"lang":locale["lang"],"dir":locale["dir"]});
+        }
+    } else if let Some(locale) = language {
         if report["elements"].is_array() {
             glyphs(report, issues)?;
         }

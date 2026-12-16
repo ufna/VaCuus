@@ -39,7 +39,15 @@ impl Verify {
             .as_ref()
             .map(|p| scenario::load(p))
             .transpose()?;
-        if let Some((_, ticks)) = &replay {
+        if let Some((actions, ticks)) = &replay {
+            ensure!(
+                !actions
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|a| a["op"] == "model"),
+                "verify-engine cannot replay model updates. Use preview or audit for timed fixture data."
+            );
             self.pulses = self.pulses.max(ticks + 1);
         }
         let project = self.project.canonicalize().context("missing .uproject")?;

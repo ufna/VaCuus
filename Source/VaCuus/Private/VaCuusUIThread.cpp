@@ -1537,6 +1537,7 @@ void FVaCuusUIThread::ApplyModelUpdates()
 			{
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
 				Queues->Profiler.Signal(Pair.Key, VaCuusProfile::Model);
+				RecordAgentModel(Pair.Key, Model.Get());
 #endif
 				if (ScriptHost)
 				{
