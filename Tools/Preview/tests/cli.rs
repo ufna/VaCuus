@@ -345,18 +345,19 @@ fn northbound_climb_keeps_altitude_columns_in_place() {
     assert_eq!(capture("95", "2485M"), capture("141", "2637M"));
 }
 
-// The hosted Apple GL renderer produced 17 one-level RGB differences when
-// entering the identical screen by two routes (Actions run 49759466396).
-// Repeats of one route and every other backend still require exact pixels.
-fn field_kit_matches(path: &std::path::Path, max_rounding: usize) -> bool {
-    let report =
-        |name| -> Value { serde_json::from_slice(&fs::read(path.join(name)).unwrap()).unwrap() };
+// Hosted Apple GL rounded RGB differently on 17 pixels across input paths
+// (Actions 49759466396) and on two pixels across identical replays (49765368169).
+// Compare the entire element tree and alpha exactly, even on this backend.
+fn field_kit_matches(path: &std::path::Path, capture: &str, max_rounding: usize) -> bool {
+    let report = |name: &str| -> Value {
+        serde_json::from_slice(&fs::read(path.join(name)).unwrap()).unwrap()
+    };
     let click = report("selected.json");
-    let model = report("model.json");
-    if click["elements"] != model["elements"] || !click["elements"].is_array() {
+    let actual = report(&format!("{capture}.json"));
+    if click["elements"] != actual["elements"] || !click["elements"].is_array() {
         return false;
     }
-    let pixels = |name| {
+    let pixels = |name: &str| {
         let file = BufReader::new(fs::File::open(path.join(name)).unwrap());
         let mut reader = png::Decoder::new(file).read_info().unwrap();
         let mut rgba = vec![0; reader.output_buffer_size().unwrap()];
@@ -367,7 +368,7 @@ fn field_kit_matches(path: &std::path::Path, max_rounding: usize) -> bool {
         rgba
     };
     let a = pixels("selected.png");
-    let b = pixels("model.png");
+    let b = pixels(&format!("{capture}.png"));
     let mut count = 0;
     for (a, b) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0) {
         if a != b {
@@ -380,7 +381,7 @@ fn field_kit_matches(path: &std::path::Path, max_rounding: usize) -> bool {
             }
         }
     }
-    model["changedPixels"] == count
+    actual["changedPixels"] == count
 }
 
 #[test]
@@ -389,6 +390,15 @@ fn field_kit_selection_matches_a_model_fixture() {
     let file =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Content/DevUI/FieldKit/kit.rml");
     scene.write("state.json", r#"{"kit":{"Selected":"cell"}}"#);
+    let save_evidence = || {
+        if let Some(path) = std::env::var_os("VACUUS_TEST_ARTIFACTS") {
+            let path = PathBuf::from(path).join("field-kit");
+            fs::create_dir_all(&path).unwrap();
+            for entry in fs::read_dir(scene.0.path()).unwrap().flatten() {
+                fs::copy(entry.path(), path.join(entry.file_name())).unwrap();
+            }
+        }
+    };
     let render = |args: &[&str], code| {
         let output = scene
             .preview()
@@ -397,46 +407,36 @@ fn field_kit_selection_matches_a_model_fixture() {
             .args(args)
             .output()
             .unwrap();
-        if output.status.code() != Some(code)
-            && let Some(path) = std::env::var_os("VACUUS_TEST_ARTIFACTS")
-        {
-            let path = PathBuf::from(path).join("field-kit");
-            fs::create_dir_all(&path).unwrap();
-            for entry in fs::read_dir(scene.0.path()).unwrap().flatten() {
-                fs::copy(entry.path(), path.join(entry.file_name())).unwrap();
-            }
+        if output.status.code() != Some(code) {
+            save_evidence();
         }
         assert_eq!(output.status.code(), Some(code), "{output:?}");
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
     render(&["--click", "gear-cell", "--out", "selected.png"], 0);
-    let repeat = render(
-        &[
-            "--click",
-            "gear-cell",
-            "--baseline",
-            "selected.png",
-            "--out",
-            "repeat.png",
-        ],
-        0,
-    );
-    assert_eq!(repeat["changedPixels"], 0);
     let max_rounding = if cfg!(target_os = "macos") { 17 } else { 0 };
-    render(
-        &[
-            "--data",
-            "state.json",
-            "--baseline",
-            "selected.png",
-            "--max-changed",
-            &max_rounding.to_string(),
-            "--out",
-            "model.png",
-        ],
-        0,
-    );
-    assert!(field_kit_matches(scene.0.path(), max_rounding));
+    for (option, value, capture) in [
+        ("--click", "gear-cell", "repeat"),
+        ("--data", "state.json", "model"),
+    ] {
+        let status = render(
+            &[
+                option,
+                value,
+                "--baseline",
+                "selected.png",
+                "--max-changed",
+                &max_rounding.to_string(),
+                "--out",
+                &format!("{capture}.png"),
+            ],
+            0,
+        );
+        if !field_kit_matches(scene.0.path(), capture, max_rounding) {
+            save_evidence();
+            panic!("Unexpected Field Kit difference in {capture}: {status}");
+        }
+    }
     let wrong = render(&["--baseline", "selected.png", "--out", "initial.png"], 1);
     assert!(wrong["changedPixels"].as_u64().unwrap() > 5_000);
 }
