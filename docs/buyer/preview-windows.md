@@ -4,7 +4,7 @@ Use the x64 build with a desktop session and an OpenGL 3.3 driver. Preview rende
 
 ## Run the portable build
 
-[Download VaCuus Preview 1.8.0 for Windows x64](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-Windows-x64.zip). Extract the entire archive into a fresh `Intermediate\Preview` folder under your unpacked VaCuus 1.8.0 plugin or matching Git checkout. Keep the DLLs next to the two executables. The portable tool uses your system graphics driver.
+[Download VaCuus Preview 2.0.0 for Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-Windows-x64.zip). Extract the entire archive into a fresh `Intermediate\Preview` folder under your unpacked VaCuus 2.0.0 plugin or matching Git checkout. Keep the DLLs next to the two executables. The portable tool uses your system graphics driver.
 
 From the plugin root in PowerShell, run
 
@@ -33,4 +33,4 @@ bash Tools/Preview/package-windows.sh
 
 The build produces a native Rust driver and an adjacent C++ renderer. The packaging script gathers their runtime libraries and licenses into `Intermediate/Preview/portable` and verifies the staged copy with a restricted PATH. Move an existing portable directory aside before packaging again.
 
-For software rendering on a build worker, follow the [workflow](https://github.com/ufna/VaCuus/blob/v1.8.0/.github/workflows/preview.yml). Keep separate baselines for software and hardware drivers. See [automated preview](preview.md) for watch mode, fixture data and pixel comparisons.
+For software rendering on a build worker, follow the [workflow](https://github.com/ufna/VaCuus/blob/v2.0.0/.github/workflows/preview.yml). Keep separate baselines for software and hardware drivers. See [automated preview](preview.md) for watch mode, fixture data and pixel comparisons.

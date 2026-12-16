@@ -4,9 +4,9 @@ VaCuus Preview renders a document on Windows x64, macOS on Apple Silicon or Linu
 
 For the persistent renderer, MCP, layout jitter, profiling and translation checks see [agent tools](agent-tools.md).
 
-For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 1.8.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.
+For Windows and macOS, extract the portable tool below into `Intermediate/Preview` under the **VaCuus 2.0.0** plugin root. The [engine ZIP](setup.md) includes the fonts, demo documents and prebuilt JavaScript in `Content/DevUI`. The Preview executables ship separately.
 
-For the newest tools and samples, clone master with Git LFS enabled. To reproduce the [1.8.0 release](https://github.com/ufna/VaCuus/tree/v1.8.0), replace `master` with `v1.8.0`. Engine ZIPs omit the standalone build tools and OpenGL backend.
+For the newest tools and samples, clone master with Git LFS enabled. To reproduce the [2.0.0 release](https://github.com/ufna/VaCuus/tree/v2.0.0), replace `master` with `v2.0.0`. Engine ZIPs omit the standalone build tools and OpenGL backend.
 
 ```sh
 git clone --branch master --depth 1 https://github.com/ufna/VaCuus.git
@@ -20,8 +20,8 @@ Edit the RML, RCSS or TSX source, rebuild a changed TSX bundle, then capture eac
 
 | Host | How to get started |
 | --- | --- |
-| [Windows x64](preview-windows.md) | [Download the Windows ZIP](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-Windows-x64.zip) or build with MSYS2 UCRT64. Run `vacuus.exe` from PowerShell. |
-| [macOS on Apple Silicon](preview-macos.md) | [Download the arm64 ZIP](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-macOS-arm64.zip) or build with Xcode tools. Use a logged-in desktop session. |
+| [Windows x64](preview-windows.md) | [Download the Windows ZIP](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-Windows-x64.zip) or build with MSYS2 UCRT64. Run `vacuus.exe` from PowerShell. |
+| [macOS on Apple Silicon](preview-macos.md) | [Download the arm64 ZIP](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-macOS-arm64.zip) or build with Xcode tools. Use a logged-in desktop session. |
 | [Linux](#build-once-on-linux) | Build from source. Use SDL offscreen and a hardware or Mesa driver. |
 
 Keep both executables and their libraries in `Intermediate/Preview`. To use them elsewhere, set `VACUUS_DEVUI` to an absolute path to the checkout's `Content/DevUI`. It supplies shared assets such as the default font. Save a separate image baseline for each OS, driver and font set.
@@ -61,7 +61,7 @@ Use a separate output per state. The last command requires the model and the cli
 
 ## Replay a scenario
 
-Build Preview from the same source revision as the plugin. The download links above point to 1.8.0. The scenario, audit, batch and engine comparison commands in this section require a newer source build.
+Use Preview 2.0.0 with the matching plugin. If building from source, use the same Git revision for both.
 
 ```sh
 Intermediate/Preview/vacuus preview Content/DevUI/TrailConsole/trail.rml \

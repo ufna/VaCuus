@@ -51,7 +51,7 @@ Open `sheet.png` to review the 16 cases at a glance. Give the agent `batch.json`
 
 ## Inspect the running game
 
-With [VaCuus 2.0 on master](/docs/agent-tools#connect-an-mcp-client), an agent can inspect a live view, read styles and game data, send input and capture the result. Enable the local bridge in a development build and connect your MCP client.
+With [VaCuus 2.0](/docs/agent-tools#connect-an-mcp-client), an agent can inspect a live view, read styles and game data, send input and capture the result. Enable the local bridge in a development build and connect your MCP client.
 
 ```sh
 "$UE_EDITOR" "$UE_PROJECT" -game -VaCuusAgent=route -ExecCmds="vacuus.Feature ops"

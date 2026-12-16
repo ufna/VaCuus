@@ -10,13 +10,13 @@ function feature(id, name, group, description, alt, guide) {
 
 export const captures = [
   feature('scene', 'Interactive 3D item', 'Effects',
-    'Rotate the crystal or pause the turntable. An Unreal scene capture draws the item over a transparent surface. Available on master.',
+    'Rotate the crystal or pause the turntable. An Unreal scene capture draws the item over a transparent surface.',
     'A live 3D crystal mounted on a turntable inside a VaCuus inspection screen.', 'scene-integration'),
   feature('ops', 'Virtual inventory', 'Interface',
-    'Browse 10,000 items, split a stack and move it between pockets by dragging or using a controller. Available on master.',
+    'Browse 10,000 items, split a stack and move it between pockets by dragging or using a controller.',
     'Summit Ops inventory in Unreal with 24 different gear icons and a stack of batteries split between two pockets.', 'advanced-game-ui#inventory-transfers'),
   feature('trail', 'Trail console', 'Interface',
-    'Watch altitude, power and terrain change as you climb. Switch to the crew, radio or player settings on the same screen. Available on master.',
+    'Watch altitude, power and terrain change as you climb. Switch to the crew, radio or player settings on the same screen.',
     'Northbound Trail Console in Unreal with a mountain waypoint, live gauges, terrain radar and an altitude profile.', 'game-components#trail-console'),
   feature('radio', 'Dialogue and prompts', 'Interface',
     'Skip a transmission or turn on instant text. Switch from keyboard to gamepad mid-line to change the prompt.',

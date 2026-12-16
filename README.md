@@ -49,14 +49,14 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-> **VaCuus 1.8.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v1.8.0)
+> **VaCuus 2.0.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.0.0)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
 > The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-## VaCuus 2.0 on master
+## VaCuus 2.0
 
 | Try it | What to look for |
 | --- | --- |
@@ -75,7 +75,7 @@ Connect [Enhanced Input profiles](docs/buyer/game-input.md) and
 [world markers](docs/buyer/markers.md) to a screen. Enhanced Input must be enabled.
 [Grid and calc()](docs/buyer/layout.md) support named areas, automatic tracks and nested arithmetic.
 
-Build [Preview from source](docs/buyer/preview.md#build-once-on-linux) at the same revision.
+Get the [matching Preview tools](docs/buyer/preview.md#choose-a-desktop-build) for your platform.
 An agent can [replay inputs](docs/buyer/preview.md#replay-a-scenario), inspect styles,
 find clipping or low contrast and [compare a capture with Unreal](docs/buyer/preview.md#compare-with-unreal).
 
@@ -84,9 +84,9 @@ Intermediate/Preview/vacuus batch Tools/Preview/screens.json --columns 4 --out S
 ```
 
 The [screen matrix](docs/buyer/preview.md#test-a-screen-matrix) produces 16 cases, a contact sheet
-and machine-readable results. The 1.8 download links below refer to the previous feature set.
+and machine-readable results.
 
-## New in 1.8
+## Desktop tools and samples
 
 **Try the [Radio Log](docs/buyer/game-components.md#dialogue-and-input-prompts).**
 Run `vacuus.Feature radio` in a development build. Switch from keyboard to gamepad
@@ -95,14 +95,14 @@ emoji or accented characters. Players can skip the animation or turn on instant 
 The accessibility snapshot includes the full line from the start.
 
 **Give your agent a [desktop preview](docs/buyer/preview.md).**
-Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-Preview-macOS-arm64.zip),
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-Preview-macOS-arm64.zip),
 or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
 `--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
 without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
 or compare against a baseline in CI.
 
 **Keep your [CommonUI stack](docs/buyer/common-ui.md).**
-The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v1.8.0/VaCuus-1.8.0-CommonUI.zip) lets a VaCuus screen share the stack
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.0.0/VaCuus-2.0.0-CommonUI.zip) lets a VaCuus screen share the stack
 with native widgets. Open a confirmation dialog, press Back and return to the same
 document. Install the companion alongside VaCuus in a C++ project.
 
