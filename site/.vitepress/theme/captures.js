@@ -14,7 +14,7 @@ export const captures = [
     'A live 3D crystal mounted on a turntable inside a VaCuus inspection screen.', 'scene-integration'),
   feature('ops', 'Virtual inventory', 'Interface',
     'Browse 10,000 items, split a stack and move it between pockets by dragging or using a controller. Available on master.',
-    'Summit Ops inventory in Unreal with a split stack and two loaded pockets.', 'advanced-game-ui#inventory-transfers'),
+    'Summit Ops inventory in Unreal with 24 different gear icons and a stack of batteries split between two pockets.', 'advanced-game-ui#inventory-transfers'),
   feature('trail', 'Trail console', 'Interface',
     'Watch altitude, power and terrain change as you climb. Switch to the crew, radio or player settings on the same screen. Available on master.',
     'Northbound Trail Console in Unreal with a mountain waypoint, live gauges, terrain radar and an altitude profile.', 'game-components#trail-console'),

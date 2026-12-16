@@ -40,7 +40,7 @@ jobs:
           npm install --prefix Web --no-package-lock --no-fund --no-audit
           npm --prefix Web/packages/preact-vacuus test
           npm --prefix Web run smoke
-          node --test Web/apps/northbound/expedition.test.mjs
+          node --test Web/apps/northbound/expedition.test.mjs Web/apps/summit-ops/cargo.test.mjs
           node Web/packages/cli/bin/vacuus.mjs manifest --check
       - name: Install native dependencies
         run: |

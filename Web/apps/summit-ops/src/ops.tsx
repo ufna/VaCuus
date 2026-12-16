@@ -5,6 +5,7 @@ import {
 	SkillTree, TacticalMap, Toggle, VirtualGrid, VirtualList,
 	type Direction, type FocusLinks, type MapCamera, type Router, type Skill, type StackSlot, type ViewLayout,
 } from '@vacuus/preact/game';
+import { cargoAt, cargoColumns, cargoLabel, gearIcon, type Supply } from './cargo';
 
 const chart = {image:'topo.svg',worldWidth:1280,worldHeight:720};
 const sites = [
@@ -15,20 +16,18 @@ const sites = [
 ];
 const pins = sites.map(s => ({...s,y:s.y-47}));
 const navigation = [['map','Atlas'],['pack','Gear'],['log','Sites'],['skills','Training']];
-const names = ['Cell','Crystal','Flask','Compass','Radio','Map'];
-const icon = (i:number) => '../FieldKit/' + names[i%names.length].toLowerCase() + '.svg';
-const gear = (i:number,count:number) => ({item:names[i],label:names[i],icon:icon(i),count,max:12});
+const gear = (item:Supply,count:number) => ({item,label:item,icon:gearIcon(item),count,max:12});
 const initial:StackSlot[] = [
-	{id:'a',label:'Pocket 1',stack:gear(0,8)}, {id:'b',label:'Pocket 2'},
-	{id:'c',label:'Pocket 3',stack:gear(1,3)}, {id:'d',label:'Pocket 4',stack:gear(2,2)},
+	{id:'a',label:'Pocket 1',stack:gear('Cell',8)}, {id:'b',label:'Pocket 2'},
+	{id:'c',label:'Pocket 3',stack:gear('Crystal',3)}, {id:'d',label:'Pocket 4',stack:gear('Flask',2)},
 ];
 const skills:Skill[] = [
-	{id:'scout',label:'Scout',x:110,y:251,cost:0,icon:icon(3)},
-	{id:'radio',label:'Signal',x:360,y:122,cost:1,icon:icon(4),requires:['scout']},
-	{id:'tracking',label:'Tracking',x:360,y:383,cost:1,icon:icon(5),requires:['scout']},
-	{id:'shield',label:'Shelter',x:650,y:122,cost:2,icon:icon(1),requires:['radio']},
-	{id:'water',label:'Survival',x:650,y:383,cost:2,icon:icon(2),requires:['tracking']},
-	{id:'lead',label:'Leader',x:915,y:251,cost:2,icon:icon(0),requires:['shield','water']},
+	{id:'scout',label:'Scout',x:110,y:251,cost:0,icon:gearIcon('Compass')},
+	{id:'radio',label:'Signal',x:360,y:122,cost:1,icon:gearIcon('Radio'),requires:['scout']},
+	{id:'tracking',label:'Tracking',x:360,y:383,cost:1,icon:gearIcon('Map'),requires:['scout']},
+	{id:'shield',label:'Shelter',x:650,y:122,cost:2,icon:gearIcon('Crystal'),requires:['radio']},
+	{id:'water',label:'Survival',x:650,y:383,cost:2,icon:gearIcon('Flask'),requires:['tracking']},
+	{id:'lead',label:'Leader',x:915,y:251,cost:2,icon:gearIcon('Cell'),requires:['shield','water']},
 ];
 
 // Inner widgets handle their own directions first. At a boundary the event
@@ -118,14 +117,14 @@ function Pack({router,slots,change}: {router:Router; slots:StackSlot[]; change:(
 		</div>
 		<div class="panel">
 			<div class="toolbar">
-				<span class="line" id="stock-info">{'Selected / ' + names[index%6] + ' ' + (index+1)}</span>
+				<span class="line" id="stock-info">{'Selected / ' + cargoLabel(index)}</span>
 				<button id="first-stock" class="jump" onClick={()=>seek(0)}>First</button>
 				<button id="last-stock" class="jump" onClick={()=>seek(9999)}>Last</button>
 			</div>
-			<VirtualGrid id="stock" label="Cargo" count={10000} columns={6} rowHeight={120} height={480}
+			<VirtualGrid id="stock" label="Cargo" count={10000} columns={cargoColumns} rowHeight={120} height={480}
 				scrollToIndex={request.start} seekKey={request.key} exit={dir=>dir === 'left' || dir === 'up' ? 'first-stock' : undefined} onSelect={set} selected={index}
-				itemLabel={i=>names[i%6] + ' ' + (i+1)}>
-				{i=><div><svg class="gear-icon" src={icon(i)} aria-hidden="true"/><div class="cargo-id">{'#'+(i+1)}</div></div>}
+				itemLabel={cargoLabel}>
+				{i=><div><svg class="gear-icon" src={gearIcon(cargoAt(i))} aria-hidden="true"/><div class="cargo-id">{'#'+(i+1)}</div></div>}
 			</VirtualGrid>
 		</div>
 	</Page>;

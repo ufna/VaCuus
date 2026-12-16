@@ -110,7 +110,11 @@ present "Content/DevUI/Features/scene.js"
 for asset in ops.rml ops.rcss ops.js topo.svg; do
 	present "Content/DevUI/SummitOps/$asset"
 done
+for item in backpack binoculars boot camera carabiner first-aid goggles headlamp helmet jacket lantern mittens rations rope tent thermos ticket watch; do
+	present "Content/DevUI/SummitOps/gear/$item.svg"
+done
 present "Web/apps/summit-ops/src/ops.tsx"
+present "Web/apps/summit-ops/src/cargo.ts"
 for scenario in drag focus operations virtual; do
 	present "Web/apps/summit-ops/$scenario.json"
 done

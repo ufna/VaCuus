@@ -57,7 +57,10 @@ button:focus { border:3px var(--vc-focus); }
 #pockets { margin:23px 0; font-size:20px; }
 #pockets .vc-slot { font-size:20px; }
 #pockets .vc-stack-icon { width:72px; height:72px; margin:0 auto 4px; }
-.gear-icon { width:74px; height:74px; margin:6px auto 0; }
+#stock .vc-virtual-cell { border:3px #081831; border-radius:12px; }
+#stock .vc-virtual-cell:hover { border-color:var(--vc-accent); }
+#stock .vc-virtual-cell:focus { border-color:var(--vc-focus); }
+.gear-icon { width:76px; height:76px; margin:6px auto 0; }
 .cargo-id { font-size:18px; text-align:center; }
 .note { margin-top:20px; color:#d5e7ff; line-height:32px; }
 .entry { padding:0 20px; font-size:22px; line-height:54px; }
