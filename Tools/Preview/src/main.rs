@@ -1,5 +1,6 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 mod benchmark;
+mod scenario;
 use anyhow::{Context, Result, bail, ensure};
 use clap::Parser;
 use serde_json::{Value, json};
@@ -46,6 +47,12 @@ struct Preview {
     /// Require a visible element by ID (repeatable)
     #[arg(long)]
     expect: Vec<String>,
+    /// JSON array of input actions, waits and assertions
+    #[arg(long, conflicts_with_all=["click","focus"])]
+    scenario: Option<PathBuf>,
+    /// Include the winning RCSS declarations and source locations
+    #[arg(long)]
+    styles: bool,
     /// Capture after this many fixed 60 Hz ticks
     #[arg(long,default_value_t=2,value_parser=clap::value_parser!(u32).range(0..=3600))]
     frame: u32,
@@ -278,9 +285,14 @@ impl Capture {
             "missing capture backend, build Tools/Preview with CMake"
         );
         let mut inputs = BTreeMap::new();
-        for path in [Some(&file), args.data.as_ref(), args.baseline.as_ref()]
-            .into_iter()
-            .flatten()
+        for path in [
+            Some(&file),
+            args.data.as_ref(),
+            args.baseline.as_ref(),
+            args.scenario.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
         {
             let path = path.canonicalize()?;
             ensure!(
@@ -314,6 +326,23 @@ impl Capture {
             PathBuf::new()
         };
         let mut renderer = Command::new(&self.renderer);
+        renderer
+            .env_remove("VACUUS_SCENARIO")
+            .env_remove("VACUUS_STYLES");
+        if a.styles {
+            renderer.env("VACUUS_STYLES", "1");
+        }
+        let mut frame = a.frame;
+        let _scenario = if let Some(path) = &a.scenario {
+            let (actions, ticks) = scenario::load(path)?;
+            frame = frame.max(ticks);
+            let mut file = NamedTempFile::new_in(dir)?;
+            serde_json::to_writer(&mut file, &actions)?;
+            renderer.env("VACUUS_SCENARIO", file.path());
+            Some(file)
+        } else {
+            None
+        };
         // A portable installation lives below a checkout. Only trust its own plugin tree
         // or an explicit override when rendering a document from another directory.
         if std::env::var_os("VACUUS_DEVUI").is_none()
@@ -335,7 +364,7 @@ impl Capture {
             )
             .arg(a.size.0.to_string())
             .arg(a.size.1.to_string())
-            .arg(a.frame.to_string())
+            .arg(frame.to_string())
             .arg(a.dpi.to_string())
             .arg(data)
             .arg(a.font.as_deref().unwrap_or(Path::new("")))
@@ -425,13 +454,14 @@ impl Capture {
                 .entry(path.clone())
                 .or_insert_with(|| stamp(&path));
         }
-        let issues = check(
+        let mut issues = check(
             report["elements"]
                 .as_array()
                 .map(Vec::as_slice)
                 .unwrap_or_default(),
             a,
         );
+        scenario::check(&report, &mut issues);
         let mut ok =
             success && issues.is_empty() && (!a.strict || report["warnings"].as_f64() == Some(0.));
         let rendered = image.as_file().metadata()?.len() > 0;
@@ -455,7 +485,7 @@ impl Capture {
         report["ok"] = json!(ok);
         report["issues"] = json!(issues);
         report["size"] = json!(a.size);
-        report["frame"] = json!(a.frame);
+        report["frame"] = json!(frame);
         report["dpi"] = json!(a.dpi);
         report["elapsedMs"] = json!(start.elapsed().as_millis());
         report["image"] = if rendered {

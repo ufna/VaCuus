@@ -359,6 +359,15 @@ fn field_kit_selection_matches_a_model_fixture() {
             .args(args)
             .output()
             .unwrap();
+        if output.status.code() != Some(code)
+            && let Some(path) = std::env::var_os("VACUUS_TEST_ARTIFACTS")
+        {
+            let path = PathBuf::from(path).join("field-kit");
+            fs::create_dir_all(&path).unwrap();
+            for entry in fs::read_dir(scene.0.path()).unwrap().flatten() {
+                fs::copy(entry.path(), path.join(entry.file_name())).unwrap();
+            }
+        }
         assert_eq!(output.status.code(), Some(code), "{output:?}");
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
@@ -480,4 +489,77 @@ a, div { display:block; width:15px; height:15px; }
     assert!(has("map", "keyboard-unreachable"), "{issues:?}");
     assert!(has("glyph", "missing-alt"), "{issues:?}");
     assert_eq!(issues.len(), 3);
+}
+
+#[test]
+fn interactive_steps_keep_focus_text_state_and_tick_order() {
+    let scene = Scene::new(
+        r#"<rml><head><style>
+    body { font-family: LatoLatin; font-size: 15px; }
+    input { display:block; tab-index:auto; height:24px; width:160px; }
+    </style></head><body>
+    <input id="name" type="text"/><input id="next" type="button" value="Next"/>
+    </body></rml>"#,
+    );
+    scene.write(
+        "steps.json",
+        r#"[
+      {"focus":"name"},{"text":"Hello"},{"key":"backspace"},{"wait":3},
+      {"expect":{"id":"name","value":"Hell","focused":true}},
+      {"key":"tab"},{"expect":{"id":"next","focused":true}},
+      {"expect":{"id":"missing","visible":false}}]"#,
+    );
+    let result = scene.run("view.png", &["--scenario", "steps.json"], 0);
+    assert_eq!(result["frame"], 3);
+    assert_eq!(result["steps"][3]["tick"], 3);
+    scene.write("steps.json", r#"[{"expect":{"id":"name","value":"Hell"}}]"#);
+    let fail = scene.run("view.png", &["--scenario", "steps.json"], 1);
+    assert_eq!(fail["issues"][0]["code"], "scenario-assertion");
+    for invalid in [
+        r#"[{"expect":{"id":"name","typo":1}}]"#,
+        r#"[{"wait":4000}]"#,
+        r#"[{"click":"id","key":"tab"}]"#,
+    ] {
+        scene.write("steps.json", invalid);
+        scene.run("view.png", &["--scenario", "steps.json"], 2);
+    }
+}
+
+#[test]
+fn pointer_hit_testing_rejects_an_obscured_target() {
+    let scene = Scene::new(
+        r#"<rml><head><style>div { display:block; position:absolute; top:0; left:0; width:50px; height:50px; }</style></head>
+        <body><div id="under"/><div id="over"/></body></rml>"#,
+    );
+    scene.write("steps.json", r#"[{"click":"under"}]"#);
+    let bad = scene.run("view.png", &["--scenario", "steps.json"], 1);
+    assert!(bad["diagnostics"].to_string().contains("cannot reach"));
+    scene.write("steps.json", r#"[{"hover":"over"},{"click":"over"}]"#);
+    scene.run("view.png", &["--scenario", "steps.json"], 0);
+}
+
+#[test]
+fn scripted_device_change_updates_a_live_subscription() {
+    let scene = Scene::new(
+        r#"<rml><head><style>div {display:block; width:180px; height:24px; font-family:LatoLatin;}</style>
+    <script>
+    const model = vacuus.model('controls');
+    vacuus.onInputDeviceChange(next => {
+        document.getElementById('key').innerRML= next + model.get('Bindings.size') + model.get('Bindings[0].Key');
+    });
+    </script></head><body><div id="key"/></body></rml>"#,
+    );
+    scene.write(
+        "input.json",
+        r#"{"controls":{"Bindings":[{"Key":"Enter"}]}}"#,
+    );
+    scene.write(
+        "steps.json",
+        r#"[{"device":"touch"},{"wait":3},{"expect":{"id":"key","text":"touch1Enter"}}]"#,
+    );
+    scene.run(
+        "view.png",
+        &["--scenario", "steps.json", "--data", "input.json"],
+        0,
+    );
 }

@@ -10,6 +10,7 @@ public:
     PreviewScript(FVaCuusScriptDocument& document, const char* data, int width, int height);
     ~PreviewScript();
     void Flush();
+    void InputDevice(const char* device);
     void ExcludeRenderTime(std::chrono::steady_clock::duration elapsed);
     void Tick(double milliseconds);
 private:

@@ -82,13 +82,22 @@
         return serial;
     }
     const empty = () => {};
+    const deviceListeners = new Set();
+    function lookup(source, path) {
+        return path.replace(/\[(\d+)\]/g, '.$1').split('.').reduce((value, key) => {
+            if (Array.isArray(value) && key === 'size') return value.length;
+            return value != null && Object.hasOwn(value, key) ? value[key] : null;
+        },source) ?? null;
+    }
     Object.assign(globalThis, {
         document, window: globalThis,
         console: {log:empty,info:empty,debug:empty,warn:(...s)=>op(1,'warn',s.join(' ')),error:(...s)=>op(1,'error',s.join(' '))},
         vacuus: {
             view:{width,height}, emit:empty,
-            inputDevice:() => inputDevice, onInputDeviceChange:() => empty,
-            model: name => ({ get: path => path.split('.').reduce((v,k) => v?.[k],models[name]) ?? null }),
+            inputDevice:() => inputDevice,
+            onInputDeviceChange:fn => {deviceListeners.add(fn); return () => deviceListeners.delete(fn);},
+            onModelChange:() => empty,
+            model: name => ({ get: path => lookup(models[name],path) }),
             translate: (key, values) => key.replace(/\{([^{}]+)\}/g, (s,k)=>values?.[k] ?? s)
         },
         performance:{now:()=>time},
@@ -97,6 +106,11 @@
         setTimeout: (fn, delay, ...args) => timer(fn,delay,false,args),
         setInterval: (fn, delay, ...args) => timer(fn,delay,true,args),
         clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
+        __device: next => {
+            if (inputDevice === next) return;
+            inputDevice = next;
+            for (const fn of [...deviceListeners]) fn(next);
+        },
         __step: ms => {
             time = ms;
             const pending = [...frames];

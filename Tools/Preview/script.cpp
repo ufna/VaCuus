@@ -271,6 +271,14 @@ void PreviewScript::Tick(double milliseconds)
     Flush();
 }
 
+void PreviewScript::InputDevice(const char* device)
+{
+    if (!state) return;
+    JSValue arg = JS_NewString(state->ctx, device);
+    state->Call("__device", 1, &arg);
+    Flush();
+}
+
 void PreviewScript::Flush()
 {
     if (!state) return;

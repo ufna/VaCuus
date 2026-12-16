@@ -38,7 +38,15 @@ jobs:
           command -v ffmpeg || brew install ffmpeg
           ffprobe -version
       - name: Build, test and verify the extracted arm64 archive
+        env:
+          VACUUS_TEST_ARTIFACTS: ${{ github.workspace }}/Intermediate/Preview/reports
         run: python3 Tools/Preview/package-macos.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: macos-preview-regressions
+          path: Intermediate/Preview/reports/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: macos-preview-package

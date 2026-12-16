@@ -1,6 +1,8 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 #include "model.h"
 #include "script.h"
+#include "provenance.h"
+#include "scenario.h"
 #include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/ElementUtilities.h>
@@ -115,12 +117,13 @@ class Images final : public RenderInterface_GL3
     }
 };
 
-static void Walk(Rml::Element& node, json_object* elements, int parent)
+static void Walk(Rml::Element& node, json_object* elements, int parent, bool styles)
 {
     auto* entry = json_object_new_object();
     int index = int(json_object_array_length(elements));
     json_object_array_add(elements, entry);
     Number(entry, "parent", parent);
+    if (styles) AddProvenance(entry, node);
     Field(entry, "tag", node.GetTagName());
     if (!node.GetId().empty()) Field(entry, "id", node.GetId());
     if (node.HasAttribute("class")) Field(entry, "class", node.GetClassNames());
@@ -142,7 +145,7 @@ static void Walk(Rml::Element& node, json_object* elements, int parent)
     json_object_object_add(entry, "focusable", json_object_new_boolean(node.GetComputedValues().tab_index() == Rml::Style::TabIndex::Auto));
     if (node.HasAttribute("disabled")) json_object_object_add(entry, "disabled", json_object_new_boolean(true));
     if (node.IsPseudoClassSet("focus")) json_object_object_add(entry, "focused", json_object_new_boolean(true));
-    for (int i = 0; i < node.GetNumChildren(); ++i) Walk(*node.GetChild(i), elements, index);
+    for (int i = 0; i < node.GetNumChildren(); ++i) Walk(*node.GetChild(i), elements, index, styles);
 }
 
 static void Save(const char* path, int width, int height)
@@ -192,6 +195,8 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     Rml::String message;
     if (!RmlGL3::Initialize(&message)) throw std::runtime_error(message);
     struct Unload { ~Unload() { RmlGL3::Shutdown(); } } unload;
+    // Quantization noise in window-system framebuffers is not a document change.
+    glDisable(GL_DITHER);
     Images renderer;
     if (!renderer) throw std::runtime_error("Could not initialise GL3 renderer");
     renderer.SetViewport(width, height);
@@ -215,6 +220,13 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     document->Show();
     PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height);
     std::vector<unsigned char> pixels(video ? size_t(width) * height * 4 : 0);
+    const auto* path = std::getenv("VACUUS_SCENARIO");
+    Json actions(path ? json_object_from_file(path) : json_object_new_array(), json_object_put);
+    if (!actions || !json_object_is_type(actions.get(), json_type_array))
+        throw std::runtime_error("Invalid scenario");
+    auto* trace = json_object_new_array();
+    json_object_object_add(report, "steps", trace);
+    size_t cursor = 0;
     for (int tick = 0; tick <= frame; ++tick)
     {
         system.time = tick / 60.0;
@@ -228,6 +240,17 @@ static void Render(json_object* report, System& system, Files& files, char** arg
             target->Click();
             scripts.Flush();
             context->Update();
+        }
+        while (cursor < json_object_array_length(actions.get()))
+        {
+            auto* action = json_object_array_get_idx(actions.get(), cursor);
+            if (json_object_get_int(Scenario::Get(action,"tick")) != tick) break;
+            try { Scenario::Run(action, trace, *context, *document, scripts); }
+            catch (const std::exception& e)
+            {
+                throw std::runtime_error("Scenario step " + std::to_string(json_object_get_int(Scenario::Get(action,"step"))) + ": " + e.what());
+            }
+            ++cursor;
         }
         if (tick != frame && (!video || tick % 2)) continue;
         if (tick == frame && *args[9])
@@ -253,7 +276,8 @@ static void Render(json_object* report, System& system, Files& files, char** arg
     }
     auto* elements = json_object_new_array();
     json_object_object_add(report, "elements", elements);
-    Walk(*document, elements, -1);
+    if (cursor != json_object_array_length(actions.get())) throw std::runtime_error("Incomplete scenario");
+    Walk(*document, elements, -1, std::getenv("VACUUS_STYLES") != nullptr);
     Save(args[8], width, height);
 }
 
