@@ -44,7 +44,7 @@ export function WorldMarkers({id, model = 'markers', frame, showBehind = true, f
 				aria-label={[m.label, distance].filter(Boolean).join(', ')}>
 				<span class="vc-bearing" aria-hidden="true"
 					style={{transform: 'rotate(' + (edge && Number.isFinite(m.angle) ? m.angle : 0) + 'deg)'}}>{edge ? '>' : '+'}</span>
-				<span>{[m.label, distance].filter(Boolean).join(' · ')}</span>
+				<span>{[m.label, distance].filter(Boolean).join(' / ')}</span>
 			</div>;
 		})}
 	</div>;

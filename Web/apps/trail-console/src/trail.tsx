@@ -59,14 +59,14 @@ function Route({progress, started, toggle}: {progress: number; started: boolean;
 				<div class="sensor">
 					<ArcMeter id="height" label="Altitude" size={diameter} stroke={15} value={altitude} max={3120}
 						unit=" m" start={135} sweep={270}/>
-					<div class="readout">{altitude}</div><div class="legend">Altitude · m</div>
+					<div class="readout">{altitude}</div><div class="legend">Altitude (m)</div>
 				</div>
 				<div class="sensor">
 					<Spring from={0} to={energy} damping={.68}>{v =>
 						<DialGauge id="power" label="Power" size={diameter} value={Math.round(v)} max={100}
 							stroke={7} warningAt={.9} ticks={20} unit="%"/>}
 					</Spring>
-					<div class="legend">Power · {energy}%</div>
+					<div class="legend">Power {energy}%</div>
 				</div>
 				<div class="sensor">
 					<RadarChart id="terrain" label="Terrain" size={diameter - 10} stroke={3}
