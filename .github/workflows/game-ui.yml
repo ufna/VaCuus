@@ -1,0 +1,94 @@
+name: Game UI
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, ci/vacuus-ui-automation]
+    paths: ['.github/workflows/game-ui.yml', 'Source/**', 'Config/**', 'Shaders/**', 'Content/DevUI/**', 'Web/**', 'Tools/Preview/**', 'Tools/ci_unreal.sh', 'Tools/Benchmark/**', 'VaCuus.uplugin']
+  pull_request:
+    paths: ['.github/workflows/game-ui.yml', 'Source/**', 'Content/DevUI/**', 'Web/**', 'Tools/Preview/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-ui-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Linux Preview and gameplay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      VACUUS_TEST_ARTIFACTS: ${{ github.workspace }}/Saved/Reports
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test the component library, game and API manifest
+        run: |
+          npm install --prefix Web --no-package-lock --no-fund --no-audit
+          npm --prefix Web/packages/preact-vacuus test
+          npm --prefix Web run smoke
+          node --test Web/apps/northbound/expedition.test.mjs
+          node Web/packages/cli/bin/vacuus.mjs manifest --check
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config libsdl2-dev libsdl2-image-dev \
+            libpng-dev libfreetype-dev libjson-c-dev libharfbuzz-dev libicu-dev libegl1 libgl1-mesa-dri ffmpeg
+      - name: Build and test the headless renderer
+        run: |
+          cmake -S Tools/Preview -B Intermediate/Preview -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build Intermediate/Preview --parallel 3
+          cargo fmt --manifest-path Tools/Preview/Cargo.toml --check
+          ctest --test-dir Intermediate/Preview --output-on-failure
+      - name: Check gameplay, markers and input across screen sizes
+        run: Intermediate/Preview/vacuus batch Tools/Preview/screens.json --columns 4 --out Saved/Reports/screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-ui-reports
+          path: Saved/Reports/
+          if-no-files-found: ignore
+
+  unreal:
+    name: Unreal Editor, Game and automation
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && vars.VACUUS_UNREAL_CI == '1'
+    runs-on: [self-hosted, linux, x64, vacuus-ue]
+    timeout-minutes: 120
+    env:
+      UE_PROJECT: ${{ github.workspace }}/Host/UiBench.uproject
+      UE_ROOT: ${{ vars.VACUUS_UE_ROOT }}
+      UE_VULKAN: ${{ vars.VACUUS_UE_VULKAN }}
+    defaults:
+      run:
+        working-directory: Host/Plugins/VaCuus
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Host/Plugins/VaCuus
+          persist-credentials: false
+          lfs: true
+      - name: Install the test host
+        run: |
+          cp -rf Tools/Benchmark/{UiBench.uproject,Source,Config} ../../
+          if [[ "$UE_VULKAN" == 1 ]]; then
+            cmake -S Tools/Preview -B Intermediate/Preview -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build Intermediate/Preview --parallel 4
+          fi
+      - name: Compile Editor and Game, run automation and compare renderers
+        run: Tools/ci_unreal.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unreal-ui-reports
+          path: |
+            Host/Plugins/VaCuus/Saved/UnrealCI/**/comparison.json
+            Host/Plugins/VaCuus/Saved/UnrealCI/**/*.png
+          if-no-files-found: ignore
