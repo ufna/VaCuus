@@ -4,7 +4,6 @@ import { useData } from 'vitepress'
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import ProductLayout from './ProductLayout.vue'
 import DocsFooter from './DocsFooter.vue'
-import { METRIKA_ID } from '../analytics.js'
 import './style.css'
 import './product.css'
 
@@ -23,7 +22,7 @@ export default {
   extends: DefaultTheme,
   Layout,
   enhanceApp({ app, router }) {
-    if (typeof window === 'undefined' || typeof window.ym !== 'function') return
+    if (typeof window === 'undefined') return
 
     // VitePress calls router.go() on startup too. Metrica's init already
     // counted that page. Only report navigation to a different document.
@@ -32,7 +31,7 @@ export default {
       await nextTick() // Wait for VitePress to update document.title.
       const url = window.location.href
       if (url.split('#')[0] === referer.split('#')[0]) return
-      window.ym(METRIKA_ID, 'hit', url, { referer })
+      window.dispatchEvent(new CustomEvent('vacuus-navigation', { detail: referer }))
       referer = url
     }
   }

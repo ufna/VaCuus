@@ -10,6 +10,10 @@ const contact = ref(null)
 // VitePress finishes its initial navigation using the URL from before that click.
 onMounted(() => {
   const hash = window.location.hash
+  if (hash === '#message-sent') {
+    requestAnimationFrame(() => document.getElementById('message-sent')?.scrollIntoView({ behavior: 'instant' }))
+    return
+  }
   if (hash === '#contact-feature') topic.value = 'feature'
   else if (hash === '#contact-consultation') topic.value = 'consultation'
   else if (hash !== '#contact') return
@@ -51,7 +55,7 @@ onMounted(() => {
           </a>
         </template>
         <template v-else>
-          <a class="cta ghost" href="#contact" @click="topic='engineering'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
+          <a class="cta ghost" target="_self" href="#contact" @click="topic='engineering'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
           <a class="cta ghost secondary" :href="TELEGRAM"><Icon name="telegram" :size="20"/> Telegram @ufna4</a>
           <p class="method"><a :href="'mailto:'+CONTACT_EMAIL">{{ CONTACT_EMAIL }}</a></p>
         </template>
@@ -62,7 +66,7 @@ onMounted(() => {
         <strong>Sponsor a feature</strong>
         <p>Fund a capability your team needs and bring it to the community under MIT.</p>
       </div>
-      <a class="text-btn" href="#contact-feature" @click="topic='feature'">Propose a feature <Icon name="arrow"/></a>
+      <a class="text-btn" target="_self" href="#contact-feature" @click="topic='feature'">Propose a feature <Icon name="arrow"/></a>
     </div>
     <div id="contact" ref="contact" class="contact">
       <span id="contact-feature" class="contact-anchor" aria-hidden="true"></span>
@@ -74,7 +78,13 @@ onMounted(() => {
         <a class="text-btn" :href="TELEGRAM"><Icon name="telegram" :size="22"/> Telegram @ufna4</a>
         <a class="text-btn" :href="'mailto:'+CONTACT_EMAIL">{{ CONTACT_EMAIL }}</a>
       </div>
-      <form :action="PAY+'/contact'" method="post">
+      <!-- Native #contact links update :target. VitePress uses pushState, which leaves it unchanged. -->
+      <aside v-if="dedicated" id="message-sent" role="status">
+        <h2>Message sent</h2>
+        <p>Thank you. Vladimir will reply to the address you provided.</p>
+        <a class="text-btn" target="_self" href="#contact">Send another message <Icon name="arrow"/></a>
+      </aside>
+      <form class="ym-disable-keys" :action="PAY+'/contact?confirmation=site'" method="post">
         <label>What do you need?
           <select name="topic" v-model="topic">
             <option value="engineering">Custom engineering</option>
@@ -95,7 +105,7 @@ onMounted(() => {
     <div v-if="dedicated" class="questions">
       <details open>
         <summary>How do I schedule a consultation?</summary>
-        <p>After payment is confirmed you’ll receive a PDF certificate. Reply to that email with your topic, time zone and two dates that work for you. We’ll confirm a time together. You can also <a href="#contact-consultation" @click="topic='consultation'">check availability before buying</a>.</p>
+        <p>After payment is confirmed you’ll receive a PDF certificate. Reply to that email with your topic, time zone and two dates that work for you. We’ll confirm a time together. You can also <a target="_self" href="#contact-consultation" @click="topic='consultation'">check availability before buying</a>.</p>
       </details>
       <details>
         <summary>Can I get help for free?</summary>
@@ -103,7 +113,7 @@ onMounted(() => {
       </details>
       <details>
         <summary>How do I arrange a studio invoice?</summary>
-        <p>Russian companies and individual entrepreneurs can <a :href="INVOICE">get a consultation invoice in rubles</a> from ОПТКОД. For other invoicing needs, <a href="#contact">contact me</a> before paying.</p>
+        <p>Russian companies and individual entrepreneurs can <a :href="INVOICE">get a consultation invoice in rubles</a> from ОПТКОД. For other invoicing needs, <a target="_self" href="#contact">contact me</a> before paying.</p>
       </details>
     </div>
   </section>
@@ -137,6 +147,9 @@ onMounted(() => {
 .contact { position:relative; display:grid; grid-template-columns:1fr 1.15fr; gap:7%; margin-top:54px; }
 .help .contact h2 { font-size:clamp(39px,4vw,70px); margin-block:14px }
 .contact .text-btn { margin-top:18px; width:fit-content }
+#message-sent { display:none; scroll-margin-top:calc(var(--nav) + 32px); }
+#message-sent:target { display:block; }
+#message-sent:target + form { display:none; }
 .contact form { display:grid; gap:18px; font-size:15px; min-width:0 }
 .contact :is(input:not([hidden]),textarea,select) { display:block; font:inherit; font-size:16px; width:100%; min-width:0; margin-top:6px; border:1px solid #495d79; border-radius:6px; padding:11px 14px; background:#0b1c34; color:white; resize:vertical }
 .contact :is(input,textarea,select):focus { outline:2px solid var(--gold); outline-offset:2px }

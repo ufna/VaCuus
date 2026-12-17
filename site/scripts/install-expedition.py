@@ -71,6 +71,11 @@ patch("wasm-loader.js", "const wire = f => f.br || f.size;", """const wire = f =
     ? f.parts.reduce((sum, part) => sum + part.size, 0)
     : f.br || f.size;""")
 
+# Record a playable menu only after the engine has actually lifted its cover.
+patch("wasm-play.js", "  lifted = true;\n  coverTo('lifted');", """  lifted = true;
+  coverTo('lifted');
+  window.dispatchEvent(new Event('vacuus-playable'));""")
+analytics_hash = sha256((dist / "vacuus-analytics.js").read_bytes()).hexdigest()[:16]
 page = play / "index.html"
 html = page.read_text(encoding="utf-8")
 card = "northbound/expedition.jpg"
@@ -83,6 +88,7 @@ url = "https://vacuus.ufna.dev/play/"
 head = f"""
 <link rel="canonical" href="{url}">
 <meta name="description" content="{description}">
+<script type="module" src="/vacuus-analytics.js?v={analytics_hash}"></script>
 <meta property="og:url" content="{url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VaCuus">

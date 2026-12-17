@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
 import icons from './theme/platformIcons.js'
-import { GA4_ID, METRIKA_ID } from './analytics.js'
+import { METRIKA_ID } from '../public/vacuus-analytics.js'
 
 // package.json overrides Vite to 6.4.4: stable VitePress 1.6.4 pins the
 // vulnerable Vite 5 branch. Its Vue plugin supports Vite 6; retain this pin
@@ -13,33 +13,9 @@ import { GA4_ID, METRIKA_ID } from './analytics.js'
 // docs/*.md are copies synced from the repo's docs/buyer/ by scripts/sync-docs.mjs
 // (wired to predev/prebuild) — never edit them here.
 
-// VitePress uses the History API. GA4's enhanced measurement tracks those
-// changes, while Metrica needs the explicit navigation hits in theme/index.js.
-const ANALYTICS = `
-if (location.origin === 'https://vacuus.ufna.dev' &&
-    navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
-  const loadTag = src => {
-    const script = document.createElement('script')
-    script.async = true
-    script.src = src
-    document.head.append(script)
-  }
-
-  window.ym = window.ym || function () { (window.ym.a ||= []).push(arguments) }
-  window.ym.l = Date.now()
-  window.ym(${METRIKA_ID}, 'init', {
-    ssr: true, webvisor: false, clickmap: true, referrer: document.referrer,
-    url: location.href, accurateTrackBounce: true, trackLinks: true
-  })
-  loadTag('https://mc.yandex.ru/metrika/tag.js?id=${METRIKA_ID}')
-
-  window.dataLayer = window.dataLayer || []
-  window.gtag = function () { window.dataLayer.push(arguments) }
-  window.gtag('js', new Date())
-  window.gtag('config', '${GA4_ID}', { allow_google_signals: false, allow_ad_personalization_signals: false })
-  loadTag('https://www.googletagmanager.com/gtag/js?id=${GA4_ID}')
-}
-`
+const analyticsHash = createHash('sha256')
+  .update(readFileSync(new URL('../public/vacuus-analytics.js', import.meta.url)))
+  .digest('hex').slice(0, 16)
 
 // A new image gets a new preview URL even when the page address stays the same.
 function card(file, alt) {
@@ -90,7 +66,7 @@ export default defineConfig({
       ['script', {}, `for (const face of document.fonts || []) {
         if (face.family.endsWith(' Screen')) face.load().catch(() => {})
       }`],
-      ['script', {}, ANALYTICS],
+      ['script', { type: 'module', src: `/vacuus-analytics.js?v=${analyticsHash}` }],
       ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:url', content: url }],
       ['meta', { property: 'og:title', content: title }],

@@ -5,7 +5,7 @@ prev: false
 next: false
 ---
 
-<!-- Keep this notice in sync with .vitepress/config.mjs and theme/index.js. -->
+<!-- Keep this notice in sync with public/vacuus-analytics.js and .vitepress/config.mjs. -->
 
 # Privacy
 
@@ -18,12 +18,14 @@ and how they find their way through the documentation.
 - Which site referred you and which outbound links you follow.
 - Browser, device type, screen size, language and approximate location.
 - Where you click on a page. Yandex Metrica uses this information to build a click map.
+- Which support options, download links, payment methods and demo links you choose.
+- When you start a message, submit it and return from a successful submission. Our events contain no message text or email address. A timestamp in session storage expires for counting after five minutes and prevents counting a refreshed confirmation twice.
 
 Both services can set cookies to distinguish visits and returning browsers. Google Analytics
 uses [`_ga` cookies](https://support.google.com/analytics/answer/11397207) and Metrica uses
 `_ym_*` cookies.
 
-**Session Replay is off.** The [site's analytics code](https://github.com/ufna/VaCuus/blob/master/site/.vitepress/config.mjs)
+**Session Replay is off.** The [site's analytics code](https://github.com/ufna/VaCuus/blob/master/site/public/vacuus-analytics.js)
 disables Yandex Webvisor, Google signals and ad personalization.
 
 ## Northbound Expedition
@@ -31,12 +33,14 @@ disables Yandex Webvisor, Google signals and ad personalization.
 [The playable demo](https://vacuus.ufna.dev/play/) uses a service worker to cache
 game files in your browser. The game stores settings and saved expeditions on
 this device. Clearing site data removes those files and your progress.
+The demo reports when the menu becomes playable or startup fails. We disable
+the click map in the demo and send no game inputs, saved progress or error details.
 
 ## Author contact and consultation certificates
 
 The [contact form](/support#contact) sends your reply address, topic and message to Vladimir Alyamkin through the VaCuus payment service and Resend. He uses these details to answer questions and discuss your project. The form creates no order. Please leave out credentials and confidential material. Telegram and your email provider process messages you send through their services.
 
-For direct consultation purchases we keep the certificate name, email, amount, order reference, terms version and payment status to verify payment and arrange the session. Heleket processes international payments. Resend delivers the certificate by email. Anyone with your private certificate link can read the certificate, so keep the link private. The payment service uses a salted hash of your IP address to limit automated submissions.
+For direct consultation purchases we keep the certificate name, email, amount, order reference, terms version and payment status to verify payment and arrange the session. Heleket processes international payments. The payment service counts checkout requests, confirmed payments and certificate delivery separately. No third-party analytics script or tracking pixel runs on the checkout form, order status or certificate pages. Resend delivers the certificate by email. Anyone with your private certificate link can read the certificate, so keep the link private. The payment service uses a salted hash of your IP address to limit automated submissions.
 
 [ОПТКОД](https://optcode.team/privacy-policy.html) processes Russian invoice requests separately. Contact <ufna@ufna.dev> to ask about your data.
 
