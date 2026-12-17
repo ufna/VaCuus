@@ -9,11 +9,17 @@ next: false
 
 **Effective December 17, 2026.** The [MIT license](/license) lets you use VaCuus for free. These terms describe optional services offered directly by Vladimir Alyamkin, the author of VaCuus.
 
-## Requesting work
+## Consultation certificates
 
-[Choose a service](/support) and send an email with your goal, engine version, target platforms and time zone. Leave source code, credentials and confidential material out of your first message. We can agree on a secure way to review material and any NDA before you share it.
+One certificate covers one 60-minute online session with Vladimir Alyamkin for **$249 USD**. For international orders, check the amount and fees shown by the payment provider before you pay. You can [ask about availability](/support#contact) first.
 
-An inquiry is free and does not reserve a time or create an order. Before payment, we agree in writing on the scope, schedule, total price, applicable taxes and fees, payment method and cancellation or rescheduling terms. Work starts after confirmation on the agreed terms.
+We send your certificate by email after payment confirmation. Reply from that address with the certificate number, your question, time zone and two possible dates. The appointment is confirmed when we agree on a time by email. If we cannot agree on a time, you can request a refund for the unused session. Email <ufna@ufna.dev> for delivery, rescheduling or cancellation help.
+
+## Custom engineering and sponsored work
+
+Use the [contact form](/support#contact) or send an email with your goal, engine version, target platforms and time zone. Leave source code, credentials and confidential material out of your first message. We can agree on a secure way to review material and any NDA before you share it.
+
+An inquiry is free and does not reserve a time or create an order. For custom work, before payment, we agree in writing on the scope, schedule, total price, applicable taxes and fees, payment method and cancellation or rescheduling terms. Work starts after confirmation on the agreed terms.
 
 ## What you receive
 

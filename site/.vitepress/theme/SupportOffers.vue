@@ -1,8 +1,9 @@
 <script setup>
+import { ref } from 'vue'
 import Icon from './Icon.vue'
-import { services, requestLink, CONTACT_EMAIL } from './commerce.js'
+import { services, CONTACT_EMAIL, TELEGRAM, PAY, INVOICE } from './commerce.js'
 defineProps({ dedicated: Boolean })
-const sponsorLink = requestLink('Sponsored development', 'Which feature would you like to fund?')
+const topic = ref('engineering')
 </script>
 
 <template>
@@ -25,9 +26,14 @@ const sponsorLink = requestLink('Sponsored development', 'Which feature would yo
         <div class="cost">
           <span v-if="offer.from">From</span><strong>{{ offer.price }}</strong><span>USD / {{ offer.unit }}</span>
         </div>
-        <a class="cta" :class="{ ghost: offer.from }" :href="requestLink(offer.title, offer.prompt)">
-          {{ offer.action }} <Icon name="arrow" :size="19"/>
-        </a>
+        <template v-if="offer.key === 'consultation'">
+          <a class="cta" :href="PAY+'/consultation'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
+          <p class="method">USD · <a :href="INVOICE" lang="ru">Счёт в рублях для юрлиц и ИП</a></p>
+        </template>
+        <template v-else>
+          <a class="cta ghost" href="#contact" @click="topic='engineering'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
+          <p class="method">Prefer a chat? <a :href="TELEGRAM">Telegram @ufna4</a></p>
+        </template>
       </article>
     </div>
     <div class="sponsor">
@@ -35,16 +41,38 @@ const sponsorLink = requestLink('Sponsored development', 'Which feature would yo
         <strong>Sponsor a feature</strong>
         <p>Fund a capability your team needs and bring it to the community under MIT.</p>
       </div>
-      <a class="text-btn" :href="sponsorLink">Propose a feature <Icon name="arrow"/></a>
+      <a class="text-btn" href="#contact" @click="topic='feature'">Propose a feature <Icon name="arrow"/></a>
     </div>
-    <p class="caption">Requests open your email app. You can also write to <a :href="'mailto:'+CONTACT_EMAIL">{{ CONTACT_EMAIL }}</a>.
-      We confirm scope and dates before payment.
-      <a :href="dedicated ? '/terms' : '/support'">{{ dedicated ? 'Service terms' : 'How it works' }}</a>
-    </p>
+    <div id="contact" class="contact">
+      <div>
+        <div class="micro kicker">Direct contact</div>
+        <h2>Write to <em>Vladimir</em></h2>
+        <p>Tell me what you’re building, which Unreal version you use and where you need help. Leave private files and credentials out.</p>
+        <a class="text-btn" :href="TELEGRAM"><Icon name="chat"/> Telegram @ufna4</a>
+        <a class="text-btn" :href="'mailto:'+CONTACT_EMAIL">{{ CONTACT_EMAIL }}</a>
+      </div>
+      <form :action="PAY+'/contact'" method="post">
+        <label>What do you need?
+          <select name="topic" v-model="topic">
+            <option value="engineering">Custom engineering</option>
+            <option value="feature">Sponsor a feature</option>
+            <option value="consultation">Ask about a consultation</option>
+          </select>
+        </label>
+        <label>Reply email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
+        <input hidden name="website" tabindex="-1" autocomplete="off">
+        <label>Message<textarea name="message" minlength="10" maxlength="2400" rows="4" required></textarea></label>
+        <div class="buttons">
+          <button type="submit" class="cta">Send message <Icon name="arrow"/></button>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Service terms</a>
+        </div>
+      </form>
+    </div>
     <div v-if="dedicated" class="questions">
       <details open>
-        <summary>What should I send?</summary>
-        <p>Describe the result you need, your Unreal version, target devices and time zone. For a consultation, suggest two possible times. Wait for us to agree on access before sending private files.</p>
+        <summary>How do I schedule a consultation?</summary>
+        <p>After payment is confirmed you’ll receive a PDF certificate. Reply to that email with your topic, time zone and two dates that work for you. We’ll confirm a time together. You can also <a href="#contact" @click="topic='consultation'">check availability before buying</a>.</p>
       </details>
       <details>
         <summary>Can I get help for free?</summary>
@@ -52,7 +80,7 @@ const sponsorLink = requestLink('Sponsored development', 'Which feature would yo
       </details>
       <details>
         <summary>How do I arrange a studio invoice?</summary>
-        <p>Mention the contracting entity and any procurement requirements in your request. For Russian companies and individual entrepreneurs, contact <a href="https://optcode.team/vacuus/" lang="ru">ОПТКОД</a> for a quote in rubles.</p>
+        <p>Russian companies and individual entrepreneurs can <a :href="INVOICE">get a consultation invoice in rubles</a> from ОПТКОД. For other invoicing needs, <a href="#contact">contact me</a> before paying.</p>
       </details>
     </div>
   </section>
@@ -77,7 +105,18 @@ const sponsorLink = requestLink('Sponsored development', 'Which feature would yo
 .sponsor p { margin-top:4px; }
 .sponsor a { flex:none; }
 .help .questions { margin-top:46px; }
+.help .method { margin-top:14px; color:var(--copy); font-size:14px; text-align:center }
+.help .method a, .help form a { color:white; text-decoration:underline; text-underline-offset:3px }
+.contact { display:grid; grid-template-columns:1fr 1.15fr; gap:7%; margin-top:54px; scroll-margin-top:calc(var(--nav) + 32px) }
+.help .contact h2 { font-size:clamp(39px,4vw,70px); margin-block:14px }
+.contact .text-btn { margin-top:18px; width:fit-content }
+.contact form { display:grid; gap:18px; font-size:15px; min-width:0 }
+.contact :is(input:not([hidden]),textarea,select) { display:block; font:inherit; font-size:16px; width:100%; min-width:0; margin-top:6px; border:1px solid #495d79; border-radius:6px; padding:11px 14px; background:#0b1c34; color:white; resize:vertical }
+.contact :is(input,textarea,select):focus { outline:2px solid var(--gold); outline-offset:2px }
+.contact .buttons { font-size:14px }
 @media (max-width:760px) {
+  .contact .buttons .cta { width:100% }
+  .contact { grid-template-columns:minmax(0,1fr); gap:28px; margin-top:32px }
   .offers { grid-template-columns:1fr; }
   .sponsor { flex-direction:column; align-items:start; }
   .offers article { padding:21px; }

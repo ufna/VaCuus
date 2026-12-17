@@ -1,7 +1,7 @@
 ---
 layout: false
 product: true
-title: Work with the author
+title: Book a VaCuus consultation
 description: Get a private Unreal Engine UI review, integrate VaCuus into your game or sponsor a new open-source feature with Vladimir Alyamkin, creator of VaCuus and VaRest.
 ---
 

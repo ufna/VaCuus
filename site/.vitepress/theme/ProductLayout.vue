@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, shallowRef, watch, provide, defineAsyncComponent, nextTick } from 'vue'
 import { Content, useRoute } from 'vitepress'
-import { DOWNLOAD_URL, TERMS_URL, CONTACT_EMAIL } from './commerce.js'
+import { DOWNLOAD_URL, TERMS_URL, CONTACT_EMAIL, TELEGRAM } from './commerce.js'
 import AuthorCredit from './AuthorCredit.vue'
 import Icon from './Icon.vue'
 import { usePageMotion, useEntrances } from './motion.js'
@@ -33,7 +33,7 @@ const slide = ref(0)
 const item = ref(0)
 const nav = [
   ['/showcase', 'Showcase'], ['/ai', 'Built for AI'], ['/performance', 'Performance'],
-  ['/docs/setup', 'Docs'], ['/support', 'Support']
+  ['/docs/setup', 'Docs']
 ]
 const git = 'https://github.com/ufna/VaCuus'
 function open(kind, index = 0, group = captures) {
@@ -70,7 +70,10 @@ watch(() => route.path, () => {
         </nav>
         <div class="mast-actions">
           <a :href="git" class="gh" aria-label="VaCuus on GitHub"><Icon name="github" :size="23" /></a>
-          <a :href="DOWNLOAD_URL" class="cta small"><Icon name="down" :size="17"/> Download<span> free</span></a>
+          <a href="/support" class="cta small consult" aria-label="Book a consultation with the author">
+            <Icon name="chat" :size="18"/><b>Book a </b>consultation
+          </a>
+          <a :href="DOWNLOAD_URL" class="cta small download" aria-label="Download free"><Icon name="down" :size="17"/><b>Download</b><span> free</span></a>
           <button ref="navButton" class="nav-toggle" type="button" aria-controls="main-nav"
             :aria-label="menu ? 'Close menu' : 'Open menu'" :aria-expanded="menu" @click="menu=!menu">
             <Icon :name="menu ? 'close' : 'menu'" :size="24"/>
@@ -96,7 +99,7 @@ watch(() => route.path, () => {
             <a href="/docs/rcss-matrix">RCSS support</a><a :href="git">GitHub</a>
           </nav>
           <nav aria-label="Support"><b>Support</b><a href="/support">Work with the author</a><a :href="git+'/issues'">Report an issue</a>
-            <a href="https://t.me/ufna4">Telegram</a><a :href="'mailto:'+CONTACT_EMAIL">Contact</a>
+            <a :href="TELEGRAM">Telegram @ufna4</a><a :href="'mailto:'+CONTACT_EMAIL">Contact</a>
           </nav>
         </div>
         <div class="fineprint"><span>© 2026 Vladimir Alyamkin</span><a :href="TERMS_URL">Service terms</a>

@@ -32,9 +32,13 @@ disables Yandex Webvisor, Google signals and ad personalization.
 game files in your browser. The game stores settings and saved expeditions on
 this device. Clearing site data removes those files and your progress.
 
-## Email and previous purchases
+## Author contact and consultation certificates
 
-The [support page](/support) opens your email app. Sending the email shares your address and the information you choose to include with Vladimir Alyamkin so he can respond, prepare a quote and provide the requested service. Please omit confidential information. Contact <ufna@ufna.dev> to ask about your data.
+The [contact form](/support#contact) sends your reply address, topic and message to Vladimir Alyamkin through the VaCuus payment service and Resend. He uses these details to answer questions and discuss your project. The form creates no order. Please leave out credentials and confidential material. Telegram and your email provider process messages you send through their services.
+
+For direct consultation purchases we keep the certificate name, email, amount, order reference, terms version and payment status to verify payment and arrange the session. Heleket processes international payments. Resend delivers the certificate by email. Anyone with your private certificate link can read the certificate, so keep the link private. The payment service uses a salted hash of your IP address to limit automated submissions.
+
+[ОПТКОД](https://optcode.team/privacy-policy.html) processes Russian invoice requests separately. Contact <ufna@ufna.dev> to ask about your data.
 
 The [previous terms of sale](/legacy-terms) describe personal data used for existing orders and certificates.
 

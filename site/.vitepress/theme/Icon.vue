@@ -12,6 +12,7 @@ const lines = {
   replay: 'M3 5v6h6M3.3 11a9 9 0 1 1 2.2 7',
   arrow: 'M3 12h17m-7-7 7 7-7 7',
   external: 'M5 19 19 5M6 5h13v13',
+  chat: 'M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z M8 9h8 M8 13h5',
   down: 'M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4',
   next: 'm9 5 7 7-7 7',
   prev: 'm15 5-7 7 7 7',

@@ -153,7 +153,7 @@ export default defineConfig({
       { text: 'Performance', link: '/performance' },
       { text: 'Docs', link: '/docs/setup', activeMatch: '^/docs/' },
       { text: 'License', link: '/license' },
-      { text: 'Support', link: '/support' }
+      { text: 'Consultation', link: '/support' }
     ],
 
     sidebar: {

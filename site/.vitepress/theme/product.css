@@ -436,3 +436,37 @@ html:has(.lightbox[open]) { overflow:hidden; }
 @media (prefers-reduced-motion:reduce) {
   .product *, .product *::before, .product *::after { animation:none !important; transition:none !important; }
 }
+
+.mast-actions { gap:16px }
+.mast .cta.small.consult { color:var(--gold); border:1px solid #ffda2380; background:#ffda2309; gap:0 }
+.mast .consult svg { margin-right:8px }
+.mast .consult b { margin-right:.23em }
+.mast .consult:hover { background:#ffda231c; border-color:var(--gold) }
+.mast .cta b { font-weight:inherit }
+@media (max-width:1180px) {
+  .mast .gh { display:none }
+  .mast nav { gap:18px }
+  .mast-in,.mast-actions { gap:12px }
+  .mast .cta.small { padding-inline:12px; font-size:14px }
+}
+@media (max-width:650px) {
+  .mast .cta.small.consult b { display:none }
+  .mast .cta.small.consult { text-transform:capitalize }
+  .mast .cta.small { font-size:13px; padding-inline:10px }
+  .mast-in,.mast-actions { gap:8px }
+}
+@media (max-width:550px) {
+  .mast .wrap { padding-inline:4vw }
+  .mast .brand { flex:none; font-size:22px; gap:4px }
+  .mast .brand img { width:30px }
+  .mast .cta.small.download b { display:none }
+  .mast .cta.small.download { width:40px }
+  .mast .cta.small.download svg { flex:none }
+}
+@media (max-width:410px) {
+  .mast .consult svg { display:none }
+  .mast .cta.small.consult { padding-inline:7px; font-size:12px }
+  .mast-in,.mast-actions { gap:5px }
+  .mast .brand { font-size:20px }
+  .mast .brand img { width:28px }
+}
