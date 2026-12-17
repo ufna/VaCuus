@@ -27,8 +27,14 @@ def package_integrations(directory):
             archive.write(ROOT / "LICENSE.md", folder + "/LICENSE.md")
 
 
+def normalized(data):
+    # Git on Windows checks out the same notices with CRLF line endings.
+    return data.replace(b"\r\n", b"\n")
+
+
 def check(directory):
-    license_text = (ROOT / "LICENSE.md").read_bytes()
+    license_text = normalized((ROOT / "LICENSE.md").read_bytes())
+    notices = normalized((ROOT / "THIRD-PARTY-NOTICES.md").read_bytes())
     if not license_text.startswith(b"MIT License\n"):
         raise ValueError("Expected the MIT license at the repository root")
     roots = {f"UE5.{v}": "VaCuus" for v in range(6, 10)}
@@ -40,11 +46,10 @@ def check(directory):
         with ZipFile(path) as archive:
             if len(set(archive.namelist())) != len(archive.namelist()) or archive.testzip():
                 raise ValueError(f"Corrupt or duplicate entry in {path}")
-            if archive.read(root + "/LICENSE.md") != license_text:
+            if normalized(archive.read(root + "/LICENSE.md")) != license_text:
                 raise ValueError(f"Stale license in {path}")
-            if kind not in INTEGRATIONS:
-                if archive.read(root + "/THIRD-PARTY-NOTICES.md") != (ROOT / "THIRD-PARTY-NOTICES.md").read_bytes():
-                    raise ValueError(f"Stale notices in {path}")
+            if kind not in INTEGRATIONS and normalized(archive.read(root + "/THIRD-PARTY-NOTICES.md")) != notices:
+                raise ValueError(f"Stale notices in {path}")
             if kind.startswith("UE"):
                 descriptor = json.loads(archive.read("VaCuus/VaCuus.uplugin"))
                 if descriptor["VersionName"] != VERSION or descriptor["EngineVersion"] != kind[2:] + ".0":
