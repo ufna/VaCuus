@@ -70,7 +70,7 @@ def package(engine, stage, output):
         print(f"Public game size: {sum(f.file_size for f in archive.infolist()) / 1e6:.1f} MB")
         for tier in sorted(set(sets.values())):
             size = sum(f.file_size for f in archive.infolist() if sets.get(f.filename.removeprefix("play/"), tier) == tier)
-            print(f"{tier} download: {size / 1e6:.1f} MB")
+            print(f"{tier} assets across renderers: {size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

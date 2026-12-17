@@ -16,7 +16,7 @@ import Icon from './Icon.vue'
         <a class="cta" href="/play/" target="_blank" rel="noopener"><Icon name="pad"/> Play Expedition <Icon name="external" :size="17"/></a>
         <a class="text-btn" href="/docs/expedition">How it works <Icon name="arrow" :size="17"/></a>
       </div>
-      <p class="caption">Desktop &amp; mobile / WebGPU / About 106 MB on first launch</p>
+      <p class="caption">Desktop &amp; mobile / WebGPU / About 100 MB on first launch</p>
     </div>
   </section>
 </template>

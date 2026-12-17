@@ -8,6 +8,18 @@ dist = site / ".vitepress/dist"
 with ZipFile(site / "expedition.zip") as game:
     game.extractall(dist)
 
+# UE scales decoded progress by the wire size. Pages serves the executable as
+# gzip parts, so the usual Brotli-or-decoded calculation counts it unpacked.
+loader = dist / "play/wasm-loader.js"
+script = loader.read_text(encoding="utf-8")
+wire = "const wire = f => f.br || f.size;"
+if script.count(wire) != 1:
+    raise ValueError("Check the Unreal download progress calculation")
+script = script.replace(wire, """const wire = f => f.parts?.[0]?.gzip
+    ? f.parts.reduce((sum, part) => sum + part.size, 0)
+    : f.br || f.size;""")
+loader.write_text(script, encoding="utf-8")
+
 page = dist / "play/index.html"
 html = page.read_text(encoding="utf-8")
 card = "northbound/expedition.jpg"
