@@ -4,7 +4,7 @@ export const CONTACT_EMAIL = 'ufna@ufna.dev'
 
 export const TELEGRAM = 'https://t.me/ufna4'
 export const PAY = 'https://pay.vacuus.ufna.dev'
-export const INVOICE = 'https://optcode.team/vacuus/api/consultation'
+export const INVOICE = 'https://optcode.team/vacuus/#invoice'
 
 export const services = [
   {
