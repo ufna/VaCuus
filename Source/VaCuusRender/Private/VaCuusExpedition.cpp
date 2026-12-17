@@ -100,7 +100,7 @@ UVaCuusExpedition::UVaCuusExpedition()
 
 AActor* UVaCuusExpedition::Spawn(UWorld* World, UVaCuusView* View)
 {
-#if UE_BUILD_SHIPPING
+#if UE_BUILD_SHIPPING && !VACUUS_EXPEDITION_BOOT
 	return nullptr;
 #else
 	check(IsInGameThread());
@@ -125,11 +125,13 @@ void UVaCuusExpedition::Attach(UVaCuusView* View, UVaCuusPartyPreviewComponent* 
 {
 	Document = View;
 	Party = Preview;
+	Party->MaxFramesPerSecond = 0;
 	if (Party->StartPreview(TEXT("expedition-team"), FIntPoint(1320, 900)))
 	{
 		Party->BindPreviewImage(View, 91, TEXT("inspect"));
 		bSceneReady = ArrangeParty();
 	}
+	UE_LOG(LogVaCuus, Display, TEXT("Expedition party preview: %s"), bSceneReady ? TEXT("3D") : TEXT("stills"));
 	Settings = NewObject<UVaCuusGameSettings>(GetOwner());
 	Settings->RegisterComponent();
 	if (Settings->InitializeSettings()) Settings->OnSettingsChanged.AddDynamic(this, &UVaCuusExpedition::OptionsChanged);

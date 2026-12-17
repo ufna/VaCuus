@@ -13,7 +13,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 
-#if !UE_BUILD_SHIPPING
+#if !UE_BUILD_SHIPPING || VACUUS_EXPEDITION_BOOT
+#include "VaCuusBundleMount.h"
 #include "Dom/JsonObject.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
@@ -34,7 +35,7 @@ namespace VaCuusBasecamp
 {
 static const FRotator Front(0, -12, 0);
 
-#if !UE_BUILD_SHIPPING
+#if !UE_BUILD_SHIPPING || VACUUS_EXPEDITION_BOOT
 // Tools/Basecamp/scout.py writes triangle corners in centimetres, with two
 // fractional digits. Each corner has three little-endian int16s and linear RGB8.
 static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>& Data, int32 Light)
@@ -136,17 +137,42 @@ static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>&
 	return Mesh->BuildFromMeshDescriptions({&Geometry}, Build) ? Mesh : nullptr;
 }
 
+// Cooked demos keep the mesh alongside the document in the mounted UI bundle.
+// Only development builds have a loose DevUI tree to fall back to.
+static bool ReadOutfit(int32 Index, FString& Source)
+{
+	const FString Path = FString::Printf(TEXT("Basecamp/character/scout-%d.mesh.json"), Index);
+	if (const auto Lookup = FVaCuusBundleMountTable::GetLookup())
+	{
+		const FString Key = VaCuusBundleFormat::NormalizePath(Path);
+		for (const auto& Mount : Lookup->Mounts)
+		{
+			if (const FVaCuusBundleEntry* Entry = Mount->FindEntry(Key))
+			{
+				if (Entry->Size > 1024 * 1024) return false;
+				FFileHelper::BufferToString(Source, Mount->Base + Entry->Offset, static_cast<int32>(Entry->Size));
+				Mount->ServedOpens.fetch_add(1, std::memory_order_relaxed);
+				return true;
+			}
+		}
+	}
+#if UE_BUILD_SHIPPING
+	return false;
+#else
+	const FString& Root = VaCuusContentPaths::GetVaCuusDocumentRoot();
+	return !Root.IsEmpty() && FFileHelper::LoadFileToString(Source, *(Root / Path));
+#endif
+}
+
 static bool LoadOutfit(int32 Index, int32 Light, FVaCuusScoutOutfit& Out)
 {
 	static const TSet<FName> Joints = {TEXT("boots"), TEXT("torso"), TEXT("head"), TEXT("eyes"), TEXT("hair"),
 		TEXT("goggles"), TEXT("pack"), TEXT("left"), TEXT("right"), TEXT("scarf"), TEXT("trim")};
-	const FString& Root = VaCuusContentPaths::GetVaCuusDocumentRoot();
-	const FString Path = Root / FString::Printf(TEXT("Basecamp/character/scout-%d.mesh.json"), Index);
 	FString Source;
 	TSharedPtr<FJsonObject> Document;
 	const TArray<TSharedPtr<FJsonValue>>* Pieces = nullptr;
 	FString Format;
-	if (Root.IsEmpty() || !FFileHelper::LoadFileToString(Source, *Path) || Source.Len() > 1024 * 1024 ||
+	if (!ReadOutfit(Index, Source) || Source.Len() > 1024 * 1024 ||
 		!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Source), Document) || !Document ||
 		!Document->TryGetStringField(TEXT("format"), Format) || Format != TEXT("northbound-1") ||
 		!Document->TryGetArrayField(TEXT("pieces"), Pieces) || !Pieces || Pieces->Num() != Joints.Num())
@@ -204,7 +230,7 @@ static bool LoadOutfit(int32 Index, int32 Light, FVaCuusScoutOutfit& Out)
 
 AActor* SpawnHero(UWorld* World, UVaCuusView* View)
 {
-#if UE_BUILD_SHIPPING
+#if UE_BUILD_SHIPPING && !VACUUS_EXPEDITION_BOOT
 	return nullptr;
 #else
 	check(IsInGameThread());
@@ -235,6 +261,7 @@ AActor* SpawnHero(UWorld* World, UVaCuusView* View)
 
 bool UVaCuusBasecampHero::InitializeScout(UVaCuusView* View)
 {
+	MaxFramesPerSecond = 0;
 	if (!StartPreview(TEXT("vacuus-scout"), FIntPoint(1024, 1024)))
 	{
 		return false;
@@ -299,7 +326,7 @@ void UVaCuusBasecampHero::OnScoutEvent(FName Name, const TArray<FVaCuusJsKeyValu
 
 bool UVaCuusBasecampHero::SelectOutfit(int32 Index, int32 Light)
 {
-#if UE_BUILD_SHIPPING
+#if UE_BUILD_SHIPPING && !VACUUS_EXPEDITION_BOOT
 	return false;
 #else
 	if (Outfits.IsEmpty()) Outfits.SetNum(3);

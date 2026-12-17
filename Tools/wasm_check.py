@@ -19,7 +19,8 @@ import tempfile
 # reply and for the engine to tear down QuickJS before checking the log.
 STEPS = [
     "2:shot=title", "3:click=330,670", "5:shot=crew",
-    "6:exec=vacuus.Click tab-chart", "8:exec=vacuus.Click map-peak",
+    "5.2:exec=vacuus.Click rotate-right", "6:shot=turned",
+    "6.5:exec=vacuus.Click tab-chart", "8:exec=vacuus.Click map-peak",
     "9:shot=map", "10:exec=vacuus.Click tab-crew", "12:exec=vacuus.Click launch",
     "14:key=Space", "15:shot=crossing", "17:key=Space", "20:key=Space",
     "24:shot=results", "25:exec=vacuus.Click retry", "27:exec=vacuus.TextureStats",
@@ -41,6 +42,8 @@ def verify(folder, tier):
     if error:
         raise RuntimeError(error.group())
     # UE can reach READY without loading the plugin or mounting its document.
+    if "Expedition party preview: 3D" not in log:
+        raise RuntimeError("Expedition started without the live 3D party")
     if not re.search(r"vacuus\.TextureStats: [1-9]\d* texture\(s\) resident across [1-9]", log):
         raise RuntimeError("No textures resident in the VaCuus renderer")
     if "WasmPage: exec vacuus.Click retry" not in log or "UE_RUN DONE 0" not in log:

@@ -150,7 +150,11 @@ actually see:
   targets, so the editor loads the plugin normally on Win64/Mac/Linux and only *game*
   targets for other platforms refuse.
 
-### WebGPU preview on UE 5.9
+### WebGPU on UE 5.9
+
+[Play Northbound Expedition in your browser](https://vacuus.ufna.dev/play/).
+Open **Crew** and drag the scouts or use the arrows to rotate the 3D preview.
+The game runs locally on your GPU. Use a desktop browser with WebGPU enabled.
 
 Use a C++ game with the latest plugin source. The 2.3.0 archives predate the
 Wasm changes. If your project lists VaCuus explicitly, refresh its platform
@@ -177,8 +181,12 @@ Emscripten 6.0.10), `PROJECT` to the absolute path of your `.uproject` and
 ```sh
 Engine/Build/BatchFiles/RunUAT.sh BuildCookRun -project="$PROJECT" -platform=Wasm \
   -clientconfig=Development -build -cook -map=/Engine/Maps/Entry -stage -pak \
-  -iostore -package -archive -archivedirectory="$OUT" -unattended -utf8output
+  -iostore -package -archive -archivedirectory="$OUT" -unattended -utf8output \
+  -AdditionalCookerOptions="-Package=/Engine/EngineDebugMaterials/VertexColorViewMode_ColorOnly+/Engine/EngineSounds/1kSineTonePing"
 ```
+
+Expedition loads its vertex color material and sound by path. Keep both in
+the cook. Without the material the demo falls back to three still images.
 
 Run the generated `play-*.sh` or `Play_*.bat` with Python available. The
 local server supplies the cross-origin isolation headers required for threads.
@@ -192,10 +200,10 @@ On Linux the tested Chromium setup used `PROBE_CHROME_FEATURES=Vulkan` and
 `PROBE_CHROME_ARGS=--use-angle=vulkan`. Inspect the captures for both Forward
 and Deferred under `$OUT/checks`.
 
-Keep this Development build local. The check covers the sample on desktop
-Chromium with mouse and keyboard. Wasm provides no Unreal IME composition
-interface in this build. Shipping, mobile browsers and other GPUs still
-need their own checks.
+Keep this Development build local. The public demo uses a separate Shipping
+target. The browser check covers desktop Chromium with mouse and keyboard.
+Wasm provides no Unreal IME composition interface in this build. Test mobile
+browsers and other GPUs separately.
 
 ### Northbound demo commands
 

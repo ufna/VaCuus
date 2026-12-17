@@ -33,7 +33,7 @@
 <p align="center">
   <a href="https://github.com/ufna/VaCuus/releases/latest"><img src="https://img.shields.io/github/v/release/ufna/VaCuus?style=flat-square&label=release&labelColor=12171f&color=ffb43c" alt="Latest release" /></a>
   <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/Unreal%20Engine-5.6%2C%205.7%2C%205.8%2C%205.9-e7edf5?style=flat-square&logo=unrealengine&logoColor=white&labelColor=12171f" alt="Unreal Engine 5.6, 5.7, 5.8, 5.9" /></a>
-  <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/platforms-Win%2C%20Mac%2C%20Linux%2C%20Android%2C%20iOS-6fd3f7?style=flat-square&labelColor=12171f" alt="Windows, macOS, Linux, Android, iOS" /></a>
+  <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/platforms-Win%2C%20Mac%2C%20Linux%2C%20Android%2C%20iOS%2C%20Web-6fd3f7?style=flat-square&labelColor=12171f" alt="Windows, macOS, Linux, Android, iOS, Web" /></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-BUSL%201.1%20%E2%86%92%20MIT-9aa6b4?style=flat-square&labelColor=12171f" alt="Business Source License 1.1, converts to MIT" /></a>
 </p>
 
@@ -53,7 +53,9 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.3.0)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
-> The plugin supports Windows, macOS, Linux, Android and iOS, with consoles on request.
+> [Supported platforms](https://vacuus.ufna.dev/#platforms) include Windows, macOS, Linux,
+> Android and iOS, with consoles on request. [WebGPU on UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59)
+> requires the current plugin source. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
 
 ## New in VaCuus 2.3

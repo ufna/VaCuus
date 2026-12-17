@@ -1,5 +1,6 @@
 // Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
 
+using System.Linq;
 using UnrealBuildTool;
 
 // ============================================================================================
@@ -157,8 +158,11 @@ public class VaCuusRender : ModuleRules
 			"InputCore"
 		});
 
-		// The feature demo generates a faceted crystal at runtime in development builds.
-		if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+		// Only the standalone showcase target boots Expedition in Shipping.
+		bool bShowcase = Target.Configuration == UnrealTargetConfiguration.Shipping &&
+			Target.ProjectDefinitions.Contains("VACUUS_EXPEDITION_DEMO=1");
+		PrivateDefinitions.Add("VACUUS_EXPEDITION_BOOT=" + (bShowcase ? "1" : "0"));
+		if (Target.Configuration != UnrealTargetConfiguration.Shipping || bShowcase)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
 			// Only the desktop demo consumes this silent loop. The player plugin is optional.

@@ -986,7 +986,7 @@ static void PumpRefHudModel()
 	Model.Ammo = 30 - (RoundsFired % 31);
 	Model.AmmoReserve = 120 - 30 * ((RoundsFired / 31) % 4);
 
-	Model.PlayerName = TEXT("UFNA-01");
+	Model.PlayerName = TEXT("LUMI-01");
 	Model.Objective = FString::Printf(TEXT("HOLD THE LINE // WAVE %02d"), int32(Elapsed / 5.0) % 100);
 
 	// The sparse scoreboard bump. `>` not `!=`, the LastKillfeedBeat rule: time only
@@ -2972,6 +2972,27 @@ static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal
 	}
 }
 
+static void ToggleFeature(const TCHAR* Document)
+{
+	Toggle(Document);
+	if (GState && GState->Widget.IsValid() && FSlateApplication::IsInitialized())
+	{
+		FSlateApplication& Slate = FSlateApplication::Get();
+		Slate.SetUserFocus(Slate.GetUserIndexForKeyboard(), GState->Widget, EFocusCause::SetDirectly);
+	}
+}
+
+#if VACUUS_EXPEDITION_BOOT
+// The dedicated Shipping build has no -ExecCmds. Wait for the first game viewport.
+static FDelegateHandle GExpeditionLaunchHandle = FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda(
+	[](UWorld* World)
+	{
+		if (!World || !World->IsGameWorld()) return;
+		FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(GExpeditionLaunchHandle);
+		ToggleFeature(GFeatureExpedition);
+	});
+#endif
+
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
 	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors, scene, radio, trail, ops, camp, expedition."),
@@ -2997,12 +3018,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			{
 				continue;
 			}
-			Toggle(Scene.Value);
-			if (GState && GState->Widget.IsValid() && FSlateApplication::IsInitialized())
-			{
-				FSlateApplication& Slate = FSlateApplication::Get();
-				Slate.SetUserFocus(Slate.GetUserIndexForKeyboard(), GState->Widget, EFocusCause::SetDirectly);
-			}
+			ToggleFeature(Scene.Value);
 			const bool bWorld = Args[0].Equals(TEXT("world"), ESearchCase::IgnoreCase);
 			if (GState && (bWorld || Args[0].Equals(TEXT("glass"), ESearchCase::IgnoreCase)))
 			{
