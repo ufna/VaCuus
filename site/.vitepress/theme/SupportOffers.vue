@@ -1,9 +1,22 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import Icon from './Icon.vue'
 import { services, CONTACT_EMAIL, TELEGRAM, PAY, INVOICE } from './commerce.js'
 defineProps({ dedicated: Boolean })
 const topic = ref('engineering')
+const contact = ref(null)
+
+// A visitor can follow a rendered link before Vue attaches the click handlers.
+// VitePress finishes its initial navigation using the URL from before that click.
+onMounted(() => {
+  const hash = window.location.hash
+  if (hash === '#contact-feature') topic.value = 'feature'
+  else if (hash === '#contact-consultation') topic.value = 'consultation'
+  else if (hash !== '#contact') return
+  requestAnimationFrame(() => {
+    if (window.location.hash === hash) contact.value?.scrollIntoView({ behavior: 'instant' })
+  })
+})
 </script>
 
 <template>
@@ -49,9 +62,11 @@ const topic = ref('engineering')
         <strong>Sponsor a feature</strong>
         <p>Fund a capability your team needs and bring it to the community under MIT.</p>
       </div>
-      <a class="text-btn" href="#contact" @click="topic='feature'">Propose a feature <Icon name="arrow"/></a>
+      <a class="text-btn" href="#contact-feature" @click="topic='feature'">Propose a feature <Icon name="arrow"/></a>
     </div>
-    <div id="contact" class="contact">
+    <div id="contact" ref="contact" class="contact">
+      <span id="contact-feature" class="contact-anchor" aria-hidden="true"></span>
+      <span id="contact-consultation" class="contact-anchor" aria-hidden="true"></span>
       <div>
         <div class="micro kicker">Direct contact</div>
         <h2>Write to <em>Vladimir</em></h2>
@@ -80,7 +95,7 @@ const topic = ref('engineering')
     <div v-if="dedicated" class="questions">
       <details open>
         <summary>How do I schedule a consultation?</summary>
-        <p>After payment is confirmed you’ll receive a PDF certificate. Reply to that email with your topic, time zone and two dates that work for you. We’ll confirm a time together. You can also <a href="#contact" @click="topic='consultation'">check availability before buying</a>.</p>
+        <p>After payment is confirmed you’ll receive a PDF certificate. Reply to that email with your topic, time zone and two dates that work for you. We’ll confirm a time together. You can also <a href="#contact-consultation" @click="topic='consultation'">check availability before buying</a>.</p>
       </details>
       <details>
         <summary>Can I get help for free?</summary>
@@ -117,7 +132,9 @@ const topic = ref('engineering')
 .flag { border-radius:3px; }
 .help .method { margin-top:14px; color:var(--copy); font-size:14px; text-align:center }
 .help .method a, .help form a { color:white; text-decoration:underline; text-underline-offset:3px }
-.contact { display:grid; grid-template-columns:1fr 1.15fr; gap:7%; margin-top:54px; scroll-margin-top:calc(var(--nav) + 32px) }
+.contact, .contact-anchor { scroll-margin-top:calc(var(--nav) + 32px) }
+.contact-anchor { position:absolute; top:0; left:0; }
+.contact { position:relative; display:grid; grid-template-columns:1fr 1.15fr; gap:7%; margin-top:54px; }
 .help .contact h2 { font-size:clamp(39px,4vw,70px); margin-block:14px }
 .contact .text-btn { margin-top:18px; width:fit-content }
 .contact form { display:grid; gap:18px; font-size:15px; min-width:0 }
