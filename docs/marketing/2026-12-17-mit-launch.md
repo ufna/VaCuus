@@ -10,7 +10,7 @@ If you're curious how it feels in a game, [open Northbound Expedition](https://v
 
 VaCuus takes HTML-style markup and CSS through RmlUi. A dedicated thread handles layout, styles and draw commands. You can bind Blueprint or C++ properties, use scripts for interactions and test screens with the standalone Preview tool.
 
-[Get the release for UE 5.6–5.9](https://github.com/ufna/VaCuus/releases/tag/v2.4.0) · [Install it](https://vacuus.ufna.dev/docs/setup) · [Report a bug](https://github.com/ufna/VaCuus/issues)
+[Get the release for UE 5.6–5.9](https://github.com/ufna/VaCuus/releases/tag/v2.4.0) / [Install it](https://vacuus.ufna.dev/docs/setup) / [Report a bug](https://github.com/ufna/VaCuus/issues)
 
 I'm also available for [private reviews and integration work](https://vacuus.ufna.dev/support). If you try the browser demo, I'd love to hear which device you used and how the controls felt.
 
@@ -50,6 +50,6 @@ I'm particularly interested in how the demo handles touch input. If you hit anyt
 
 Заодно выпустил 2.4.0. Теперь можно попробовать VaCuus прямо в браузере на компьютере или телефоне. В Northbound Expedition покрутите команду, выберите разведчика и попробуйте перебраться через долину на канатке. Это демка интерфейса на Unreal Engine 5.9. Нужен WebGPU, первая загрузка занимает около 100 МБ.
 
-[Запустить демку](https://vacuus.ufna.dev/play/) · [Скачать для UE 5.6–5.9](https://github.com/ufna/VaCuus/releases/tag/v2.4.0) · [Что приложить к игре при выпуске](https://vacuus.ufna.dev/license)
+[Запустить демку](https://vacuus.ufna.dev/play/) / [Скачать для UE 5.6–5.9](https://github.com/ufna/VaCuus/releases/tag/v2.4.0) / [Что приложить к игре при выпуске](https://vacuus.ufna.dev/license)
 
 Если хочется разобрать свой HUD, найти причину просадок или вместе подключить первый экран, теперь можно [записаться ко мне на консультацию](https://vacuus.ufna.dev/support). Для компаний и ИП в России есть [договор и счёт в рублях](https://optcode.team/vacuus/).

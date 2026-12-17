@@ -149,6 +149,7 @@
 .kicker::before { width: 20px; height: 13px; background-size: 8px; background-image: linear-gradient(90deg, var(--gold) 50%,transparent 50%); }
 .text-btn { gap: 12px; font-size: 16px; font-weight: 700; width: fit-content; color: var(--gold); min-height: 36px; }
 .text-btn:hover, .product .caption a:hover, .questions a:hover, .shot-info a:hover { color: white; }
+.tg-link { display:inline-flex; align-items:center; gap:7px; vertical-align:middle }
 .text-btn svg { transition: transform .18s; }
 .text-btn:hover svg { transform: translateX(4px); }
 .product .lede, .questions p { font-size: clamp(17px,1.3vw,20px); line-height: 1.65; color: var(--copy); max-width: 46em; margin: 22px 0; text-wrap: pretty; }

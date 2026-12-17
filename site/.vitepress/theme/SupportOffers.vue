@@ -28,11 +28,11 @@ const topic = ref('engineering')
         </div>
         <template v-if="offer.key === 'consultation'">
           <a class="cta" :href="PAY+'/consultation'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
-          <p class="method">USD · <a :href="INVOICE" lang="ru">Счёт в рублях для юрлиц и ИП</a></p>
+          <p class="method"><a :href="INVOICE" lang="ru">Счёт в рублях для юрлиц и ИП</a></p>
         </template>
         <template v-else>
           <a class="cta ghost" href="#contact" @click="topic='engineering'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
-          <p class="method">Prefer a chat? <a :href="TELEGRAM">Telegram @ufna4</a></p>
+          <p class="method"><a class="tg-link" :href="TELEGRAM"><Icon name="telegram" :size="18"/> Telegram @ufna4</a></p>
         </template>
       </article>
     </div>
@@ -48,7 +48,7 @@ const topic = ref('engineering')
         <div class="micro kicker">Direct contact</div>
         <h2>Write to <em>Vladimir</em></h2>
         <p>Tell me what you’re building, which Unreal version you use and where you need help. Leave private files and credentials out.</p>
-        <a class="text-btn" :href="TELEGRAM"><Icon name="chat"/> Telegram @ufna4</a>
+        <a class="text-btn" :href="TELEGRAM"><Icon name="telegram" :size="22"/> Telegram @ufna4</a>
         <a class="text-btn" :href="'mailto:'+CONTACT_EMAIL">{{ CONTACT_EMAIL }}</a>
       </div>
       <form :action="PAY+'/contact'" method="post">

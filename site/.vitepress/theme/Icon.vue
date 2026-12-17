@@ -26,7 +26,8 @@ const lines = {
 </script>
 <template>
   <svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path v-if="icons[name]" :d="icons[name]" fill="currentColor" />
+    <circle v-if="name==='telegram'" cx="12" cy="12" r="11.5" fill="#fff" />
+    <path v-if="icons[name]" :d="icons[name]" :fill="name === 'telegram' ? '#249bd7' : 'currentColor'" />
     <path v-else-if="name==='play'" d="M5 3.8q0-2 1.8-1L21 11q1.6 1 0 2L6.8 21.2q-1.8 1-1.8-1z" fill="currentColor"/>
     <path v-else :d="lines[name]" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>

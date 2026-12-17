@@ -99,7 +99,7 @@ watch(() => route.path, () => {
             <a href="/docs/rcss-matrix">RCSS support</a><a :href="git">GitHub</a>
           </nav>
           <nav aria-label="Support"><b>Support</b><a href="/support">Work with the author</a><a :href="git+'/issues'">Report an issue</a>
-            <a :href="TELEGRAM">Telegram @ufna4</a><a :href="'mailto:'+CONTACT_EMAIL">Contact</a>
+            <a class="tg-link" :href="TELEGRAM"><Icon name="telegram" :size="18"/> Telegram @ufna4</a><a :href="'mailto:'+CONTACT_EMAIL">Contact</a>
           </nav>
         </div>
         <div class="fineprint"><span>© 2026 Vladimir Alyamkin</span><a :href="TERMS_URL">Service terms</a>
