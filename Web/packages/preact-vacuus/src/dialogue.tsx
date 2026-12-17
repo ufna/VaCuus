@@ -20,7 +20,7 @@ export function Subtitles({id, cues, time, enabled = true, sounds = true, limit 
 	if (!active.length) return null;
 	return <div class="vc-subtitles" role="status" aria-live="polite" id={id}>
 		{active.map(cue => {
-			const prefix = cue.speaker ? cue.speaker + ' · ' : '';
+			const prefix = cue.speaker ? cue.speaker + ' / ' : '';
 			const label = prefix + plainText(cue.text);
 			return <div id={id + '-' + cue.id} key={cue.id} aria-label={label}
 				class={cue.sound ? 'vc-subtitle vc-sound' : 'vc-subtitle'}>

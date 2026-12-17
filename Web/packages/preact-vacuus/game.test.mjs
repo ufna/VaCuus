@@ -301,13 +301,13 @@ test('subtitle windows support overlap, seek backwards, disabled sound cues and 
 		{id:'v',start:20,end:100,text:'Go',speaker:'Mira'}];
 	const draw = (time,props) => f.show('Subtitles',{id:'subs', time, cues,...props});
 	draw(80);
-	assert.equal(f.root.text,'Mira · Go[Steps]');
+	assert.equal(f.root.text,'Mira / Go[Steps]');
 	draw(100);
 	assert.equal(f.root.text,'[Steps]');
 	draw(150);
 	assert.equal(f.root.text,'');
 	draw(90,{sounds:false});
-	assert.equal(f.root.text,'Mira · Go');
+	assert.equal(f.root.text,'Mira / Go');
 	draw(90,{limit:1});
 	assert.equal(f.root.text,'[Steps]');
 	draw(90,{enabled:false});
@@ -462,7 +462,7 @@ test('controlled navigation, hotbar charges and cooldown reject unavailable acti
 		{id:'food',label:'Food',bindings:{keyboard:'1'},remainingMs:1},
 		{id:'lamp',label:'Lamp',bindings:{keyboard:'2'},charges:1},
 	],onActivate:v=>actions.push(v)});
-	assert.equal(f.get('use-food').attrs['aria-label'],'Food · 1s');
+	assert.equal(f.get('use-food').attrs['aria-label'],'Food / 1s');
 	for (const id of ['tea','food','lamp']) await f.click('use-'+id);
 	assert.deepEqual(actions,['b','lamp']);
 	assert.equal(f.get('use-lamp-prompt').attrs['aria-label'],'Lamp × 1, 2');

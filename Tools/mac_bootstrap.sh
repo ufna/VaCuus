@@ -1838,7 +1838,7 @@ finish_report() {
 	rep ""
 	rep "---"
 	rep ""
-	rep "Logs: \`${LOGS_DIR}\` · screenshots: \`${SHOTS_DIR}\` · console transcript: \`${CONSOLE_LOG}\`"
+	rep "Logs: \`${LOGS_DIR}\` / screenshots: \`${SHOTS_DIR}\` / console transcript: \`${CONSOLE_LOG}\`"
 	FINISHED=1
 }
 

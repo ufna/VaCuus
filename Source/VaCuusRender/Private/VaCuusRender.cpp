@@ -2864,8 +2864,8 @@ static void PumpTexDemoModel()
 	GState->TexDemoModel.Withheld = int32(Recorded > Published ? Recorded - Published : 0);
 	GState->TexDemoModel.PortraitLive = GState->bTexDemoPortraitLive;
 	GState->TexDemoModel.PortraitMode = GState->bTexDemoPortraitLive
-		? TEXT("LIVE \u00b7 SceneCapture, every frame")
-		: TEXT("STATIC \u00b7 re-registered, frozen");
+		? TEXT("LIVE / SceneCapture, every frame")
+		: TEXT("STATIC / re-registered, frozen");
 	GState->TexDemoModel.Verdict = GState->bTexDemoPortraitLive
 		? TEXT("portrait is LIVE — the view republishes at engine rate; vacuus.TexDemo.Live 0 to see it stop")
 		: TEXT("portrait is STATIC — only the 1 Hz minimap and this readout publish at all");
@@ -2916,7 +2916,7 @@ static void StartTexDemo(UVaCuusView* View, UWorld* World)
 	if (View->BindModel(GTexDemoModelName, FVaCuusTexDemoModel::StaticStruct()))
 	{
 		GState->TexDemoModel = FVaCuusTexDemoModel();
-		GState->TexDemoModel.PortraitMode = TEXT("LIVE \u00b7 SceneCapture, every frame");
+		GState->TexDemoModel.PortraitMode = TEXT("LIVE / SceneCapture, every frame");
 		GState->TexDemoModel.Verdict = TEXT("settling...");
 		GState->TexDemoLastCaptureSeconds = 0.0;
 		GState->TexDemoLastCountersSeconds = 0.0;

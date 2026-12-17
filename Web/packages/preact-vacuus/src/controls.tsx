@@ -89,7 +89,7 @@ export function Hotbar({id, items, onActivate, seconds = 's'}: {
 			const {charges, remainingMs, disabled, ...props} = item;
 			const cooldown = Number.isFinite(remainingMs) ? Math.ceil(Math.max(0, remainingMs!) / 1000) : 0;
 			const count = Number.isFinite(charges) ? Math.max(0, Math.floor(charges!)) : undefined;
-			const suffix = cooldown ? ' · ' + cooldown + seconds : count === undefined ? '' : ' × ' + count;
+			const suffix = cooldown ? ' / ' + cooldown + seconds : count === undefined ? '' : ' × ' + count;
 			return <PromptButton {...props} key={item.id} id={id + '-' + item.id} label={item.label + suffix}
 				disabled={!!disabled || !!cooldown || count === 0} onPress={() => onActivate(item.id)}/>;
 		})}

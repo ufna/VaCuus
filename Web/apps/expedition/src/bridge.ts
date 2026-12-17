@@ -88,7 +88,7 @@ export function useBridge() {
         if (writes.current.has(index)) return;
         if (!native) {
             update((old) => old.map((s, i) => (index === i ? {progress: p, busy: false} : s)));
-            report('Saved in memory · Slot ' + (index + 1));
+            report('Saved in memory / Slot ' + (index + 1));
             return;
         }
         writes.current.add(index);
