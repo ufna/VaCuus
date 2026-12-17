@@ -5,6 +5,9 @@ import Icon from './Icon.vue'
 <template>
   <div class="vc-credit">
     <span>Built by Vladimir&nbsp;Alyamkin</span>
-    <a href="https://ufna.dev/" rel="author">ufna.dev <Icon name="external" :size="15" /></a>
+    <a href="https://ufna.dev/" rel="author">
+      <img src="/ufna.svg" width="22" height="22" alt="">
+      ufna.dev <Icon name="external" :size="15" />
+    </a>
   </div>
 </template>

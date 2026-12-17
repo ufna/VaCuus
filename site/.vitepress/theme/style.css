@@ -670,6 +670,9 @@
   color: var(--vc-accent);
   font: 600 14px/1.5 var(--vc-font-mono);
 }
+.vc-credit a img {
+  margin-right: 3px;
+}
 .vc-credit a:hover, .vc-credit a:focus-visible {
   text-decoration: underline;
   text-underline-offset: 4px;
