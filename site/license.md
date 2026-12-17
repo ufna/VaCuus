@@ -75,7 +75,7 @@ These terms apply to direct purchases from the author. Purchases through Fab or 
 - **Term** — perpetual. It covers the release you ship; there is no renewal to forget.
 - **Updates** — every **1.x and 2.x** release, including support for newly added engine versions.
 - **Engines** — Unreal Engine 5.6–5.9. [Install the 2.3.0 archive for your engine](/docs/setup).
-- **Platforms** — Windows, macOS, Linux, Android and iOS. Consoles on request.
+- **Platforms** — Windows, macOS, Linux, Android, iOS and [WebGPU on UE 5.9](/docs/setup#webgpu-on-ue-5-9). [Consoles on request](/#platforms).
 - **Source** — the full source, in every channel, bought or not.
 
 ## The Change Date

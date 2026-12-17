@@ -132,8 +132,8 @@
 .launch svg:first-child { color:var(--gold); }
 .launch:hover { color:var(--gold); transform:translateX(3px); }
 .ribbon { background: #0d192b; border-block: 1px solid var(--line); }
-.supported { min-height: 80px; gap: 4%; justify-content: space-between; }
-.systems { gap: clamp(24px,3vw,54px); }
+.supported { min-height: 80px; gap: 14px; justify-content: space-between; }
+.systems { gap: clamp(14px,1.8vw,36px); }
 .systems span, .supported a { gap: 10px; color: #c1ccdf; font-size: 15px; font-weight: 600; }
 .product .engine { font-size: 15px; letter-spacing: .02em; gap:13px; }
 .product .supported a { color: var(--gold); }
@@ -327,7 +327,7 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .product .cta.small { min-height:37px; }
   .belt { width:42.5%; }
   .launch { font-size:14px; }
-  .systems { gap:18px; }
+  .systems { gap:14px; flex-wrap:wrap; justify-content:center; }
   .systems span { font-size:14px; gap:7px; }
   .supported a { display:none; }
   .product .stills { gap:34px 16px; }
@@ -371,7 +371,9 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .product .item-weight { font-size:11px; }
   .launch { margin:8px auto 0; font-size:15px; }
   .supported { flex-direction:column; gap:17px; padding-block:22px; }
-  .systems { justify-content:space-between; width:100%; gap:10px; max-width:450px; }
+  .systems { justify-content:center; width:100%; gap:14px 0; max-width:380px; }
+  .systems span { flex-basis:25%; }
+  .supported a { display:flex; }
   .systems span { flex-direction:column; font-size:12px; gap:4px; }
   .product .engine { font-size:14px; }
   .product .stills { grid-template-columns:1fr; gap:26px; }

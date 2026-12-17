@@ -26,6 +26,12 @@ uses [`_ga` cookies](https://support.google.com/analytics/answer/11397207) and M
 **Session Replay is off.** The [site's analytics code](https://github.com/ufna/VaCuus/blob/master/site/.vitepress/config.mjs)
 disables Yandex Webvisor, Google signals and ad personalization.
 
+## Northbound Expedition
+
+[The playable demo](https://vacuus.ufna.dev/play/) uses a service worker to cache
+game files in your browser. The game stores settings and saved expeditions on
+this device. Clearing site data removes those files and your progress.
+
 ## Purchases
 
 Buying a commercial licence happens on a separate checkout. The [terms of sale](/terms)

@@ -9,6 +9,8 @@ import { useDepth } from './motion.js'
 import BasecampTour from './BasecampTour.vue'
 import CaptureGrid from './CaptureGrid.vue'
 import Workflow from './Workflow.vue'
+import Platforms from './Platforms.vue'
+import Expedition from './Expedition.vue'
 import FrameTrace from './FrameTrace.vue'
 import './demos.css'
 
@@ -16,7 +18,7 @@ const open = inject('openMedia')
 const selected = ref(0)
 const scene = ref(null)
 useDepth(scene)
-const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['android','Android'],['ios','iOS']]
+const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['android','Android'],['ios','iOS'],['web','Web'],['pad','Console']]
 </script>
 
 <template>
@@ -51,7 +53,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <span class="item-weight">{{gear[selected].kg}} KG</span>
         </div>
         <Gear :selected="selected" @select="selected=$event" />
-        <button class="launch" @click="open('play',selected)"><Icon name="pad" :size="22"/> Play Northbound <Icon name="external" :size="16"/></button>
+        <button class="launch" @click="open('play',selected)"><Icon name="pad" :size="22"/> Quick climb <Icon name="external" :size="16"/></button>
       </div>
     </div>
   </section>
@@ -62,10 +64,11 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
       <div class="systems">
         <span v-for="[icon, label] in platforms" :key="label"><Icon :name="icon" :size="20"/>{{label}}</span>
       </div>
-      <a href="/docs/setup">Install guide <Icon name="arrow" :size="17"/></a>
+      <a href="#platforms">Platforms <Icon name="arrow" :size="17"/></a>
     </div>
   </div>
 
+  <Expedition />
   <BasecampTour />
 
   <section class="wrap block gallery">
@@ -74,7 +77,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
       <a class="text-btn" href="/showcase#features">All features <Icon name="arrow"/></a>
     </div>
     <CaptureGrid featured />
-    <p class="caption">VaCuus 2.3 / <a href="/docs/expedition">Play Northbound Expedition</a>, <a href="/docs/import-ui">import UMG or Figma</a> or <a href="/docs/agent-qa">generate regression tests from gameplay</a>.</p>
+    <p class="caption">VaCuus 2.3 / <a href="#expedition">Play Northbound Expedition</a>, <a href="/docs/import-ui">import UMG or Figma</a> or <a href="/docs/agent-qa">generate regression tests from gameplay</a>.</p>
   </section>
 
   <Workflow />
@@ -100,6 +103,8 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
     </div>
   </section>
 
+  <Platforms />
+
   <section class="faq" id="why-not-a-browser">
     <div class="wrap block" data-enter>
       <div>
@@ -118,7 +123,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <p>VaCuus routes keyboard, pointer, gamepad and touch input through Slate. <a href="/docs/game-components#dialogue-and-input-prompts">InputPrompt</a> shows the binding you provide for the active device. Use the <a href="/docs/ui-recipes">focus and layout recipes</a> to configure navigation.</p>
         </details>
         <details><summary>Which version should I install?</summary>
-          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.3.0">VaCuus 2.3.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound Expedition, Basecamp and Radio Log. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
+          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.3.0">VaCuus 2.3.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound Expedition, Basecamp and Radio Log. For WebGPU, build the latest source with UE 5.9. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
         </details>
       </div>
     </div>

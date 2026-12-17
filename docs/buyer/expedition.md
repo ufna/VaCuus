@@ -1,5 +1,8 @@
 # Northbound Expedition
 
+[Play in your browser](https://vacuus.ufna.dev/play/) with WebGPU on desktop.
+Drag the scouts or use the arrows to turn them. The [UE 5.9 setup guide](setup.md#webgpu-on-ue-5-9) covers building the Wasm version.
+
 **Requires VaCuus 2.3 and the matching Preview.** Run `vacuus.Feature expedition` in a development game viewport. Run the command again to close it. The standalone [Preview](preview.md) can play the whole expedition without Unreal.
 
 Start with **Enter camp**, then open **Market**. Buy a power cell and craft a trail beacon using the rope you already have. Open **Quests** to collect the crafting reward. Return to **Crew** and launch the crossing. Hit **Boost** as the white marker sweeps through gold. Each of the three gates accepts one attempt.

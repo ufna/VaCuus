@@ -1,0 +1,71 @@
+# Publishing Northbound Expedition
+
+The site builds without Unreal installed. Git LFS stores the public Shipping game
+in `site/expedition.zip`. After VitePress renders the site, `npm run build` expands
+the game into `site/.vitepress/dist/play/`. Only the game page registers the
+service worker, whose scope is `/play/`.
+
+## Rebuild the game
+
+Use a dedicated C++ game with the UE 5.9 Wasm platform and VaCuus enabled.
+Start with the [local Development check](../../docs/buyer/setup.md#webgpu-on-ue-59).
+Use the same cook roots for both configurations. In particular, the scouts depend
+on the engine vertex color material, which the sample loads by name.
+
+In the host game's `Config/DefaultGame.ini` include the demo assets in VaCuus's
+[cooked bundle](../../docs/buyer/setup.md#3-shipping-the-bundle).
+
+```ini
+[/Script/UnrealEd.ProjectPackagingSettings]
++DirectoriesToAlwaysCook=(Path="/VaCuus/Bundles")
+
+[VaCuus]
+BundleAssetPath=/VaCuus/Bundles/DevUIBundle.DevUIBundle
+bPackPluginDemos=True
+```
+
+In the host game target constructor, opt in to starting the sample automatically.
+Leave Shipping logging disabled.
+
+```cs
+if (Platform.ToString() == "Wasm" && Configuration == UnrealTargetConfiguration.Shipping)
+{
+    ProjectDefinitions.Add("VACUUS_EXPEDITION_DEMO=1");
+}
+```
+
+Keep the Entry map in `Platforms/Wasm/Config/WasmEngine.ini`. Replace the
+Development page options with these settings for GitHub Pages.
+
+```ini
+[/Script/WasmTargetPlatform.WasmTargetSettings]
+PageTitle=VaCuus / Northbound Expedition
+PageArgs=-TaskGraphUseDynamicThreadCreation=1 -oversubscriptionratio=1.25 -NoLogThread
+bInjectIsolationHeaders=True
+QueryArgs=Off
+BrotliQualityRelease=4
+```
+
+Run the same BuildCookRun command with `-clientconfig=Shipping` in a fresh
+archive directory. From the plugin repository, run the following with
+`UE_ROOT` pointing to the checkout containing `Engine/` and `OUT` to the new archive.
+
+```sh
+python3 site/scripts/package-expedition.py "$UE_ROOT" "$OUT/Wasm"
+cd site
+npm ci
+npm run build
+python3 -m http.server 8984 --bind 127.0.0.1 --directory .vitepress/dist
+```
+
+The packager runs the engine release scan and copies only listed game data,
+loader files and notices. Pages cannot set custom content encodings, so the
+worker streams the compressed Wasm file through the browser's gzip decoder
+before UE checks the original hash. The archive excludes the debug folder.
+
+Open [the local site](http://127.0.0.1:8984/) with a clean browser profile.
+Check that opening the home page fetches no game files. Click **Play Expedition**,
+verify the page becomes cross-origin isolated and enter camp. Drag the crew
+until their backpacks face you and check both rotation buttons. Open the map,
+choose a destination, start a crossing and boost with Space. Test a reload, too.
+Update the download estimate on both sites if the payload changes substantially.
