@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, posix, resolve } from 'node:path';
 import { parseArgs } from 'node:util';

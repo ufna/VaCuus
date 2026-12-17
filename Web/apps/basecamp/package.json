@@ -1,5 +1,6 @@
 {
-    "name": "basecamp",
+    "license": "MIT",
+  "name": "basecamp",
     "type": "module",
     "private": true,
     "vacuus": {

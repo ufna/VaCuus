@@ -129,6 +129,7 @@ check "no Binaries"          '[ ! -d "$CLONE/VaCuus/Binaries" ]'
 check "no Intermediate"      '[ ! -d "$CLONE/VaCuus/Intermediate" ]'
 check "descriptor present"   '[ -f "$CLONE/VaCuus/VaCuus.uplugin" ]'
 check "agents-root source"   '[ -f "$CLONE/VaCuus/docs/buyer/agents-root.md" ]'
+check "MIT license" '[ "$(head -n1 "$CLONE/VaCuus/LICENSE.md")" = "MIT License" ]'
 check "third-party notices"  '[ -f "$CLONE/VaCuus/THIRD-PARTY-NOTICES.md" ]'
 
 # THE DESCRIPTOR IS WHAT A BUYER READS IN Edit -> Plugins, and it shipped for three

@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 /*
  * The DOM facade over Rml::Element (M4 Task 4, spec 3.9): identity-cached

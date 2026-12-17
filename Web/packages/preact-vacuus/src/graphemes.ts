@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import { Consonant, Control, L, Linker, Prepend, SpacingMark, T, V } from './break-properties';
 
 function category(c: string) {

@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 export const gear = [
     { id: 'compass', name: 'STORM COMPASS', range: 2, speed: -1, kg: 8 },
     { id: 'cell', name: 'POWER CELL', range: -2, speed: 3, kg: 12 },

@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import { h, useLayoutEffect, useState } from './index.js';
 import type { ComponentChildren } from 'preact';
 import { usePlayerPreferences } from './preferences';

@@ -7,9 +7,9 @@ cook-inclusion rule before your first packaged build.
 
 ## 0. What is in the box — read this before you install
 
-There are two ways this plugin arrives, and they install into **different places**:
+The [MIT license](https://github.com/ufna/VaCuus/blob/master/LICENSE.md) covers the GitHub release, including commercial games. Keep the copyright and permission notice in your distribution and include the applicable [third-party notices](https://github.com/ufna/VaCuus/blob/master/THIRD-PARTY-NOTICES.md). Fab downloads follow the store terms.
 
-**From [Fab](https://fab.com/s/6571fd1716eb) — the normal way.** Epic builds the binaries
+**From [Fab](https://fab.com/s/6571fd1716eb) via the Epic Games Launcher.** Epic builds the binaries
 for a code plugin itself, and the launcher installs the result **into the engine, not into
 your project**. Nothing compiles on your machine, so a **Blueprint-only project works**:
 enable the plugin (step 2 below) and that is the whole install. The full source is in the
@@ -22,7 +22,7 @@ are Epic's build of that source for your engine version.
 repository. This route goes into `<Project>/Plugins/VaCuus` and **does** compile on your
 machine, so it needs a C++ project:
 
-> Download the ZIP for your engine, such as `VaCuus-2.3.0-UE5.9.zip`.
+> Download the ZIP for your engine, such as `VaCuus-2.4.0-UE5.9.zip`.
 > Each archive contains one `VaCuus/` directory. Check it against
 > `SHA256SUMS.txt` on the same release page.
 
@@ -48,7 +48,7 @@ neither of which the engine tells you about:
   packages: `bEnabledByDefault` is cleared and `bInstalled` is set to true
   (`BuildPluginCommand.Automation.cs:434-445`). So step 2 below is not optional
   housekeeping — without it the plugin sits in your `Plugins/` folder doing nothing.
-- **It is stamped with an engine version.** The [2.3.0 release](https://github.com/ufna/VaCuus/releases/tag/v2.3.0)
+- **It is stamped with an engine version.** The [2.4.0 release](https://github.com/ufna/VaCuus/releases/tag/v2.4.0)
   ships separate source ZIPs for UE 5.6, 5.7, 5.8 and 5.9. Each uses the same plugin
   source with a matching `EngineVersion` in the descriptor. The release notes and
   `PACKAGE-MANIFEST.txt` describe how each archive was produced.
@@ -156,8 +156,7 @@ actually see:
 Open **Crew** and drag the scouts or use the arrows to rotate the 3D preview.
 The game runs locally on your GPU. Use a desktop or mobile browser with WebGPU enabled. On a phone, turn the crew by swiping and tap **Boost** on the crossing.
 
-Use a C++ game with the latest plugin source. The 2.3.0 archives predate the
-Wasm changes. If your project lists VaCuus explicitly, refresh its platform
+Use a C++ game with the UE 5.9 archive from VaCuus 2.4.0 or later. If your project lists VaCuus explicitly, refresh its platform
 list as shown above. Engines without the Wasm platform can warn about an
 unknown target when reading the source descriptor.
 

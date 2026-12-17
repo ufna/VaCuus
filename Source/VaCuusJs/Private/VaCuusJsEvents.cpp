@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 /*
  * Events over the DOM facade (M4 Task 5, spec 3.9 / 2(g)): the JS-backed

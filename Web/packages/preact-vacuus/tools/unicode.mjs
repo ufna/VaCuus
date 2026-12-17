@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 // Regenerate with Node 24+ and Unicode 17.0.0 files from https://www.unicode.org/Public/17.0.0/ucd/
 // node tools/unicode.mjs <directory containing DerivedCoreProperties.txt and auxiliary/*.txt>
 import { readFileSync, writeFileSync } from 'node:fs';

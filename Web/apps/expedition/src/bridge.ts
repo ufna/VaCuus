@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import {useLayoutEffect, useRef, useState} from '@vacuus/preact';
 import {decode, defaults, encode, settingsReply, type Options, type Progress} from './model';
 

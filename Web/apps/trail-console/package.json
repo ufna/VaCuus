@@ -1,5 +1,5 @@
 {
-    "name": "trail-console",
+    "license": "MIT",    "name": "trail-console",
     "type": "module",
     "private": true,
     "vacuus": {

@@ -269,6 +269,11 @@ fi
 present "AGENTS.md"
 present "docs/buyer/ai-guide.md"
 present "THIRD-PARTY-NOTICES.md"
+if cmp -s "$(dirname "$0")/../LICENSE.md" "$PKG/LICENSE.md"; then
+	ok "MIT license matches the release source"
+else
+	bad "missing or outdated LICENSE.md"
+fi
 present "PACKAGE-MANIFEST.txt"
 
 # ...and it must be the BUYER's file, not the repository's. The two are different documents

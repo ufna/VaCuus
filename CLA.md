@@ -1,3 +1,7 @@
+> **Historical agreement.** This is the text accepted by contributors before the MIT transition.
+> [New contributions](CONTRIBUTING.md) use MIT. Previously granted rights remain in effect.
+> The original license and terms are preserved in [v2.3.0](https://github.com/ufna/VaCuus/tree/v2.3.0).
+
 # Contributor License Agreement
 
 VaCuus is dual-licensed: the public source is under the Business Source License 1.1

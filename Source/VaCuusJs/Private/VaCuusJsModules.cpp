@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 /*
  * ES modules over the VFS (M4 Task 7, spec 3.7): the normalize/loader pair

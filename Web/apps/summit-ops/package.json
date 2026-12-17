@@ -1,5 +1,5 @@
 {
-    "name": "summit-ops",
+    "license": "MIT",    "name": "summit-ops",
     "type": "module",
     "private": true,
     "vacuus": {

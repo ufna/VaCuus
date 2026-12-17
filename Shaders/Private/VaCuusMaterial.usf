@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 /**
  * THE M5 MATERIAL-DECORATOR SPIKE (spec §2(f), §3.3 stage 2): evaluates an arbitrary

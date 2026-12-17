@@ -1,5 +1,5 @@
 {
-    "name": "northbound",
+    "license": "MIT",    "name": "northbound",
     "type": "module",
     "private": true,
     "vacuus": {

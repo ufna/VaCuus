@@ -1,51 +1,46 @@
-# Commercial licensing — who needs to buy, and how
+# Commercial use and earlier releases
 
-The public source of VaCuus is licensed under the **Business Source License 1.1**
-(`LICENSE.md`). In practice:
+VaCuus is available under the [MIT license](LICENSE.md). You may release commercial
+games, use the plugin across titles and modify or redistribute it. Include the
+copyright and permission notices in copies or substantial portions of the software.
+There is no VaCuus license fee, activation, registration or royalty.
 
-## Free, for everyone, right now
+## MIT grant for earlier releases
 
-- **Reading, studying, forking, modifying** the source — the BUSL grant covers copying,
-  modification, derivative works and redistribution.
-- **All non-production use**: prototypes, evaluation, internal experiments, learning
-  projects, game jams that stay unreleased.
-- **Noncommercial production use** (the Additional Use Grant): shipping something that
-  is not intended for commercial advantage or monetary compensation — a free hobby
-  game, an academic project, a demo.
+Effective December 17, 2026, Vladimir Alyamkin, the VaCuus licensor, also grants
+the following versions of VaCuus under the [MIT license](https://github.com/ufna/VaCuus/blob/v2.4.0/LICENSE.md).
+This grant covers the original VaCuus plugin, tools, Preview, companion plugins,
+samples and documentation at the commits listed below and their corresponding
+GitHub release packages, to the extent of the licensor's rights. You may choose MIT
+immediately, including when your original download contains the Business Source
+License. Keep this grant and the MIT text with your records.
 
-## Requires a commercial license
+| Tag | Commit |
+| --- | --- |
+| v1.0 | `ac611d16102c07bd689806139e54be1fbe66655e` |
+| v1.0.1 | `6b601b66be788ed03cf03da5dc3471cfea5f67c0` |
+| v1.0.3 | `7959a3211cb3405ebfe03253ca3dae029f80707c` |
+| v1.1.0 | `4b97f03361a726a708ad35fa09b75ec035104fe5` |
+| v1.2.0 | `8083b0bdd63eba8cf747374ff67701964e650f78` |
+| v1.3.0 | `bd096a8de4964cb2f12569b54784cf60a09e7a0b` |
+| v1.3.1 | `770509546598a5d95208d2b855dcc0f3874e9185` |
+| v1.4.0 | `ad377400d08a631e4064bf21108647311095de26` |
+| v1.5.0 | `2b901529d93902a6d84d06bf24298bccaa68c8b5` |
+| v1.6.0 | `43e353c5b261669c8fe66d2bfada6ef5b3711ce9` |
+| v1.7.0 | `f2f0c965647ac7537c57e239305910d65e0935ac` |
+| v1.8.0 | `a7df175562a75c85e2631a2ba5db45cf5d4dce03` |
+| v2.0.0 | `cc215062ee98d0a98425d3de6391b1a402796f7d` |
+| v2.1.0 | `9293066051f985b535934e0d8ee0a6b8798ce68f` |
+| v2.2.0 | `168597d071b0d499e62558400a3c1dc9c9b4c515` |
+| v2.3.0 | `803938d0d24299fa6e3606d124b3419d595d99a9` |
 
-**Commercial production use** — shipping or operating a product that uses VaCuus for
-commercial advantage or monetary compensation — before that version's Change Date.
-Developing against the free copy and buying before release is an expected path, not a
-loophole: the license you buy covers the release.
+[Third-party components](THIRD-PARTY-NOTICES.md), fonts, logos and Unreal Engine
+remain subject to their own terms. This grant does not authorize use of trademarks
+or imply endorsement. Fab purchases retain their store terms.
 
-**Direct license from the author — $69.99 per project, perpetual.** One title,
-any team size. This includes all **VaCuus 1.x and 2.x** releases, all supported
-Unreal Engine versions (currently 5.6–5.9) and all supported platforms. A second
-title needs a second license.
+## Existing agreements
 
-**Already bought a direct 1.x license?** As of December 16, 2026, the author
-extends that license to every 2.x release for the same title at no extra cost.
-Your existing certificate remains valid. You can download an updated PDF from
-the original certificate link. No new purchase, license key or activation is required.
-
-Two ways to get one:
-
-1. **Directly from the author** — <ufna@ufna.dev>, or the buy button on
-   <https://vacuus.ufna.dev/license>. Invoice, purchase order, source escrow, custom
-   terms and consoles go through the same address.
-2. **Fab** — <https://fab.com/s/6571fd1716eb>; the Fab EULA's license covers commercial
-   use of the purchased copy, and the launcher installs the plugin into the engine rather
-   than into your project.
-
-## The Change Date
-
-Each released version of VaCuus converts to the **MIT license** four years after its
-first public distribution. Old versions become plain open source on schedule; buying a
-license is paying for the current four years, not forever.
-
-## Third-party components
-
-RmlUi 6.x and QuickJS-ng are vendored in-tree under their own MIT licenses
-(`THIRD-PARTY-NOTICES.md`) in every channel and are never subject to the BUSL terms.
+Existing agreements and certificates remain valid, including the direct 1.x
+extension to all 2.x versions for the same title. Keep your original certificate
+link for the web and PDF copies. For order help, email [the author](mailto:ufna@ufna.dev).
+For optional engineering help, see [professional support](https://vacuus.ufna.dev/support).

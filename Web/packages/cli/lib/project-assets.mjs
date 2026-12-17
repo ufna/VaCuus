@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 // Static checks for loose DevUI files. Follow the VFS precedence used by
 // VaCuusContentPaths.cpp:92-127, including plugin documents that shadow project files.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';

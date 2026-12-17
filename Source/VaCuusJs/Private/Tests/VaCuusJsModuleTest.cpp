@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 /*
  * M4 Task 7 -- ES modules over the VFS (spec 3.7): the `.mjs` entry convention,

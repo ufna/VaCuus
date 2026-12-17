@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 //
 // VaCuus M4 demo logic (spec 9): the M3 demo's per-frame driver, ported to JavaScript.
 // The GAME still feeds the gameplay fields (Health, the scalars panel, the nested

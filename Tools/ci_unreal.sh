@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+# Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 # Run from a real project-local plugin checkout. Build and verify the same files.
 set -euo pipefail
 

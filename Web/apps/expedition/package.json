@@ -1,5 +1,6 @@
 {
-    "name": "expedition",
+    "license": "MIT",
+  "name": "expedition",
     "type": "module",
     "private": true,
     "scripts": { "test": "node --test expedition.test.mjs viewport.test.mjs" },

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+# Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 # Explicitly invoked on a licensed development machine. Never changes the game project's plugin list.
 set -euo pipefail
 plugin=$(cd "$(dirname "$0")/.." && pwd -P)

@@ -3,17 +3,10 @@
 Issues and questions are welcome at <https://github.com/ufna/VaCuus/issues> — a report
 that names the file, the line and what you observed is worth ten guesses.
 
-Pull requests are accepted under one hard condition: **the CLA**. VaCuus is
-dual-licensed (BUSL 1.1 publicly, commercial licenses sold separately), which is only
-possible if the Licensor holds sufficient rights to every line in the tree. Read
-[`CLA.md`](CLA.md) and include the line
-
-```
-I have read CLA.md and I agree to its terms.
-```
-
-in your first pull request's description. PRs without it will not be merged, however
-good the code is.
+By submitting a contribution, you confirm that you have the right to contribute it
+and agree to license it under the project's [MIT license](LICENSE.md). Identify any
+third-party material and include its license. Please get permission from co-authors
+and your employer where needed. No separate CLA is required for new contributions.
 
 Two repository rules worth knowing before you write anything:
 

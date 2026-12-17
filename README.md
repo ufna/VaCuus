@@ -34,7 +34,7 @@
   <a href="https://github.com/ufna/VaCuus/releases/latest"><img src="https://img.shields.io/github/v/release/ufna/VaCuus?style=flat-square&label=release&labelColor=12171f&color=ffb43c" alt="Latest release" /></a>
   <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/Unreal%20Engine-5.6%2C%205.7%2C%205.8%2C%205.9-e7edf5?style=flat-square&logo=unrealengine&logoColor=white&labelColor=12171f" alt="Unreal Engine 5.6, 5.7, 5.8, 5.9" /></a>
   <a href="docs/buyer/setup.md"><img src="https://img.shields.io/badge/platforms-Win%2C%20Mac%2C%20Linux%2C%20Android%2C%20iOS%2C%20Web-6fd3f7?style=flat-square&labelColor=12171f" alt="Windows, macOS, Linux, Android, iOS, Web" /></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-BUSL%201.1%20%E2%86%92%20MIT-9aa6b4?style=flat-square&labelColor=12171f" alt="Business Source License 1.1, converts to MIT" /></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-9aa6b4?style=flat-square&labelColor=12171f" alt="MIT License" /></a>
 </p>
 
 <p align="center">
@@ -49,13 +49,15 @@ Optional JavaScript (QuickJS) and a TypeScript/Preact workflow sit on top. Rende
 through the engine's RHI into a persistent render target that Slate composites, so a
 document can be a full-screen HUD or a panel on a quad in the world.
 
-> **VaCuus 2.3.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.3.0)
+> **Free for commercial use under [MIT](LICENSE.md).**
+>
+> **VaCuus 2.4.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.4.0)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
 > [Supported platforms](https://vacuus.ufna.dev/#platforms) include Windows, macOS, Linux,
 > Android and iOS, with consoles on request. [WebGPU on UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59)
-> requires the current plugin source. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
+> is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
 
 ## New in VaCuus 2.3
@@ -74,7 +76,7 @@ Run `vacuus.Feature expedition` in a development game. [Northbound Expedition](d
 
 Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
 Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour at 60 fps](https://vacuus.ufna.dev/northbound/basecamp.mp4?v=60fps).
-Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.3.0/VaCuus-2.3.0-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.3.0/VaCuus-2.3.0-MVVM.zip) integrations separately.
+Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-MVVM.zip) integrations separately.
 
 | Task | Start here |
 | --- | --- |
@@ -122,14 +124,14 @@ emoji or accented characters. Players can skip the animation or turn on instant 
 The accessibility snapshot includes the full line from the start.
 
 **Give your agent a [desktop preview](docs/buyer/preview.md).**
-Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.3.0/VaCuus-2.3.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.3.0/VaCuus-2.3.0-Preview-macOS-arm64.zip),
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-Preview-macOS-arm64.zip),
 or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
 `--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
 without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
 or compare against a baseline in CI.
 
 **Keep your [CommonUI stack](docs/buyer/common-ui.md).**
-The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.3.0/VaCuus-2.3.0-CommonUI.zip) lets a VaCuus screen share the stack
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-CommonUI.zip) lets a VaCuus screen share the stack
 with native widgets. Open a confirmation dialog, press Back and return to the same
 document. Install the companion alongside VaCuus in a C++ project.
 
@@ -341,20 +343,17 @@ The runtime libraries are vendored in-tree with their licenses beside them:
   and the FreeType, libpng and zlib notices are collected in
   [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
-The plugin's own source is licensed under the **Business Source License 1.1**
-([`LICENSE.md`](LICENSE.md)): free to read, modify and use outside production, free in
-production for noncommercial purposes, and each version converts to MIT four years after
-release. **Commercial production use needs a purchased license** — on
-[Fab](https://fab.com/s/6571fd1716eb) (under the Fab EULA) or directly from the author;
-[`COMMERCIAL.md`](COMMERCIAL.md) is the plain-language version. A copy bought on a store
-is governed by that store's terms. Contributions require the CLA ([`CLA.md`](CLA.md)).
-
-**Direct 1.x licenses include all 2.x releases at no extra cost** for the same title.
-Your existing certificate remains valid. See [license and pricing](https://vacuus.ufna.dev/license).
+VaCuus is [MIT licensed](LICENSE.md), including the plugin, Preview, web tools,
+sample code and optional integrations. You can ship commercial games without
+paying a VaCuus fee. Include the MIT notice and applicable third-party notices
+when you distribute the software. Unreal Engine and Fab have their own terms.
+See [earlier versions and existing licenses](https://github.com/ufna/VaCuus/blob/master/COMMERCIAL.md).
 
 ## Support
 
-Issues and questions: <https://github.com/ufna/VaCuus/issues>.
+[Report a bug or ask a question](https://github.com/ufna/VaCuus/issues) in public.
+For a private UI review, help integrating a screen or sponsored development,
+[work directly with the author](https://vacuus.ufna.dev/support).
 
 ---
 

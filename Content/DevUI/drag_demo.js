@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 //
 // VaCuus drag'n'drop demo -- the JS half of DevUI/drag_demo.rml. RmlUi owns the
 // drag MECHANICS (source selection, the ghost clone, the event stream); this

@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {buildSync} from 'esbuild';

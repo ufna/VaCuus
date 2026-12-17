@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import { h, useState } from '@vacuus/preact';
 import {
     BranchingDialogue, FocusGroup, ParticleBurst, RadialMenu, TacticalMap, Timeline, usePlayerPreferences, mapProjection,

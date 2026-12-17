@@ -1,5 +1,6 @@
 {
-    "name": "field-kit",
+    "license": "MIT",
+  "name": "field-kit",
     "private": true,
     "vacuus": {
         "entry": "src/kit.tsx",

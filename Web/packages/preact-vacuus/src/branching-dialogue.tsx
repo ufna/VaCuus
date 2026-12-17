@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import { h, useLayoutEffect, useRef, useState } from './index.js';
 import { Dialogue, type DialogueChoice, type DialogueProps } from './dialogue';
 import { FocusGroup, afterLayout, focusId } from './focus';

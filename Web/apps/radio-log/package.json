@@ -1,5 +1,6 @@
 {
-    "name": "radio-log",
+    "license": "MIT",
+  "name": "radio-log",
     "type": "module",
     "private": true,
     "vacuus": {

@@ -1,4 +1,4 @@
-/* Copyright 2026 Vladimir Alyamkin. All Rights Reserved. */
+/* Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT */
 
 /* The engine-texture demo (spec 2026-08-22 §6). Deliberately plain apart from the two
    effects on the portrait: the interesting claim is that <img src="unreal://..."> composes

@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 import { h, render, useLayoutEffect, useState } from '@vacuus/preact';
 import {
 	ArcMeter, DialGauge, Dialogue, Hotbar, Leaderboard, LineGraph, PlayerSettings, PlayerUI,

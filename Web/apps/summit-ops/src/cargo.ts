@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 // Each row has its own set of supplies, so any four complete rows have 24 distinct silhouettes.
 const supplies = [

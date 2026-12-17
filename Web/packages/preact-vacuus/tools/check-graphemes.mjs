@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 // node tools/check-graphemes.mjs <path to UCD auxiliary/GraphemeBreakTest.txt>
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';

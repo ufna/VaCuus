@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 //
 // VaCuus Reference HUD -- the JS third of the spec M6 2(h) driver split. C++
 // data binding owns the scoreboard arrays, plate bars, ammo and objective;

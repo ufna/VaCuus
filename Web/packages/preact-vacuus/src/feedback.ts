@@ -1,4 +1,4 @@
-// Copyright 2026 Vladimir Alyamkin. All Rights Reserved.
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 /** True means the host queued the event. Playback and player preferences belong to the game. */
 export function cue(name: string): boolean {

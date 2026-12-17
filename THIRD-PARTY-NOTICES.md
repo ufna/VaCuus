@@ -1,6 +1,6 @@
 # Third-party notices
 
-VaCuus itself is licensed to you under the terms you bought it on. This page covers the
+The [MIT license](LICENSE.md) covers the original VaCuus work. This page covers the
 third-party software **inside the package**, and it is a summary — the authoritative text
 of each licence is the file named in its row, which ships beside the code it covers.
 
