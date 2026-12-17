@@ -77,7 +77,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
       <a class="text-btn" href="/showcase#features">All features <Icon name="arrow"/></a>
     </div>
     <CaptureGrid featured />
-    <p class="caption">VaCuus 2.3 / <a href="#expedition">Play Northbound Expedition</a>, <a href="/docs/import-ui">import UMG or Figma</a> or <a href="/docs/agent-qa">generate regression tests from gameplay</a>.</p>
+    <p class="caption"><a href="#expedition">Play Northbound Expedition</a>, <a href="/docs/import-ui">import UMG or Figma</a> or <a href="/docs/agent-qa">generate regression tests from gameplay</a>.</p>
   </section>
 
   <Workflow />
@@ -125,11 +125,12 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
         <details><summary>Which version should I install?</summary>
           <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.4.0">VaCuus 2.4.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound Expedition, Basecamp and Radio Log. For WebGPU, use the UE 5.9 archive. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
         </details>
+        <details id="license" open><summary>Can I ship a commercial game for free?</summary>
+          <p>Yes. <a href="https://github.com/ufna/VaCuus/releases">Download VaCuus</a> and use it in as many games as you like. Include the MIT and applicable third-party notices when you ship. The <a href="/license">MIT grant also covers earlier GitHub releases</a>.</p>
+        </details>
       </div>
     </div>
   </section>
 
-  <div id="license">
-    <SupportOffers />
-  </div>
+  <SupportOffers />
 </template>

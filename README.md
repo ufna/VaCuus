@@ -60,7 +60,16 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-## New in VaCuus 2.3
+## New in VaCuus 2.4
+
+Play [Northbound Expedition](https://vacuus.ufna.dev/play/) in a WebGPU browser on desktop or mobile.
+Drag to turn the crew, pick a route and time your boosts on the cable car.
+[Build it with UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59) or try the same UI in [Preview](docs/buyer/preview.md).
+
+Already shipping on an older version? The [MIT grant for earlier releases](COMMERCIAL.md)
+covers all 16 previous GitHub releases. You can stay on your current version.
+
+## VaCuus 2.3
 
 Run `vacuus.Feature expedition` in a development game. [Northbound Expedition](docs/buyer/expedition.md) is a nine-screen game with three animated scouts, a market, crafting, quests, save slots and a timed cable-car crossing. Try [native settings with rollback, group scene capture and video playback](docs/buyer/expedition-integration.md). Preview can replay the entire trip offline.
 
