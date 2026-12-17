@@ -33,7 +33,7 @@ const slide = ref(0)
 const item = ref(0)
 const nav = [
   ['/showcase', 'Showcase'], ['/ai', 'Built for AI'], ['/performance', 'Performance'],
-  ['/docs/setup', 'Docs'], ['/license', 'License']
+  ['/docs/setup', 'Docs'], ['/support', 'Support']
 ]
 const git = 'https://github.com/ufna/VaCuus'
 function open(kind, index = 0, group = captures) {
@@ -89,17 +89,17 @@ watch(() => route.path, () => {
           </div>
           <nav aria-label="Product"><b>Product</b>
             <a href="/showcase">Showcase</a><a href="/performance">Performance</a>
-            <a href="/license">License &amp; pricing</a><a :href="DOWNLOAD_URL">Releases</a>
+            <a href="/license">MIT license</a><a :href="DOWNLOAD_URL">Releases</a>
           </nav>
           <nav aria-label="Resources"><b>Resources</b>
             <a href="/docs/setup">Documentation</a><a href="/ai">Built for AI</a>
             <a href="/docs/rcss-matrix">RCSS support</a><a :href="git">GitHub</a>
           </nav>
-          <nav aria-label="Support"><b>Support</b><a :href="git+'/issues'">Report an issue</a>
+          <nav aria-label="Support"><b>Support</b><a href="/support">Work with the author</a><a :href="git+'/issues'">Report an issue</a>
             <a href="https://t.me/ufna4">Telegram</a><a :href="'mailto:'+CONTACT_EMAIL">Contact</a>
           </nav>
         </div>
-        <div class="fineprint"><span>© 2026 Vladimir Alyamkin</span><a :href="TERMS_URL">Terms of sale</a>
+        <div class="fineprint"><span>© 2026 Vladimir Alyamkin</span><a :href="TERMS_URL">Service terms</a>
           <a href="/privacy">Privacy &amp; analytics</a></div>
       </div>
     </footer>

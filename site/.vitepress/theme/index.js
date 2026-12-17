@@ -3,7 +3,6 @@ import { h, nextTick } from 'vue'
 import { useData } from 'vitepress'
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import ProductLayout from './ProductLayout.vue'
-import LicenseBox from './LicenseBox.vue'
 import DocsFooter from './DocsFooter.vue'
 import { METRIKA_ID } from '../analytics.js'
 import './style.css'
@@ -24,8 +23,6 @@ export default {
   extends: DefaultTheme,
   Layout,
   enhanceApp({ app, router }) {
-    app.component('LicenseBox', LicenseBox)
-
     if (typeof window === 'undefined' || typeof window.ym !== 'function') return
 
     // VitePress calls router.go() on startup too. Metrica's init already

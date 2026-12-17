@@ -1,6 +1,6 @@
 <script setup>
 import { ref, inject } from 'vue'
-import { PRICE } from './commerce.js'
+import SupportOffers from './SupportOffers.vue'
 import { referenceHud } from './captures.js'
 import { gear } from '../../../Web/apps/northbound/src/expedition.ts'
 import Icon from './Icon.vue'
@@ -42,10 +42,10 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
         <h1><em>AI-first</em> <span>Game UI</span></h1>
         <p>Describe a HUD or menu. Your agent writes the <strong>HTML &amp; CSS</strong>, previews the result and <a href="/docs/agent-tools#replay-in-unreal">tests it in Unreal</a>.</p>
         <div class="buttons">
-          <a class="cta" href="#license">Get started <Icon name="arrow"/></a>
+          <a class="cta" href="/play/" target="_blank" rel="noopener"><Icon name="pad" /> Play demo</a>
           <button type="button" class="cta ghost" @click="open('basecamp')"><Icon name="play" :size="16" />Watch tour <span>0:22</span></button>
         </div>
-        <p class="terms">Free for noncommercial use. <a href="/license">{{PRICE}} per commercial project.</a></p>
+        <p class="terms"><a href="/license">Open source under MIT.</a> Free for commercial games.</p>
       </div>
       <div class="belt">
         <div class="item-info">
@@ -123,18 +123,13 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <p>VaCuus routes keyboard, pointer, gamepad and touch input through Slate. <a href="/docs/game-components#dialogue-and-input-prompts">InputPrompt</a> shows the binding you provide for the active device. Use the <a href="/docs/ui-recipes">focus and layout recipes</a> to configure navigation.</p>
         </details>
         <details><summary>Which version should I install?</summary>
-          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.3.0">VaCuus 2.3.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound Expedition, Basecamp and Radio Log. For WebGPU, build the latest source with UE 5.9. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
+          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.4.0">VaCuus 2.4.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound Expedition, Basecamp and Radio Log. For WebGPU, use the UE 5.9 archive. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
         </details>
       </div>
     </div>
   </section>
 
-  <section class="wrap block licenses" data-enter id="license">
-    <div class="micro kicker">Licensing</div>
-    <div class="block-head"><h2>Start <em>for free</em></h2>
-      <a class="text-btn" href="/license">Full license terms <Icon name="arrow"/></a>
-    </div>
-    <LicenseBox/>
-    <p class="caption">Source available under BUSL 1.1. Each version converts to MIT four years after release. <a href="/terms">Terms of sale</a></p>
-  </section>
+  <div id="license">
+    <SupportOffers />
+  </div>
 </template>

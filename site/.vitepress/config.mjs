@@ -152,7 +152,8 @@ export default defineConfig({
       { text: 'Built for AI', link: '/ai' },
       { text: 'Performance', link: '/performance' },
       { text: 'Docs', link: '/docs/setup', activeMatch: '^/docs/' },
-      { text: 'License', link: '/license' }
+      { text: 'License', link: '/license' },
+      { text: 'Support', link: '/support' }
     ],
 
     sidebar: {

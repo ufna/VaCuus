@@ -32,10 +32,11 @@ disables Yandex Webvisor, Google signals and ad personalization.
 game files in your browser. The game stores settings and saved expeditions on
 this device. Clearing site data removes those files and your progress.
 
-## Purchases
+## Email and previous purchases
 
-Buying a commercial licence happens on a separate checkout. The [terms of sale](/terms)
-explain how the checkout uses your email address and the name on your certificate.
+The [support page](/support) opens your email app. Sending the email shares your address and the information you choose to include with Vladimir Alyamkin so he can respond, prepare a quote and provide the requested service. Please omit confidential information. Contact <ufna@ufna.dev> to ask about your data.
+
+The [previous terms of sale](/legacy-terms) describe personal data used for existing orders and certificates.
 
 ## Who sees the statistics
 

@@ -64,7 +64,7 @@
 .product .cta.ghost:hover { background: #253b5a; border-color: white; }
 .product .cta.ghost span { font: 500 13px var(--vc-font-mono); color: #bdcbe2; }
 .product .buttons { flex-wrap: wrap; gap: 14px; }
-.product :is(h1,h2:not(.vc-lic-h)) {
+.product :is(h1,h2) {
   font: var(--display); font-size: clamp(47px,5vw,76px); text-transform: uppercase;
   letter-spacing: -.019em; text-wrap: balance; color: #f9fbff;
 }
@@ -184,20 +184,6 @@
 .questions summary::after { content:'+'; color:var(--gold); font:500 24px var(--vc-font-mono); }
 .questions details[open] summary::after { content:'−'; }
 .questions p { font-size: 16px; margin: 12px 8% 2px 0; }
-.product .vc-lic .vc-lic-col { background:#0d192b; border-color:#324056; padding:clamp(22px,3vw,50px); border-radius:7px; }
-.product .vc-lic .vc-lic-buy { background:linear-gradient(125deg,#142c4d,#0c172d); border-color:#ffda2380; }
-.product .vc-lic .vc-ticks { display:none; }
-.product .vc-lic .vc-lic-fig b { font: var(--display); font-size: clamp(58px,5vw,78px); }
-.product .vc-lic .vc-lic-list li, .product .vc-lic .vc-lic-when { color: var(--copy); }
-
-/* Let the taller description and footnotes set the button baseline in both plans. */
-@media (min-width: 901px) {
-  @supports (grid-template-rows: subgrid) {
-    .product .vc-lic .vc-lic-col { display:grid; grid-row:span 7; grid-template-rows:subgrid; row-gap:0; align-items:start; }
-    .product .vc-lic .vc-lic-cta { margin-top:0; }
-  }
-}
-.product .vc-lic .vc-lic-foot { font-size: 14px; color:var(--muted); max-width:none; }
 .end { border-top: 1px solid var(--line); background: #050b15; }
 .end-cols { display:grid; grid-template-columns: 1.7fr 1fr 1fr .8fr; gap: 40px; padding: 62px 0; }
 .end nav { display:flex; flex-direction:column; gap:9px; align-items:flex-start; }
@@ -385,7 +371,7 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .product .micro { font-size:11px; }
   .product .kicker { margin-bottom:12px; }
   .product h1 { font-size:clamp(56px,12vw,80px); }
-  .product h2:not(.vc-lic-h) { font-size:clamp(42px,8.5vw,57px); }
+  .product h2 { font-size:clamp(42px,8.5vw,57px); }
   .product .lede { font-size:16px; margin-block:18px; }
   .product .caption { font-size:14px; }
   .product .text-btn { font-size:15px; }
@@ -428,7 +414,6 @@ html:has(.lightbox[open]) { overflow:hidden; }
   .pitch .terms { text-wrap:balance; }
   .mast-in { gap:6px; }
   .mast .gh { display:none; }
-  .product .vc-lic .vc-lic-col { padding:20px; }
   .end-cols { gap:26px 15px; }
   .end p,.end .vc-credit,.end nav a { font-size:14px; }
 }
