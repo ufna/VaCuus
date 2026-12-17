@@ -16,9 +16,10 @@ appears, the public page offers Reload and Showcase after 24 seconds.
 
 GitHub Pages sets the same HTTP lifetime on the page and its assets. The
 first visit installs the service worker and reloads for isolation. Controlled
-navigations fetch the HTML with `no-store`. The loader checks for worker
-updates without the HTTP cache and revalidates the file lists. Script URLs
-include content hashes. The engine's Cache Storage keeps the selected game
+navigations fetch the HTML and the small file lists with `no-store`. Script
+and service worker URLs include content hashes. After a worker update the
+loader waits for the current worker to take control before asking it to
+download the build. The engine's Cache Storage keeps the selected game
 files by SHA-1 across visits, including the decompressed executable. A new
 build can reuse unchanged files. Avoid clearing the origin's storage on update.
 

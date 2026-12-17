@@ -22,15 +22,43 @@ def patch(name, before, after, count=1):
 
 
 # GitHub Pages assigns the same HTTP lifetime to HTML and game data. A controlled
-# visit must get the latest shell. The engine already revalidates its file lists
-# and keeps the selected game files by SHA-1 in Cache Storage.
+# visit must get the latest shell. A stale 304 for a small file list can pair
+# that shell with the previous executable. Leave UE's SHA-1 data cache intact.
 patch("sw.js", "event.respondWith(fetch(request).then((r) => isolated(r, request)))",
       "event.respondWith(fetch(request, { cache: 'no-store' }).then((r) => isolated(r, request)))")
 patch("sw.js", "const h = new Headers(response.headers);",
       """const h = new Headers(response.headers);
   if (request?.mode === 'navigate') h.set('Cache-Control', 'no-store');""")
+for name, count in (("sw.js", 1), ("wasm-prewarm.js", 1), ("wasm-compat.js", 1), ("wasm-loader.js", 4)):
+    patch(name, "{ cache: 'no-cache' }", "{ cache: 'no-store' }", count=count)
+worker_version = sha256((play / "sw.js").read_bytes()).hexdigest()[:16]
+patch("wasm-loader.js", "function swUrl() {\n  const p = new URLSearchParams();",
+      f"function swUrl() {{\n  const p = new URLSearchParams();\n  p.set('v', '{worker_version}');")
 patch("wasm-loader.js", "navigator.serviceWorker.register(swUrl())",
       "navigator.serviceWorker.register(swUrl(), { updateViaCache: 'none' })", count=2)
+# register() can resolve with an installed worker still waiting. Binding and
+# prefetching through its predecessor then racing clients.claim() can stall
+# the next navigation. The engine already handles the first, uncontrolled load.
+patch("wasm-loader.js", "swScope = registration.scope;", """swScope = registration.scope;
+        const workers = navigator.serviceWorker;
+        const expected = new URL(swUrl(), location.href).href;
+        if (workers.controller && workers.controller.scriptURL !== expected) {
+          await new Promise(resolve => {
+            const finish = () => {
+              clearTimeout(timer);
+              workers.removeEventListener('controllerchange', check);
+              resolve();
+            };
+            const check = () => { if (workers.controller?.scriptURL === expected) finish(); };
+            const timer = setTimeout(finish, 15000);
+            workers.addEventListener('controllerchange', check);
+            check();
+          });
+          if (workers.controller?.scriptURL !== expected) {
+            fail('The browser is still updating Expedition. Reload to try again.');
+            return;
+          }
+        }""")
 
 # Never uncover the empty Entry map if the engine finished but the menu failed.
 patch("wasm-play.js", """          readyNow();

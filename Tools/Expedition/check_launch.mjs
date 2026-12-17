@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
-const url = process.argv[2] || 'http://127.0.0.1:8984/play/'
+const url = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'http://127.0.0.1:8984/play/'
 const phone = process.argv.includes('--phone')
 const browser = await chromium.launch({
   headless: false,
@@ -35,6 +35,14 @@ try {
   } : { viewport: { width: 1440, height: 810 } })
   page.setDefaultTimeout(120000)
   await page.addInitScript(() => {
+    const fetch = window.fetch
+    window.listPolicies = {}
+    window.fetch = function (input, options) {
+      if (typeof input === 'string' && /^wasm-(cache|manifest|tiers)\.json$/.test(input)) {
+        window.listPolicies[input] = options?.cache
+      }
+      return fetch.call(this, input, options)
+    }
     window.addEventListener('ue-game-ready', event => {
       window.menuReady = true
       if (location.hash === '#missing-menu') event.stopImmediatePropagation()
@@ -45,9 +53,13 @@ try {
     await page.waitForSelector('#cover[hidden]', { state: 'attached' })
     const state = await page.evaluate(() => ({
       ready: window.menuReady, isolated: crossOriginIsolated, bytes: window.ueBootDownload.netBytes,
+      worker: new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v'),
+      policies: window.listPolicies,
     }))
     console.log(visit, state)
     assert.ok(state.isolated && state.ready)
+    assert.match(state.worker, /^[a-f0-9]{16}$/)
+    for (const name of ['wasm-cache.json', 'wasm-manifest.json']) assert.equal(state.policies[name], 'no-store')
     await checkMenu(page)
     if (visit === 'warm') {
       assert.match(response.headers()['cache-control'], /no-store/)
