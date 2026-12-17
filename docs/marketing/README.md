@@ -37,6 +37,9 @@ rendered earlier from live text; they have not been re-exported from the SVG.
 
 ## Release announcements
 
+[VaCuus 2.4.0 announcement drafts](2026-12-17-mit-launch.md) cover the MIT grant,
+the playable WebGPU demo and optional support.
+
 The [VaCuus 1.7.0 banner](releases/VaCuus-1.7.0-social.png) is a 1672 × 941 PNG
 for social posts. ImageGen used the Northbound Fab cover and the
 [showcase card](../../site/public/northbound/share.jpg) as references.
