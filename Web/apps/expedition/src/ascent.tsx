@@ -73,16 +73,18 @@ export function Ascent({p, complete, abandon}: {p: Progress; complete: (result: 
                 {Math.round(1040 + (route.alt - 1040) * progress)} M
             </div>
             <div id="flight-time">{remaining.toFixed(1)} s</div>
-            <svg id="cable" src="skyline.svg" aria-hidden="true" />
-            <div
-                id="car"
-                style={{
-                    left: 118 + distance + 'px',
-                    top: y - 18 + 'px',
-                    transform: 'rotate(' + (reducedMotion ? 0 : Math.sin(progress * 22) * 4) + 'deg)',
-                }}
-            >
-                <svg src="../Northbound/car.svg" aria-hidden="true" />
+            <div id="cableway">
+                <svg id="cable" src="skyline.svg" aria-hidden="true" />
+                <div
+                    id="car"
+                    style={{
+                        left: 118 + distance + 'px',
+                        top: y - 18 + 'px',
+                        transform: 'rotate(' + (reducedMotion ? 0 : Math.sin(progress * 22) * 4) + 'deg)',
+                    }}
+                >
+                    <svg src="../Northbound/car.svg" aria-hidden="true" />
+                </div>
             </div>
             <div id="flight-status">
                 <div id="booster" class="eyebrow">

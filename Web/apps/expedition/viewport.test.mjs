@@ -24,6 +24,7 @@ function preview(app, size, steps) {
             size,
             '--strict',
             '--a11y',
+            ...(size === '390x844' ? ['--layout'] : []),
             '--scenario',
             input,
             '--out',
@@ -108,4 +109,35 @@ for (const size of sizes)
         assert.ok(mid > 180 && mid < 298, 'Expected a smooth intermediate zoom, got ' + mid);
         assert.ok(Math.abs(end - 153) < 2, 'Expected a clamped peak at 2x, got ' + end);
         assert.ok(Math.abs(drag - 2 * end) < 3, 'Manual pan was lost, got ' + drag);
+    });
+
+test('Expedition switches tabs immediately without obscuring the new scene', {skip}, () => {
+    const steps = [{wait: 5}, {click: 'prepare'}, {wait: 24}, {click: 'tab-chart'}, {wait: 3}];
+    const elements = preview('Expedition/expedition', '1600x900', steps);
+    assert.ok(!elements.some((el) => ['wipe', 'journey-curtain'].includes(el.id)), 'Full-screen transition mounted');
+    assert.ok(elements.some((el) => el.id === 'map' && el.visible), 'Map not ready');
+    assert.ok(elements.some((el) => el.id === 'demo-credit' && el.visible), 'Demo label disappeared');
+});
+
+const camp = [{wait: 6}, {click: 'prepare'}, {wait: 20}];
+for (const [control, steps] of [
+    ['prepare', [{wait: 8}]],
+    ['launch', camp],
+    ['boost', [...camp, {click: 'launch'}, {wait: 80}]],
+    ['retry', [...camp, {click: 'launch'}, {wait: 680}]],
+    ...Object.entries({
+        chart: 'map',
+        shop: 'shop-cell',
+        journal: 'journal-saves',
+        saves: 'logs-0-write',
+        options: 'motion',
+    }).map(([tab, id]) => [id, [...camp, {click: 'tab-' + tab}, {wait: 20}]]),
+])
+    test('Expedition portrait keeps ' + control + ' clear of the credits', {skip}, () => {
+        const elements = preview('Expedition/expedition', '390x844', steps);
+        const credit = elements.find((el) => el.id === 'demo-credit');
+        const target = elements.find((el) => el.id === control);
+        assert.ok(credit?.visible && credit.y + credit.height <= 844);
+        assert.ok(target?.visible && target.y + target.height <= credit.y);
+        assert.ok(target.x >= 0 && target.x + target.width <= 390);
     });

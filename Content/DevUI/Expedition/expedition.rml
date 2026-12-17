@@ -8,7 +8,6 @@
     <script src="expedition.js"/>
 </head>
 <body>
-    <img id="background" src="../Northbound/summit.png" alt=""/>
     <div id="mount"/>
 </body>
 </rml>

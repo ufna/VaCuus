@@ -1,7 +1,4 @@
-/* Styles for the seven journey components. Stage dimensions are local pixels. */
-.vc-scenes, .vc-scene, .vc-curtain, .vc-veil { display:block; position:absolute; left:0; top:0; width:100%; height:100%; }
-.vc-curtain, .vc-veil { pointer-events:none; }
-.vc-veil { background-color:#06152d; }
+/* Stage dimensions are local pixels. */
 .vc-rail { position:relative; overflow:hidden; tab-index:auto; border-radius:14px; background-color:#05142dda; }
 .vc-strip { position:absolute; left:0; top:0; }
 button.vc-slide { position:absolute; top:0; border-radius:12px; border:3px #142d5100; background-color:#142d5100; }

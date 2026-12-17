@@ -16,6 +16,7 @@
 #include "FileMediaSource.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformProperties.h"
 #include "Interfaces/IPluginManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"
@@ -223,7 +224,8 @@ void UVaCuusExpedition::SendReady()
 	if (!bLoadedDocument || !Document.IsValid()) return;
 	bLastVideo = Sky && Sky->HasVideoFrame();
 	Document->CallJs(TEXT("vacuus.expeditionReady"),
-		{FVaCuusJsValue::MakeBool(bSceneReady), FVaCuusJsValue::MakeBool(bLastVideo)});
+		{FVaCuusJsValue::MakeBool(bSceneReady), FVaCuusJsValue::MakeBool(bLastVideo),
+		 FVaCuusJsValue::MakeString(ANSI_TO_TCHAR(FPlatformProperties::PlatformName()))});
 }
 
 void UVaCuusExpedition::ReplySlot(int32 Slot, FString Data, bool bSuccess)

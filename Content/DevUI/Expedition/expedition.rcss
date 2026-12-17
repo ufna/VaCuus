@@ -27,10 +27,18 @@ button:active { background-color:#1a5079; }
 .snow-front { opacity:.59; animation:10s linear-in-out infinite tumble; }
 @keyframes drift { from { transform:translate(0px,0px); } to { transform:translate(-120px,920px); } }
 @keyframes tumble { from { transform:translate(-120px,0px); } to { transform:translate(0px,920px); } }
-#wipe { position:absolute; left:-100%; top:-100%; width:300%; height:300%; pointer-events:none; background-color:#071a39; }
-.streak { position:absolute; left:0; top:46%; width:3000px; height:210px;
-    decorator:linear-gradient(90deg,#023b8900,#476daa 65%,#0183cf 72%,#142b4e00 95%); }
-.cross { position:absolute; left:2340px; top:1288px; width:120px; height:124px; }
+#journey { position:absolute; left:0; top:0; width:100%; height:100%; }
+.animated .heading, .animated #map-holder, .animated #shop, .animated #logs, .animated #quest,
+.animated #switches, .animated .side-card, .animated #seat { animation:.16s cubic-out arrive; }
+@keyframes arrive { from { opacity:.76; transform:translateY(8px); } to { opacity:1; transform:translateY(0px); } }
+#demo-credit, .demo-label, .engine-credit { display:flex; align-items:center; justify-content:center; }
+#demo-credit { position:absolute; bottom:0; left:0; width:100%; gap:1.35em; pointer-events:none; white-space:nowrap;
+    background-color:#06132ee6; color:#c6d6ee; }
+#demo-credit.stacked { flex-direction:column; gap:.2em; }
+.demo-label { gap:.7em; }
+.demo-name { color:#7effed; }
+.engine-credit { gap:.48em; color:#f0f5ff; }
+.engine-credit svg { width:1.55em; height:1.55em; }
 .display, .cta, .vc-seat-name, .vc-offer-title, .vc-offer-action, .vc-goal-title, .vc-goal-status, .vc-save-title, .vc-weather-name {
     font-family:North; font-weight:900; white-space:nowrap;
 }
@@ -175,3 +183,83 @@ button.cta svg { position:absolute; right:20px; top:19px; width:42px; height:42p
     38% { opacity:1; transform:scale(1) rotate(0deg); }
     100% { opacity:0; transform:scale(.18) rotate(45deg); }
 }
+
+/* Keep the cable and its car in the same 1600 x 900 coordinate system. */
+#cableway { position:absolute; left:0; top:0; width:1600px; height:900px; pointer-events:none; transform-origin:0% 0%; }
+#stage.portrait { width:1000px; height:1600px; }
+.portrait #mast { top:15px; left:44px; }
+.portrait #season { top:47px; right:40px; }
+.portrait #brand, .portrait #subtitle { text-align:center; width:100%; left:0; }
+.portrait #brand { top:108px; }
+.portrait #subtitle { top:224px; }
+.portrait #accent { left:263px; top:328px; }
+.portrait #motto { top:375px; left:0; width:100%; text-align:center; font-size:29px; }
+.portrait #menu #squad { left:60px; top:412px; }
+.portrait #start { left:135px; top:1040px; width:730px; }
+.portrait #start button { height:106px; line-height:98px; font-size:38px; text-align:center; }
+.portrait #start #prepare { font-size:55px; }
+.portrait #start #prepare svg { top:30px; }
+.portrait #start #records, .portrait #start #settings { height:94px; line-height:88px; }
+.portrait #mission { top:1425px; left:135px; }
+.portrait #confirm { display:none; }
+.portrait #to-menu { top:39px; left:18px; width:92px; height:105px; }
+.portrait #tabs { left:130px; top:14px; width:710px; height:185px; flex-wrap:wrap; gap:9px; }
+.portrait #tabs button { width:225px; height:86px; line-height:80px; font-size:32px; }
+.portrait #wallet { right:27px; top:70px; }
+.portrait .heading { left:40px; top:234px; }
+.portrait #navigation #squad { left:60px; top:356px; }
+.portrait #daylight { top:238px; right:40px; height:90px; line-height:84px; font-size:30px; }
+.portrait #daylight svg { top:17px; }
+.portrait #seat { display:flex; gap:12px; top:953px; left:40px; width:920px; }
+.portrait #seat button { width:298px; }
+.portrait #count { left:40px; top:1070px; height:90px; line-height:84px; font-size:30px; }
+.portrait #bonus { left:435px; top:1082px; font-size:28px; background-color:#05142ddd; padding:14px 18px; border-radius:9px; }
+.portrait #kit { left:210px; top:1190px; width:580px; text-align:center; font-size:23px; }
+.portrait #fits { left:289px; top:1252px; }
+.portrait #launch { top:1400px; right:40px; width:920px; height:135px; line-height:129px; font-size:54px; }
+.portrait #map-holder { top:388px; left:20px; }
+.portrait #forecast { top:963px; right:40px; width:920px; height:602px; }
+.portrait #forecast button { width:735px; height:81px; line-height:75px; }
+.portrait #map-holder .vc-pin { font-size:29px; padding:16px 18px; }
+.portrait #map-holder .vc-zoom button { width:96px; height:96px; line-height:90px; }
+.portrait #quest, .portrait #switches, .portrait #logs { top:385px; left:40px; width:920px; }
+.portrait #switches button { height:87px; line-height:81px; font-size:31px; }
+.portrait .side-card { top:1010px; width:920px; right:40px; }
+.portrait .side-card button { width:730px; }
+.portrait .vc-save { height:283px; }
+.portrait .vc-save button { top:143px; width:415px; height:100px; }
+.portrait .vc-save .vc-write { right:469px; }
+.portrait .vc-save-title { font-size:49px; }
+.portrait .vc-save-note { font-size:29px; }
+.portrait #stock { top:367px; right:40px; font-size:25px; }
+.portrait #shop { left:40px; width:920px; top:432px; flex-direction:column; gap:20px; }
+.portrait button.vc-offer { width:920px; height:295px; }
+.portrait .vc-offer svg { left:22px; top:50px; }
+.portrait .vc-offer-title, .portrait .vc-offer-price, .portrait .vc-offer-note { left:213px; width:680px; }
+.portrait .vc-offer-title { top:15px; }
+.portrait .vc-offer-note { top:81px; font-size:25px; }
+.portrait .vc-offer-price { top:150px; }
+.portrait .vc-offer-action { left:240px; width:620px; bottom:17px; }
+.portrait .notice { left:40px; top:1410px; font-size:28px; }
+.portrait .corner { right:40px; top:1487px; height:90px; line-height:84px; width:920px; font-size:33px; }
+.portrait #cableway { top:335px; transform:scale(.625); }
+.portrait #crossing { top:86px; left:49px; }
+.portrait #altitude { top:124px; left:45px; }
+.portrait #flight-time { left:472px; top:157px; font-size:48px; }
+.portrait #pause { top:126px; right:40px; height:102px; line-height:96px; font-size:34px; }
+.portrait #flight-status { left:40px; bottom:435px; width:920px; height:212px; }
+.portrait #meter { width:850px; bottom:46px; }
+.portrait #boost { bottom:121px; right:40px; width:920px; height:235px; line-height:229px; font-size:74px; }
+.portrait #paused { left:175px; top:420px; width:650px; }
+.portrait #finish { padding-top:209px; }
+.portrait #stars { margin:53px auto; }
+.portrait #result-actions { flex-direction:column; width:830px; gap:25px; }
+.portrait #result-actions button { width:100%; height:124px; line-height:118px; font-size:39px; }
+
+.portrait .pose-1 { left:-54px; }
+.portrait .pose-2 { left:443px; }
+.portrait .rotate { width:92px; height:92px; border-radius:46px; }
+.portrait .rotate svg { margin:22px auto; }
+.portrait #rotate-left { left:-48px; }
+.portrait #rotate-right { right:-48px; }
+.portrait #motto, .portrait #stock, .portrait .notice { font-effect:shadow(1px 2px #041332); }

@@ -3,7 +3,7 @@ import {useLayoutEffect, useRef, useState} from '@vacuus/preact';
 import {decode, defaults, encode, settingsReply, type Options, type Progress} from './model';
 
 const api = vacuus as VaCuusHost & {
-    expeditionReady?: (scene: boolean, media: boolean) => void;
+    expeditionReady?: (scene: boolean, media: boolean, platform?: string) => void;
     expeditionSettings?: (data: string) => void;
     expeditionSave?: (slot: number, data: string, ok: boolean) => void;
 };
@@ -12,6 +12,7 @@ type Op = 'preview' | 'apply' | 'confirm' | 'revert';
 
 export function useBridge() {
     const [native, setNative] = useState(false);
+    const [web, setWeb] = useState(false);
     const [scene, setScene] = useState(false);
     const [media, setMedia] = useState(false);
     const [slots, update] = useState<Entry[]>(() => [0, 1, 2].map(() => ({progress: null, busy: false})));
@@ -26,7 +27,8 @@ export function useBridge() {
     const writes = useRef(new Set<number>());
 
     useLayoutEffect(() => {
-        api.expeditionReady = (live, video) => {
+        api.expeditionReady = (live, video, platform) => {
+            setWeb(platform === 'Wasm');
             setNative(true);
             setScene(!!live);
             setMedia(!!video);
@@ -153,6 +155,7 @@ export function useBridge() {
 
     return {
         native,
+        web,
         scene,
         media,
         slots,
