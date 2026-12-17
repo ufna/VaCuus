@@ -112,6 +112,11 @@
     .ride { width: 187%; top: -45%; left: 34%; }
     body.showcase .shade { background: linear-gradient(90deg, #041022 0 34%, #06162bda 41%, transparent 62%); }
     body.showcase h1 { font-size: 8.8vw; line-height: .91; letter-spacing: -.018em; }
+    .crew { position:absolute; width:126.8%; left:-15.6%; top:-13.6%; }
+    .expedition .shade { background:linear-gradient(90deg,#041022 0 41%,#041022e6 44%,transparent 52%); }
+    .expedition h1 { font-size:8.1vw; }
+    .expedition p { font-size:1.55vw; }
+    .expedition footer { margin-top:3vw; color:#87fff3; font-size:2vw; font-weight:750; }
   </style>
 </head>
 <body>
@@ -128,6 +133,15 @@
     <h1><span>AI-first</span> Game UI</h1>
   </main>
   <script>
+    if (location.search === '?expedition') {
+      document.body.className = 'expedition'
+      document.querySelector('.kit').remove()
+      document.querySelector('.pilot').remove()
+      document.querySelector('.landscape').className = 'crew'
+      document.querySelector('p').textContent = 'Unreal Engine 5 / WebGPU'
+      document.querySelector('h1').innerHTML = 'Northbound <span>Expedition</span>'
+      document.querySelector('main').insertAdjacentHTML('beforeend', '<footer>Interactive UI demo</footer>')
+    }
     if (location.search === '?showcase') {
       document.body.className = 'showcase'
       document.querySelector('.kit').remove()

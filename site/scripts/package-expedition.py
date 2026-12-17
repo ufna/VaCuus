@@ -4,8 +4,10 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 
@@ -19,7 +21,18 @@ def package(engine, stage, output):
     if ('name="ue-sw-isolation" content="1"' not in index or
             'name="ue-query-args" content="off"' not in index or "-ExecCmds" in index):
         raise ValueError("Enable worker isolation and disable console arguments")
-    subprocess.run([sys.executable, str(checker), str(stage)], check=True)
+    manifest = json.loads((stage / "wasm-manifest.json").read_text())
+    sets = {e["url"]: e["set"] for e in cache if "set" in e}
+    if (set(sets.values()) != {"bc", "astc"} or
+            sets != {e["url"]: e["set"] for e in manifest if "set" in e} or
+            'name="ue-texture-sets" content="bc=texture-compression-bc;astc=texture-compression-astc"' not in index):
+        raise ValueError("Publish matching BC and ASTC texture sets")
+    # UAT leaves its texture merge recipe alongside the stage. It isn't a runtime file.
+    with tempfile.TemporaryDirectory() as work:
+        public = Path(work) / "Wasm"
+        shutil.copytree(stage, public, symlinks=True, ignore=shutil.ignore_patterns("wasm-texture-sets.json"))
+        (public.parent / "Wasm-Debug").symlink_to(stage.with_name(stage.name + "-Debug"), target_is_directory=True)
+        subprocess.run([sys.executable, str(checker), str(public)], check=True)
 
     # Pages has no configurable Content-Encoding. Use UE's parts transport for the
     # large executable and inflate the stream before the worker verifies its SHA-1.
@@ -55,6 +68,9 @@ def package(engine, stage, output):
         archive.writestr("play/sw.js", worker)
         archive.writestr("play/wasm-cache.json", json.dumps(cache))
         print(f"Public game size: {sum(f.file_size for f in archive.infolist()) / 1e6:.1f} MB")
+        for tier in sorted(set(sets.values())):
+            size = sum(f.file_size for f in archive.infolist() if sets.get(f.filename.removeprefix("play/"), tier) == tier)
+            print(f"{tier} download: {size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
@@ -62,4 +78,8 @@ if __name__ == "__main__":
     parser.add_argument("engine", type=Path)
     parser.add_argument("stage", type=Path)
     args = parser.parse_args()
-    package(args.engine.resolve(), args.stage.resolve(), Path(__file__).resolve().parents[1] / "expedition.zip")
+    output = Path(__file__).resolve().parents[1] / "expedition.zip"
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        payload = Path(tmp) / output.name
+        package(args.engine.resolve(), args.stage.resolve(), payload)
+        payload.replace(output)

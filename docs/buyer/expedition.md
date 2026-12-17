@@ -1,6 +1,6 @@
 # Northbound Expedition
 
-[Play in your browser](https://vacuus.ufna.dev/play/) with WebGPU on desktop.
+[Play in your browser](https://vacuus.ufna.dev/play/) on a computer or phone with WebGPU.
 Drag the scouts or use the arrows to turn them. The [UE 5.9 setup guide](setup.md#webgpu-on-ue-5-9) covers building the Wasm version.
 
 **Requires VaCuus 2.3 and the matching Preview.** Run `vacuus.Feature expedition` in a development game viewport. Run the command again to close it. The standalone [Preview](preview.md) can play the whole expedition without Unreal.
@@ -23,9 +23,11 @@ Start with **Enter camp**, then open **Market**. Buy a power cell and craft a tr
 
 **The leader changes the trip.** Lumi widens the target, Rio brings back a cell if there's space and Ivy earns 40 extra shards. Extra party members, a matching jacket and a beacon make timing easier. Higher routes and later departure times narrow the target and pay more. Three clean signals at Starfall Peak on a polar night score 3,100 points.
 
-Use the D-pad or arrow keys to navigate, then press the primary face button or Enter. From the selected scout, move right into the outfit strip, left or right to dress the scout, up to rotate, or down to launch. Press Space to boost during a crossing. Back or Escape pauses the crossing or returns to the preceding section. Tap or click the controls to play without a keyboard. Drag a scout to turn the team. The main menu's Select prompt changes with the input device.
+Use the D-pad or arrow keys to navigate, then press the primary face button or Enter. From the selected scout, move right into the outfit strip, left or right to dress the scout, up to rotate, or down to launch. Tap **Boost** or press Space during a crossing. Back or Escape pauses the crossing or returns to the preceding section. Tap or click the controls to play without a keyboard. Drag a scout to turn the team. The main menu's Select prompt changes with the input device.
 
 ## What runs where
+
+The portrait layout stacks the party above the outfit controls and the trail map above the forecast. Rotate the device during a crossing to switch layouts without restarting. Switching tabs updates the content immediately. The heading animates in when motion is enabled. The demo credit stays below the controls throughout.
 
 The [document](../../Content/DevUI/Expedition/expedition.rml) loads the compiled [Preact app](../../Web/apps/expedition/src/expedition.tsx). Preview uses the included panorama and renders the three characters from the same packed meshes as Basecamp. A turn rotates the entire party. Two scouts can wear the same suit and keep different poses. The renderer caches at most nine turntable textures, one for each combination of three suits and three positions. Each texture holds a 1024×1024 RGBA image and updates only when the pose changes. Hosts without turntable support use the bundled stills. Saves and confirmed settings in Preview last until the document closes. Graphics, sound and haptic options require the game host to affect real devices.
 
@@ -61,7 +63,7 @@ For a video, use `--video --video-fps 60` with the tour scenario and an output p
 | [career](../../Web/apps/expedition/career.json) | Missing ingredients, successful crafting, duplicate claim protection, a perfect Mirror Lake run, all rewards and a save with 1,130 shards |
 | [controls](../../Web/apps/expedition/controls.json) | Gamepad focus, outfit changes, turn controls, pause and abandon, Back, touch and keyboard prompt changes |
 | [gestures](../../Web/apps/expedition/gestures.json) | Drag selection, per-scout outfits, party resizing, manual map panning, route changes during zoom and a whiteout forecast |
-| [profiles](../../Web/apps/expedition/profiles.json) | Save replacement confirmation, load, leader restoration and retargeting a transition before the screen changes |
+| [profiles](../../Web/apps/expedition/profiles.json) | Save replacement confirmation, load, leader restoration and switching tabs in quick succession |
 | [settings](../../Web/apps/expedition/settings.json) | Editing, explicit rollback, confirmed preferences, reduced motion and a timed rollback |
 | [crew](../../Web/apps/expedition/crew.json) | All nine outfit and position combinations, duplicate suits and a mid-turn reversal |
 | [tour](../../Web/apps/expedition/tour.json) | A continuous round trip from the menu through a 3,100-point crossing to a saved expedition |
@@ -74,7 +76,6 @@ Import from `@vacuus/preact/game`. Link [the game theme](../../Content/DevUI/vac
 
 | Component | Contract |
 | --- | --- |
-| `SceneTransition` | Pass the requested `target` and render the visible scene through the child function. A new target can interrupt either half of the transition. The previous screen stays mounted until the curtain closes. `onSwap` starts the next scene, `onRest` can start another transition and `onInterrupt` reports a superseded request. Use `paused`, a duration in milliseconds or a custom `curtain(cover)`. |
 | `MomentumRail` | Supply labelled items, a selected index, local dimensions, spacing and `onChange`. The rail estimates velocity while dragging, clamps the destination and settles with a spring. Holding still dissipates momentum. Reduced motion removes the fling and animation. |
 | `PartyRoster` | Pass members, the leader ID and `onLead`. Store the selected leader and each member's outfit separately. |
 | `TradePanel` | Pass a balance, limits and offers. `onTrade` receives the offer and the result of `exchange`. Check `result.ok` before applying the proposed balance. A failed exchange identifies a missing resource, capacity limit or invalid amount. |

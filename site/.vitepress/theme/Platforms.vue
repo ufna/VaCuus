@@ -3,7 +3,7 @@ import Icon from './Icon.vue'
 
 const groups = [
   { title: 'Desktop', devices: [['windows','Windows'], ['apple','macOS'], ['linux','Linux']] },
-  { title: 'Mobile', devices: [['android','Android'], ['ios','iOS']] },
+  { title: 'Mobile', devices: [['android','Android'], ['apple','iOS']] },
   { title: 'Web', devices: [['web','Wasm / WebGPU']] },
   { title: 'Console', devices: [['playstation','PlayStation'], ['xbox','Xbox'], ['nintendoswitch','Nintendo Switch']] }
 ]

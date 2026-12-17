@@ -46,8 +46,16 @@ QueryArgs=Off
 BrotliQualityRelease=4
 ```
 
-Run the same BuildCookRun command with `-clientconfig=Shipping` in a fresh
-archive directory. From the plugin repository, run the following with
+Run the Development guide's BuildCookRun command twice with
+`-clientconfig=Shipping`. Use the same map, cook roots and host project each time.
+
+1. For the phone textures add `-cookflavor=ASTC` and omit both archive arguments.
+2. For the BC cook, drop `-cookflavor`, restore the archive arguments with a fresh
+   output directory and add `-WasmAddTextureSet="$PROJECT_DIR/Saved/StagedBuilds/Wasm_ASTC"`.
+   Use the directory containing the `.uproject` as `PROJECT_DIR`.
+
+The browser downloads one texture set according to the GPU's compression features.
+From the plugin repository, run the following with
 `UE_ROOT` pointing to the checkout containing `Engine/` and `OUT` to the new archive.
 
 ```sh
@@ -68,4 +76,13 @@ Check that opening the home page fetches no game files. Click **Play Expedition*
 verify the page becomes cross-origin isolated and enter camp. Drag the crew
 until their backpacks face you and check both rotation buttons. Open the map,
 choose a destination, start a crossing and boost with Space. Test a reload, too.
+On a touch screen, enter camp in portrait orientation and swipe the crew.
+Open the map, rotate to landscape and back, then launch and tap **Boost**.
+Check the Unreal Engine credit below the controls. Devices without WebGPU should
+see the link to Showcase. Verify on a BC GPU and an ASTC GPU when available.
+
+To refresh the link preview, capture the title screen at 16:9. Run
+`node Tools/gen_site_card.mjs --expedition title.png` with Playwright available
+and rebuild the site. Check the static Open Graph and Twitter tags on `/play/`.
+
 Update the download estimate on both sites if the payload changes substantially.

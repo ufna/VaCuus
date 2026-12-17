@@ -11,12 +11,12 @@ import Icon from './Icon.vue'
     <div>
       <div class="micro kicker">Playable demo / Unreal Engine 5.9</div>
       <h2 id="expedition-title">Northbound <em>Expedition</em></h2>
-      <p class="lede">Run Unreal in your browser. Drag to turn the crew, choose a route on the map and press Space to boost across the ice.</p>
+      <p class="lede">Run Unreal in your browser. Drag to turn the crew, choose a route on the map and tap Boost or press Space on the crossing.</p>
       <div class="buttons">
         <a class="cta" href="/play/" target="_blank" rel="noopener"><Icon name="pad"/> Play Expedition <Icon name="external" :size="17"/></a>
         <a class="text-btn" href="/docs/expedition">How it works <Icon name="arrow" :size="17"/></a>
       </div>
-      <p class="caption">Desktop / WebGPU / About 106 MB on first launch</p>
+      <p class="caption">Desktop &amp; mobile / WebGPU / About 106 MB on first launch</p>
     </div>
   </section>
 </template>

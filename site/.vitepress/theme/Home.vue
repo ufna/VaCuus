@@ -18,7 +18,7 @@ const open = inject('openMedia')
 const selected = ref(0)
 const scene = ref(null)
 useDepth(scene)
-const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['android','Android'],['ios','iOS'],['web','Web'],['pad','Console']]
+const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['android','Android'],['apple','iOS'],['web','Web'],['pad','Console']]
 </script>
 
 <template>

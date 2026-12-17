@@ -154,7 +154,7 @@ actually see:
 
 [Play Northbound Expedition in your browser](https://vacuus.ufna.dev/play/).
 Open **Crew** and drag the scouts or use the arrows to rotate the 3D preview.
-The game runs locally on your GPU. Use a desktop browser with WebGPU enabled.
+The game runs locally on your GPU. Use a desktop or mobile browser with WebGPU enabled. On a phone, turn the crew by swiping and tap **Boost** on the crossing.
 
 Use a C++ game with the latest plugin source. The 2.3.0 archives predate the
 Wasm changes. If your project lists VaCuus explicitly, refresh its platform
@@ -201,9 +201,7 @@ On Linux the tested Chromium setup used `PROBE_CHROME_FEATURES=Vulkan` and
 and Deferred under `$OUT/checks`.
 
 Keep this Development build local. The public demo uses a separate Shipping
-target. The browser check covers desktop Chromium with mouse and keyboard.
-Wasm provides no Unreal IME composition interface in this build. Test mobile
-browsers and other GPUs separately.
+target. The public build includes BC and ASTC textures and adapts to portrait and landscape. The Development command above cooks BC only. See the [publishing guide](../../Tools/Expedition/Web.md) to add ASTC. Verify the browser and GPU on your target devices. Wasm provides no Unreal IME composition interface in this build.
 
 ### Northbound demo commands
 

@@ -10,7 +10,7 @@
     "dev": "vitepress dev",
     "prebuild": "npm run sync",
     "build": "vitepress build",
-    "postbuild": "python3 -m zipfile -e expedition.zip .vitepress/dist",
+    "postbuild": "python3 scripts/install-expedition.py",
     "preview": "vitepress preview"
   },
   "devDependencies": {

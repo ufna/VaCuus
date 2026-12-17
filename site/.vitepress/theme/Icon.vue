@@ -21,7 +21,6 @@ const lines = {
   copy: 'M9 9h12v12H9zM15 5V3H3v12h2',
   check: 'm3 13 6 6L21 5',
   pad: 'M5 6h14l3 11-2 2-5-4H9l-5 4-2-2z M8 9v4m-2-2h4m6-1h.1m2 2h.1',
-  ios:'M7 2h10v20H7zm4 17h2'
 }
 </script>
 <template>
