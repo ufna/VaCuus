@@ -17,7 +17,7 @@ Start with **Enter camp**, then open **Market**. Buy a power cell and craft a tr
 | Market | Spend shards on rope or cells. Craft a beacon with one of each. The pack holds nine ropes, nine cells and three beacons. A failed trade leaves every count unchanged. |
 | Quests | Claim each reward once. Crafting a beacon earns 110 shards, completing a trip earns 150 and three successful signals across trips earn 240. The record panel shows your best score. |
 | Saves | Store or load the party, outfits, supplies, shards, destination, weather, record and quest progress in one of three slots. Press Save twice on an occupied slot to replace it. |
-| Settings | Toggle motion, high contrast, haptics and VSync. Cycle volume and the frame cap. Apply, then confirm within 15 seconds. Revert, leave before confirmation or wait for timeout to restore your previous options. |
+| Settings | Toggle motion, high contrast, haptics and VSync. Tap or drag the volume slider, use the wheel, or press Left and Right on the keyboard or D-pad. Cycle the frame cap. Apply, then confirm within 15 seconds. Revert, leave before confirmation or wait for timeout to restore your previous options. |
 | Crossing | Guide the cable car through three timing gates in nine seconds. Pause to resume or abandon the crossing. Abandoning preserves your beacon and leaves your score unchanged. |
 | Results | Check signals, personal record and rewards. Retry the current route, return to camp or open Quests. A completed trip consumes one beacon if available. |
 

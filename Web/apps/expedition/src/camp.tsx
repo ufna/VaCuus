@@ -481,6 +481,38 @@ export function Archive(props: View) {
 }
 
 const fields = ['motion', 'contrast', 'volume', 'haptics', 'vsync', 'fps'] as const;
+
+function Volume({host, label}: {host: Bridge; label: string}) {
+    const level = host.draft.volume;
+    function setVolume(value: number) {
+        const volume = Math.max(0, Math.min(100, Math.round(value)));
+        if (Number.isFinite(volume) && volume !== level) host.adjust({volume});
+    }
+    return (
+        <div id="volume-row" class={host.pending ? 'locked' : ''}>
+            <div id="volume-label" aria-hidden="true">{label}</div>
+            <input
+                type="range"
+                id="volume"
+                min="0"
+                max="100"
+                step="1"
+                value={level}
+                aria-label={label}
+                aria-valuetext={level + '%'}
+                disabled={host.pending || undefined}
+                onchange={(e) => setVolume(Number(e.params.value))}
+                onmousescroll={(e) => {
+                    if (host.pending) return;
+                    e.preventDefault();
+                    setVolume(level - 5 * Math.sign(Number(e.params.wheel_delta_y)));
+                }}
+            />
+            <div id="volume-value" aria-hidden="true">{level}%</div>
+        </div>
+    );
+}
+
 export function Settings(props: View) {
     const {draft, pending, remaining, message, adjust, apply, revert} = props.host;
     const labels = ['Motion', 'High contrast', 'Volume', 'Haptics', 'VSync', 'Frame limit'];
@@ -489,11 +521,14 @@ export function Settings(props: View) {
         revert: {right: 'apply', up: 'fps', down: 'tab-options'},
     };
     fields.forEach((key, i) => {
-        edges[key] = {up: fields[i - 1] ?? 'tab-options', down: fields[i + 1] ?? 'apply', right: 'apply'};
+        edges[key] = {
+            up: fields[i - 1] ?? 'tab-options',
+            down: fields[i + 1] ?? 'apply',
+            right: key === 'volume' ? undefined : 'apply',
+        };
     });
-    function step(key: keyof Options) {
-        if (key === 'volume') adjust({volume: draft.volume >= 100 ? 0 : Math.min(100, draft.volume + 10)});
-        else if (key === 'fps')
+    function step(key: Exclude<keyof Options, 'volume'>) {
+        if (key === 'fps')
             adjust({fps: ({0: 30, 30: 60, 60: 120, 120: 0} as Record<number, number>)[draft.fps] ?? 60});
         else adjust({[key]: !draft[key]});
     }
@@ -501,20 +536,16 @@ export function Settings(props: View) {
         <Guidance view={props} entry="motion" links={edges}>
             <Heading title="SETTINGS" overline="PLAYER   /   DISPLAY" />
             <div id="switches">
-                {fields.map((key, i) => (
-                    <button id={key} key={key} disabled={pending || undefined} onClick={() => step(key)}>
-                        {labels[i]}
-                        <div>
-                            {key === 'volume'
-                                ? draft.volume + '%'
-                                : key === 'fps'
-                                  ? draft.fps || 'Unlimited'
-                                  : draft[key]
-                                    ? 'On'
-                                    : 'Off'}
-                        </div>
-                    </button>
-                ))}
+                {fields.map((key, i) =>
+                    key === 'volume' ? (
+                        <Volume key={key} label={labels[i]} host={props.host} />
+                    ) : (
+                        <button id={key} key={key} disabled={pending || undefined} onClick={() => step(key)}>
+                            {labels[i]}
+                            <div>{key === 'fps' ? draft.fps || 'Unlimited' : draft[key] ? 'On' : 'Off'}</div>
+                        </button>
+                    )
+                )}
             </div>
             <div class="side-card" id="preferences">
                 <svg class="emblem" src="../SummitOps/gear/goggles.svg" aria-hidden="true" />

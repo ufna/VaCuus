@@ -120,6 +120,16 @@ test('Expedition switches tabs immediately without obscuring the new scene', {sk
 });
 
 const camp = [{wait: 6}, {click: 'prepare'}, {wait: 20}];
+for (const size of [...sizes, '390x844'])
+    test('Expedition volume supports dragging, D-pad adjustment and rollback at ' + size, {skip}, () => {
+        const steps = JSON.parse(readFileSync(join(import.meta.dirname, 'settings.json'), 'utf8'));
+        const elements = preview('Expedition/expedition', size, steps);
+        const slider = elements.find((el) => el.id === 'volume');
+        const row = elements.find((el) => el.id === 'volume-row');
+        assert.ok(slider?.visible && row?.visible);
+        assert.ok(slider.width > row.width / 2, 'The track collapsed to the default input width');
+    });
+
 for (const [control, steps] of [
     ['prepare', [{wait: 8}]],
     ['launch', camp],

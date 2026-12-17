@@ -115,8 +115,20 @@ button.cta svg { position:absolute; right:20px; top:19px; width:42px; height:42p
 #logs { left:71px; top:285px; width:1457px; }
 #logs button { line-height:73px; font-size:27px; }
 #logs .vc-write { color:#82fff4; }
-#switches button { text-align:left; height:72px; line-height:64px; padding:0 31px; margin-bottom:11px; width:100%; }
-#switches button div { position:absolute; top:0; right:31px; color:#85ffef; }
+#switches button, #volume-row { text-align:left; height:72px; line-height:64px; padding:0 31px; margin-bottom:11px; width:100%; }
+#switches button div, #volume-value { position:absolute; top:0; right:31px; color:#85ffef; }
+#volume-row { position:relative; font-size:25px; background-color:#0a2143ea; border:3px #49638c; border-radius:12px; }
+#volume-row:hover { background-color:#174579; border-color:#7ff6ff; }
+#volume-row:focus-visible { border-color:#fff; }
+#volume-row.locked { opacity:.55; pointer-events:none; }
+#volume-label { width:128px; }
+#volume { position:absolute; left:175px; top:0; width:65%; height:100%; tab-index:auto; cursor:pointer; }
+#volume slidertrack, #volume sliderbar, #volume sliderprogress { focus:none; }
+#volume slidertrack, #volume sliderprogress { display:block; height:100%; }
+#volume slidertrack { decorator:linear-gradient(180deg,#00000000 41%,#526e95 41%,#526e95 59%,#00000000 59%); }
+#volume sliderprogress { decorator:linear-gradient(180deg,#00000000 41%,#65ffed 41%,#65ffed 59%,#00000000 59%); }
+#volume sliderbar { display:block; width:26px; height:36px; margin-top:15px; border-radius:7px; background-color:#ffd22e; }
+#volume sliderbar:active, #volume:focus-visible sliderbar { background-color:#fff; }
 #preferences .emblem { margin-top:-1px; margin-bottom:-11px; }
 #settings-status { height:60px; margin:16px auto 0; width:410px; line-height:30px; }
 #revert { margin-top:13px; height:65px; line-height:59px; }
@@ -223,7 +235,8 @@ button.cta svg { position:absolute; right:20px; top:19px; width:42px; height:42p
 .portrait #map-holder .vc-pin { font-size:29px; padding:16px 18px; }
 .portrait #map-holder .vc-zoom button { width:96px; height:96px; line-height:90px; }
 .portrait #quest, .portrait #switches, .portrait #logs { top:385px; left:40px; width:920px; }
-.portrait #switches button { height:87px; line-height:81px; font-size:31px; }
+.portrait #switches button, .portrait #volume-row { height:87px; line-height:81px; font-size:31px; }
+.portrait #volume sliderbar { width:32px; height:45px; margin-top:18px; }
 .portrait .side-card { top:1010px; width:920px; right:40px; }
 .portrait .side-card button { width:730px; }
 .portrait .vc-save { height:283px; }
