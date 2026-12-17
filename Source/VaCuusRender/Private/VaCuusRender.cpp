@@ -4,6 +4,9 @@
 #include "VaCuusContentPaths.h"
 #include "VaCuusBasecamp.h"
 #include "VaCuusExpedition.h"
+#if VACUUS_EXPEDITION_BOOT && defined(PLATFORM_WASM) && PLATFORM_WASM
+#include "WasmPageBridge.h"
+#endif
 #include "VaCuusFeedback.h"
 #include "Sound/SoundBase.h"
 #include "VaCuusDefines.h"
@@ -2983,13 +2986,52 @@ static void ToggleFeature(const TCHAR* Document)
 }
 
 #if VACUUS_EXPEDITION_BOOT
+#if defined(PLATFORM_WASM) && PLATFORM_WASM
+// The engine can present Entry before QuickJS has mounted the menu. A successful
+// document load alone also covers an interrupted script and the inline fallback.
+static void WaitForExpeditionMenu()
+{
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
+		[Start = FPlatformTime::Seconds(), bRetried = false](float) mutable
+		{
+			UVaCuusView* View = GState ? GState->View.Get() : nullptr;
+			if (!View || FCString::Strcmp(GDocumentVfsPath, GFeatureExpedition) != 0) return false;
+			if (GState->bAnyDocumentShown && View->GetFramesPublished() > 0 &&
+				View->GetSnapshot().InteractiveRects.Num() >= 3)
+			{
+				if (!FWasmPageBridge::IsReady()) return true;
+				FWasmPageBridge::DispatchEvent("ue-game-ready");
+				return false;
+			}
+			const double Elapsed = FPlatformTime::Seconds() - Start;
+			if (!bRetried && Elapsed >= 6.0)
+			{
+				bRetried = true;
+				View->LoadDocument(GFeatureExpedition);
+			}
+			return Elapsed < 24.0;
+		}));
+}
+#endif
+
 // The dedicated Shipping build has no -ExecCmds. Wait for the first game viewport.
 static FDelegateHandle GExpeditionLaunchHandle = FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda(
 	[](UWorld* World)
 	{
 		if (!World || !World->IsGameWorld()) return;
 		FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(GExpeditionLaunchHandle);
+#if defined(PLATFORM_WASM) && PLATFORM_WASM
+		// In this standalone sample a cold Wasm mount can exceed the normal
+		// 50 ms deadline. The watchdog remains enabled, including for microtasks.
+		if (IConsoleVariable* Watchdog = IConsoleManager::Get().FindConsoleVariable(TEXT("vacuus.Js.WatchdogMs")))
+		{
+			Watchdog->Set(1500, ECVF_SetByGameSetting);
+		}
+#endif
 		ToggleFeature(GFeatureExpedition);
+#if defined(PLATFORM_WASM) && PLATFORM_WASM
+		WaitForExpeditionMenu();
+#endif
 	});
 #endif
 

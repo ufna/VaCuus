@@ -162,6 +162,10 @@ public class VaCuusRender : ModuleRules
 		bool bShowcase = Target.Configuration == UnrealTargetConfiguration.Shipping &&
 			Target.ProjectDefinitions.Contains("VACUUS_EXPEDITION_DEMO=1");
 		PrivateDefinitions.Add("VACUUS_EXPEDITION_BOOT=" + (bShowcase ? "1" : "0"));
+		if (bShowcase && Target.Platform.ToString() == "Wasm")
+		{
+			PrivateDependencyModuleNames.Add("WasmPage");
+		}
 		if (Target.Configuration != UnrealTargetConfiguration.Shipping || bShowcase)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
