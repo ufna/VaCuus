@@ -22,7 +22,8 @@
 		"Mac",
 		"Linux",
 		"Android",
-		"IOS"
+		"IOS",
+		"Wasm"
 	],
 	"Modules": [
 		{
@@ -34,7 +35,8 @@
 				"Mac",
 				"Linux",
 				"Android",
-				"IOS"
+				"IOS",
+				"Wasm"
 			]
 		},
 		{
@@ -46,7 +48,8 @@
 				"Mac",
 				"Linux",
 				"Android",
-				"IOS"
+				"IOS",
+				"Wasm"
 			]
 		},
 		{
@@ -58,7 +61,8 @@
 				"Mac",
 				"Linux",
 				"Android",
-				"IOS"
+				"IOS",
+				"Wasm"
 			]
 		},
 		{
@@ -70,7 +74,8 @@
 				"Mac",
 				"Linux",
 				"Android",
-				"IOS"
+				"IOS",
+				"Wasm"
 			]
 		},
 		{

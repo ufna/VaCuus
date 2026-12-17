@@ -86,17 +86,12 @@ void FVaCuusJsRuntime::Construct(const FParams& InParams)
 	}
 	checkf(Runtime != nullptr, TEXT("JS_NewRuntime2 failed -- FMemory does not fail small allocations, so this is a vendoring problem"));
 
-	// THE ACCOUNTING PROBE. Creating the runtime allocated through the hooks above, so
-	// a zero counter here means FMemory::GetAllocSize answered 0 -- an allocator that
-	// cannot report block sizes. Both consumers of that answer degrade together: the
-	// GC trigger never sees growth, and quickjs's own cap accounting counts only
-	// MALLOC_OVERHEAD per block (quickjs.c:1654). No such allocator ships on the
-	// platforms this project targets (MallocBinned2 and MallocAnsi both implement
-	// GetAllocationSize); this line is how a future one announces itself.
+	// If a platform reports zero for every allocation, neither the GC trigger
+	// nor QuickJS's heap limit can account for the payload (quickjs.c:2023-2025).
 	if (GetLiveBytes() == 0)
 	{
 		UE_LOG(LogVaCuusJS, Warning,
-			TEXT("FMemory::GetAllocSize reports 0 on this allocator: JS heap accounting is blind, so the GC trigger and ")
+			TEXT("The JS allocator reports 0 bytes after startup: JS heap accounting is blind, so the GC trigger and ")
 			TEXT("the memory cap will not work. Wire a size-reporting allocator or revisit the malloc hooks."));
 	}
 
@@ -106,13 +101,16 @@ void FVaCuusJsRuntime::Construct(const FParams& InParams)
 	// collection is CollectGarbage()'s OOM branch.
 	JS_SetMemoryLimit(Runtime, MemoryLimitMB > 0 ? size_t(MemoryLimitMB) * 1024 * 1024 : 0);
 
-	// A quarter of the engine's 1 MiB default (JS_DEFAULT_STACK_SIZE, quickjs.h:428-429),
-	// because this is a NATIVE-stack budget (quickjs.h:504-505; the check is a stack
-	// pointer against an anchor, quickjs.c:1952-1957) and production runs it inside the
-	// UI thread's 2 MB stack under RmlUi frames -- see GVaCuusUIThreadStackSize's
-	// comment for the arithmetic. Deep recursion dies as RangeError "Maximum call stack
-	// size exceeded" (quickjs.c:8138-8141), never the guard page.
-	JS_SetMaxStackSize(Runtime, 256 * 1024);
+#if defined(__EMSCRIPTEN__)
+	// Expedition exhausts 256 KiB mounting its Preact tree on Wasm. Keep QuickJS's
+	// bounded default (quickjs.h:441-442) inside the UI worker's 2 MiB stack.
+	constexpr int32 StackBudget = JS_DEFAULT_STACK_SIZE;
+#else
+	// Leave room for RmlUi and callbacks on the same thread. QuickJS checks
+	// the native stack pointer before entering another frame (quickjs.c:2305-2310).
+	constexpr int32 StackBudget = 256 * 1024;
+#endif
+	JS_SetMaxStackSize(Runtime, StackBudget);
 
 	// THE FRAME-CONTROLLED GC DESIGN'S ONE LINE (spec 2(b)): (size_t)-1 disables the
 	// engine's only implicit collection trigger -- "use -1 to disable automatic GC" is
@@ -155,8 +153,8 @@ void FVaCuusJsRuntime::Construct(const FParams& InParams)
 	BytesAtLastCollection = GetLiveBytes();
 
 	UE_LOG(LogVaCuusJS, Log,
-		TEXT("JS runtime created: cap=%d MB, stack=256 KB, watchdog=%d ms, GC step=%d KB, boot heap=%lld bytes"),
-		MemoryLimitMB, int32(WatchdogSeconds * 1000.0), GCStepKB, GetLiveBytes());
+		TEXT("JS runtime created: cap=%d MB, stack=%d KiB, watchdog=%d ms, GC step=%d KB, boot heap=%lld bytes"),
+		MemoryLimitMB, StackBudget / 1024, int32(WatchdogSeconds * 1000.0), GCStepKB, GetLiveBytes());
 }
 
 FVaCuusJsRuntime::~FVaCuusJsRuntime()
@@ -180,39 +178,75 @@ FVaCuusJsRuntime::~FVaCuusJsRuntime()
 		GetLiveBytes());
 }
 
+namespace
+{
+#if defined(__EMSCRIPTEN__)
+// UE forwards usable sizes to libc (MallocAnsi.cpp:35-40). emmalloc can give
+// alignment padding to the preceding live block (emsdk 6.0.10, emmalloc.c lines 599-610).
+// Charging that larger size at free underflows QuickJS's allocation counter.
+// Keep a stable payload size beside the block, outside the bytes owned by JS.
+struct FJsHeap
+{
+	struct alignas(16) FHeader
+	{
+		size_t Size;
+	};
+
+	static void* Realloc(void* Ptr, size_t Size)
+	{
+		if (Size > SIZE_MAX - sizeof(FHeader))
+		{
+			return nullptr;
+		}
+		FHeader* Previous = Ptr ? static_cast<FHeader*>(Ptr) - 1 : nullptr;
+		auto* Header = static_cast<FHeader*>(FMemory::Realloc(Previous, sizeof(FHeader) + Size, alignof(FHeader)));
+		if (!Header)
+		{
+			return nullptr;
+		}
+		Header->Size = Size;
+		return Header + 1;
+	}
+
+	static void* Malloc(size_t Size) { return Realloc(nullptr, Size); }
+	static void* MallocZeroed(size_t Size)
+	{
+		void* Ptr = Malloc(Size);
+		if (Ptr)
+		{
+			FMemory::Memzero(Ptr, Size);
+		}
+		return Ptr;
+	}
+
+	static void Free(void* Ptr) { FMemory::Free(static_cast<FHeader*>(Ptr) - 1); }
+	static size_t GetAllocSize(void* Ptr) { return Ptr ? (static_cast<FHeader*>(Ptr) - 1)->Size : 0; }
+};
+#else
+using FJsHeap = FMemory;
+#endif
+}
+
 void* FVaCuusJsRuntime::HookCalloc(void* Opaque, size_t Count, size_t Size)
 {
 	// Overflow and zero are the caller's problem BY CONTRACT, and the contract holds:
 	// js_calloc_rt asserts non-zero and rejects count*size overflow before the hook
-	// (quickjs.c:1608-1625).
+	// (quickjs.c:1984-1996).
 	LLM_SCOPE_BYTAG(VaCuusJS);
-	void* Ptr = FMemory::MallocZeroed(Count * Size);
+	void* Ptr = FJsHeap::MallocZeroed(Count * Size);
 	static_cast<FVaCuusJsRuntime*>(Opaque)->LiveBytes.fetch_add(
-		int64(FMemory::GetAllocSize(Ptr)), std::memory_order_relaxed);
+		int64(FJsHeap::GetAllocSize(Ptr)), std::memory_order_relaxed);
 	return Ptr;
 }
 
 void* FVaCuusJsRuntime::HookMalloc(void* Opaque, size_t Size)
 {
-	// THE ACCOUNTING BASIS, once, for all four hooks: the counter moves by
-	// FMemory::GetAllocSize(Ptr) -- the allocator's own answer for the live block
-	// -- not by the requested byte count. GetAllocSize is UNDOCUMENTED
-	// (UnrealMemory.h:214 carries no contract; QuantizeSize at :218-224 promises
-	// only ">= Count", for a REQUEST, not a block), so this accounting leans on
-	// nothing it does not verify: (1) SYMMETRY -- whatever a live block reports at
-	// the add it reports again at the subtract, so the counter self-cancels
-	// exactly and zero at runtime destruction means no block outlived it; (2) the
-	// constructor's zero-probe, which is what catches an allocator that answers 0
-	// instead of a doc promise nobody made. The same figure feeds quickjs through
-	// HookUsableSize, so our GC trigger and the engine's cap accounting (usable +
-	// MALLOC_OVERHEAD per block, quickjs.c:1654) count in one currency. Note
-	// FMemory::Malloc never returns null -- UE's allocators report OOM and crash
-	// -- but the JS memory cap cannot be the cause: quickjs enforces it BEFORE
-	// the hook is reached (quickjs.c:1645-1647).
+	// GC thresholds and QuickJS's cap must see the same stable size through
+	// malloc, realloc and free (quickjs.c:2023-2043, 2060-2070).
 	LLM_SCOPE_BYTAG(VaCuusJS);
-	void* Ptr = FMemory::Malloc(Size);
+	void* Ptr = FJsHeap::Malloc(Size);
 	static_cast<FVaCuusJsRuntime*>(Opaque)->LiveBytes.fetch_add(
-		int64(FMemory::GetAllocSize(Ptr)), std::memory_order_relaxed);
+		int64(FJsHeap::GetAllocSize(Ptr)), std::memory_order_relaxed);
 	return Ptr;
 }
 
@@ -224,28 +258,29 @@ void FVaCuusJsRuntime::HookFree(void* Opaque, void* Ptr)
 	}
 
 	static_cast<FVaCuusJsRuntime*>(Opaque)->LiveBytes.fetch_sub(
-		int64(FMemory::GetAllocSize(Ptr)), std::memory_order_relaxed);
-	FMemory::Free(Ptr);
+		int64(FJsHeap::GetAllocSize(Ptr)), std::memory_order_relaxed);
+	FJsHeap::Free(Ptr);
 }
 
 void* FVaCuusJsRuntime::HookRealloc(void* Opaque, void* Ptr, size_t Size)
 {
 	// Never called with Size == 0 or a null Ptr: js_realloc_rt routes those to
-	// js_free_rt / js_malloc_rt before the hook (quickjs.c:1676-1689).
+	// js_free_rt / js_malloc_rt before the hook (quickjs.c:2051-2059).
 	LLM_SCOPE_BYTAG(VaCuusJS);
 	FVaCuusJsRuntime* Self = static_cast<FVaCuusJsRuntime*>(Opaque);
-	const int64 OldSize = int64(FMemory::GetAllocSize(Ptr));
-	void* NewPtr = FMemory::Realloc(Ptr, Size);
-	Self->LiveBytes.fetch_add(int64(FMemory::GetAllocSize(NewPtr)) - OldSize, std::memory_order_relaxed);
+	const int64 OldSize = int64(FJsHeap::GetAllocSize(Ptr));
+	void* NewPtr = FJsHeap::Realloc(Ptr, Size);
+	if (NewPtr)
+	{
+		Self->LiveBytes.fetch_add(int64(FJsHeap::GetAllocSize(NewPtr)) - OldSize, std::memory_order_relaxed);
+	}
 	return NewPtr;
 }
 
 size_t FVaCuusJsRuntime::HookUsableSize(const void* Ptr)
 {
-	// const_cast: FMemory::GetAllocSize takes void* but only queries the allocator's
-	// size metadata. quickjs reads this on live pointers only (e.g. before its own
-	// realloc accounting, quickjs.c:1690-1700).
-	return Ptr != nullptr ? FMemory::GetAllocSize(const_cast<void*>(Ptr)) : 0;
+	// FMemory's size query takes a mutable pointer even though it only reads metadata.
+	return Ptr != nullptr ? FJsHeap::GetAllocSize(const_cast<void*>(Ptr)) : 0;
 }
 
 int FVaCuusJsRuntime::InterruptThunk(JSRuntime* /*Rt*/, void* Opaque)

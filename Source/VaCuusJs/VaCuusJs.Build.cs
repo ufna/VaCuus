@@ -18,7 +18,7 @@ public class VaCuusJs : ModuleRules
 		bEnableExceptions = false;
 		CppStandard = CppStandardVersion.Cpp20;
 
-		// QuickJS checks native stack use against a 256 KB budget (VaCuusJsRuntime.cpp:109-115).
+		// QuickJS checks native stack use against a per-platform budget in FVaCuusJsRuntime.
 		// UBT's DebugGame default for project modules (UEBuildModuleCPP.cs:2626-2632) can exhaust
 		// it during a Preact mount. Override that default while respecting explicit target rules.
 		if (Target.Configuration == UnrealTargetConfiguration.DebugGame && OptimizeCode == CodeOptimization.Default)

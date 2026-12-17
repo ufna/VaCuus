@@ -89,20 +89,11 @@ IVaCuusScriptHost* GVaCuusActiveScriptHost = nullptr;
 FVaCuusUIThread* GVaCuusActiveUIThread = nullptr;
 
 /**
- * Stack size for the UI thread, chosen rather than inherited: the platform default
- * 8 MB per thread is far more than a UI tree needs, while RmlUi's layout and style
- * resolution recurse with the document tree. 512 KB carried M1-M3; M4 raises it to
- * 2 MB because quickjs now lands on this thread and its interpreter recurses on
- * the NATIVE stack -- the engine's own overflow guard is a stack-POINTER check
- * against an anchor captured at runtime creation (js_check_stack_overflow,
- * quickjs.c:1952-1957), so its 256 KB budget (JS_SetMaxStackSize, set in
- * FVaCuusJsRuntime) must fit inside this thread's real stack UNDER whatever RmlUi
- * frames sit below the script entry point, with headroom for the C++ the deepest
- * JS frame then calls back into. 2 MB = the 256 KB JS budget + the old 512 KB
- * proven UI budget, then doubled-and-rounded for the two stacked together (spec
- * 3.3; the stack-headroom test drives deep JS recursion into RangeError, never the
- * guard page). Unix clamps any non-zero request up to at least 128 KB
- * (UnixPlatformRunnableThread.cpp), so this value survives as given.
+ * RmlUi layout, the QuickJS interpreter and callbacks share this stack.
+ * QuickJS guards its part with a stack-pointer check (quickjs.c:2305-2310).
+ * FVaCuusJsRuntime reserves a 1 MiB budget on Wasm and 256 KiB elsewhere.
+ * Even on Wasm that leaves 1 MiB for the caller and callbacks, twice the
+ * 512 KiB used by the UI thread before scripting.
  */
 constexpr uint32 GVaCuusUIThreadStackSize = 2 * 1024 * 1024;
 

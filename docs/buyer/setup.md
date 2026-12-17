@@ -82,7 +82,7 @@ neither of which the engine tells you about:
        "Name": "VaCuus",
        "Enabled": true,
        "MarketplaceURL": "https://fab.com/s/6571fd1716eb",
-       "SupportedTargetPlatforms": ["Win64", "Mac", "Linux", "Android", "IOS"]
+       "SupportedTargetPlatforms": ["Win64", "Mac", "Linux", "Android", "IOS", "Wasm"]
      }
    ]
    ```
@@ -97,8 +97,8 @@ neither of which the engine tells you about:
 
 ### Platforms and what refusal looks like
 
-`VaCuus.uplugin` declares `"SupportedTargetPlatforms": ["Win64", "Mac", "Linux",
-"Android", "IOS"]`.
+The current source version of `VaCuus.uplugin` declares `"SupportedTargetPlatforms": ["Win64", "Mac", "Linux",
+"Android", "IOS", "Wasm"]`.
 
 **Android and iOS are supported.** Android: the arm64 Vulkan (ES3_1) pipeline compiles,
 cooks, packages, boots and renders (first proven 2026-08-11; the NDK r27c header fix it
@@ -149,6 +149,53 @@ actually see:
 - **Authoring is unaffected.** `bIncludePluginsForTargetPlatforms` defaults to editor
   targets, so the editor loads the plugin normally on Win64/Mac/Linux and only *game*
   targets for other platforms refuse.
+
+### WebGPU preview on UE 5.9
+
+Use a C++ game with the latest plugin source. The 2.3.0 archives predate the
+Wasm changes. If your project lists VaCuus explicitly, refresh its platform
+list as shown above. Engines without the Wasm platform can warn about an
+unknown target when reading the source descriptor.
+
+To try [Northbound Expedition](expedition.md) in a browser, start with a
+blank test project. Set the following in the project's
+`Platforms/Wasm/Config/WasmEngine.ini`. The command opens the sample on load.
+
+```ini
+[/Script/EngineSettings.GameMapsSettings]
+GameDefaultMap=/Engine/Maps/Entry
+
+[/Script/WasmTargetPlatform.WasmTargetSettings]
+PageTitle=VaCuus / Northbound Expedition
+PageArgs=-TaskGraphUseDynamicThreadCreation=1 -oversubscriptionratio=1.25 -NoLogThread -ExecCmds="vacuus.Feature expedition"
+```
+
+On Linux, set `WASM_EMSDK_ROOT` to the activated SDK directory (tested with
+Emscripten 6.0.10), `PROJECT` to the absolute path of your `.uproject` and
+`OUT` to an empty output directory. From the engine root run
+
+```sh
+Engine/Build/BatchFiles/RunUAT.sh BuildCookRun -project="$PROJECT" -platform=Wasm \
+  -clientconfig=Development -build -cook -map=/Engine/Maps/Entry -stage -pak \
+  -iostore -package -archive -archivedirectory="$OUT" -unattended -utf8output
+```
+
+Run the generated `play-*.sh` or `Play_*.bat` with Python available. The
+local server supplies the cross-origin isolation headers required for threads.
+Use a browser with WebGPU enabled. Click **Enter camp**, select a destination
+on the map, return to **Crew** and launch. Press Space to boost.
+
+To repeat the browser check, install Python Playwright, set `PROBE_CHROME` to
+the browser executable and run `python3 Tools/wasm_check.py "$UE_ROOT" "$OUT"`
+from the plugin source. Set `UE_ROOT` to the directory containing `Engine/`.
+On Linux the tested Chromium setup used `PROBE_CHROME_FEATURES=Vulkan` and
+`PROBE_CHROME_ARGS=--use-angle=vulkan`. Inspect the captures for both Forward
+and Deferred under `$OUT/checks`.
+
+Keep this Development build local. The check covers the sample on desktop
+Chromium with mouse and keyboard. Wasm provides no Unreal IME composition
+interface in this build. Shipping, mobile browsers and other GPUs still
+need their own checks.
 
 ### Northbound demo commands
 

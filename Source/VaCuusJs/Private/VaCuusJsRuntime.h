@@ -167,12 +167,10 @@ public:
 	JSClassID GetEventClassId() const { return EventClassId; }
 
 	/**
-	 * Live bytes currently held from FMemory by this runtime, in the allocator's
-	 * OWN accounting basis: the sum of FMemory::GetAllocSize over live blocks,
-	 * not of requested byte counts. See HookMalloc for the two properties the
-	 * accounting actually rests on -- add/subtract symmetry, and the
-	 * constructor's zero-probe. This counter -- not JS_ComputeMemoryUsage, which
-	 * walks the whole heap -- is what drives the per-frame GC trigger (spec 2(b)).
+	 * Bytes charged to live QuickJS allocations. On Wasm the payload size is
+	 * stored at allocation because emmalloc can change the usable size of a
+	 * live block. Other targets use FMemory::GetAllocSize. Reading the counter
+	 * avoids walking the heap for the per-frame GC trigger.
 	 */
 	int64 GetLiveBytes() const { return LiveBytes.load(std::memory_order_relaxed); }
 

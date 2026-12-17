@@ -373,19 +373,14 @@ bool FVaCuusJsWatchdogTest::RunTest(const FString& Parameters)
 }
 
 /**
- * Spec 3.3's stack-headroom claim at library level: deep recursion dies as the
- * engine's own RangeError "Maximum call stack size exceeded" (the native-stack
- * check, quickjs.c:1952-1957, throwing at quickjs.c:8138-8141) under the 256 KB
- * JS budget -- never the guard page; the test surviving IS the assertion. The
- * UI-thread variant -- the same recursion on the real 2 MB thread under RmlUi
- * frames -- lands with M4 Task 3's context work, which is what makes JS runs on
- * that thread possible at all.
+ * Recursion must reach the interpreter's RangeError (quickjs.c:8570-8573)
+ * before it exhausts the thread stack, including with the larger Wasm budget.
  */
 bool FVaCuusJsStackHeadroomTest::RunTest(const FString& Parameters)
 {
 	using namespace VaCuusJsRuntimeTest;
 
-	FVaCuusJsRuntime Runtime;	 // cvar defaults; the 256 KB stack budget is unconditional.
+	FVaCuusJsRuntime Runtime;
 	FScopedContext Scoped(Runtime);
 	if (!TestNotNull(TEXT("context"), Scoped.Ctx))
 	{
