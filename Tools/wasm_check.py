@@ -38,7 +38,7 @@ def verify(folder, tier):
     log = (folder / "console.log").read_text(encoding="utf-8", errors="replace")
     if not result["pass"] or result["tier"]["ran"] != tier or result["counters"]["webgpu_errors"]:
         raise RuntimeError(f"WebGPU boot failed, see {folder / 'result.json'}")
-    error = re.search(r"UE_RUN ERROR.*|LogVaCuus\w*: (?:Error|Fatal):.*|js_free_rt:.*", log)
+    error = re.search(r"UE_RUN ERROR.*|Ensure condition failed:.*|LogVaCuus\w*: (?:Error|Fatal):.*|js_free_rt:.*", log)
     if error:
         raise RuntimeError(error.group())
     # UE can reach READY without loading the plugin or mounting its document.

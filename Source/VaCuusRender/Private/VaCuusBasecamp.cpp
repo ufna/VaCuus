@@ -18,6 +18,7 @@
 #include "Dom/JsonObject.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
+#include "MeshUVChannelInfo.h"
 #include "Misc/Base64.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
@@ -129,7 +130,10 @@ static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>&
 	// collision from their GPU-only index buffers (BodySetup.cpp:424-434).
 	Mesh->CreateBodySetup();
 	Mesh->GetBodySetup()->bNeverNeedsCookedCollisionData = true;
-	Mesh->GetStaticMaterials().Add(FStaticMaterial(Material, Slot));
+	// These vertex-colored pieces have no streamed textures. Fast runtime builds
+	// still need initialized UV densities (StaticMesh.cpp:5750-5755).
+	FStaticMaterial& Surface = Mesh->GetStaticMaterials().Emplace_GetRef(Material, Slot);
+	Surface.UVChannelData = FMeshUVChannelInfo(0.f);
 	UStaticMesh::FBuildMeshDescriptionsParams Build;
 	Build.bFastBuild = true;
 	Build.bMarkPackageDirty = false;
