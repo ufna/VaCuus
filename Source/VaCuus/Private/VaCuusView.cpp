@@ -182,6 +182,10 @@ void UVaCuusView::LoadDocument(const FString& VfsPath)
 
 	DocumentPath = VfsPath;
 
+	// BEFORE THE ENQUEUE: values written this tick reach the document's first evaluation rather
+	// than the frame after (see FVaCuusUIThread::ApplyModelUpdatesForView).
+	PublishModelUpdates();
+
 	const uint64 Serial = NextLoadSerial++;
 	Status->LoadRequestSerial.store(Serial, std::memory_order_relaxed);
 	UIThread->EnqueueLoadDocumentFile(ViewId, VfsPath, Serial, LastViewSize);
@@ -213,6 +217,9 @@ bool UVaCuusView::ReloadDocument()
 		return true;
 	}
 #endif
+	// Same as LoadDocument: this tick's values reach the reloaded document's first evaluation.
+	PublishModelUpdates();
+
 	const uint64 Serial = NextLoadSerial++;
 	Status->LoadRequestSerial.store(Serial, std::memory_order_relaxed);
 
@@ -242,6 +249,9 @@ void UVaCuusView::LoadDocumentFromMemory(const FString& RmlSource)
 	// document is re-armed by its owner through
 	// UVaCuusSubsystem::OnDocumentsReloadRequested, not by a stale path left here.
 	DocumentPath.Reset();
+
+	// Same as LoadDocument: this tick's values reach the document's first evaluation.
+	PublishModelUpdates();
 
 	const uint64 Serial = NextLoadSerial++;
 	Status->LoadRequestSerial.store(Serial, std::memory_order_relaxed);

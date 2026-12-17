@@ -484,6 +484,18 @@ private:
 	 */
 	void ApplyModelUpdates();
 
+	/**
+	 * Applies one view's models' newest published updates, ahead of that view's document load.
+	 * UI thread; from DrainCommands, immediately before a load command runs.
+	 *
+	 * A load evaluates every data view the moment the document is parented
+	 * (Context.cpp:312-313), which is BEFORE this frame's DataApply phase. Without this, values
+	 * the game wrote in the same tick it requested the load reach the new document one frame
+	 * late: a plain field draws its default for a frame, and an indexed one warns out of bounds.
+	 * UVaCuusView publishes pending models before it enqueues a load, so they are here to apply.
+	 */
+	void ApplyModelUpdatesForView(uint32 ViewId);
+
 	/** AddView/RemoveView handlers, split out because both are more than a line. */
 	void AddView(FVaCuusUICommand& Command);
 	void RemoveView(uint32 ViewId);
