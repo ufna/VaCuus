@@ -53,7 +53,10 @@ def package(engine, stage, output):
                 raise ValueError(f"Unexpected cache path or layout for {key}")
             entry["br"] = 0
             if key == modules[0]:
-                data = gzip.compress(path.read_bytes(), compresslevel=6, mtime=0)
+                module = path.read_bytes()
+                if b"ue-game-ready" not in module:
+                    raise ValueError("Rebuild with the Expedition menu ready signal")
+                data = gzip.compress(module, compresslevel=6, mtime=0)
                 url = key + ".gzip.bin"
                 entry["parts"] = [{"url": url, "size": len(data), "gzip": True,
                                    "sha1": hashlib.sha1(data).hexdigest()}]

@@ -5,6 +5,23 @@ in `site/expedition.zip`. After VitePress renders the site, `npm run build` expa
 the game into `site/.vitepress/dist/play/`. Only the game page registers the
 service worker, whose scope is `/play/`.
 
+## Startup and caching
+
+The engine can present the empty Entry map while the UI thread is still running
+the Expedition script. The dedicated Shipping target gives that script a finite
+1.5 s watchdog. After the engine is ready, the game signals `ue-game-ready`
+when the view has published a frame and the menu has interactive controls.
+An empty view gets one document reload after six seconds. If the menu never
+appears, the public page offers Reload and Showcase after 24 seconds.
+
+GitHub Pages sets the same HTTP lifetime on the page and its assets. The
+first visit installs the service worker and reloads for isolation. Controlled
+navigations fetch the HTML with `no-store`. The loader checks for worker
+updates without the HTTP cache and revalidates the file lists. Script URLs
+include content hashes. The engine's Cache Storage keeps the selected game
+files by SHA-1 across visits, including the decompressed executable. A new
+build can reuse unchanged files. Avoid clearing the origin's storage on update.
+
 ## Rebuild the game
 
 Use a dedicated C++ game with the UE 5.9 Wasm platform and VaCuus enabled.
@@ -40,10 +57,11 @@ Development page options with these settings for GitHub Pages.
 ```ini
 [/Script/WasmTargetPlatform.WasmTargetSettings]
 PageTitle=VaCuus / Northbound Expedition
-PageArgs=-TaskGraphUseDynamicThreadCreation=1 -oversubscriptionratio=1.25 -NoLogThread
+PageArgs=-TaskGraphUseDynamicThreadCreation=1 -oversubscriptionratio=1.25 -NoLogThread -joystick
 bInjectIsolationHeaders=True
 QueryArgs=Off
 BrotliQualityRelease=4
+MobileDevices=Allow
 ```
 
 Run the Development guide's BuildCookRun command twice with
@@ -72,6 +90,19 @@ worker streams the compressed Wasm file through the browser's gzip decoder
 before UE checks the original hash. The archive excludes the debug folder.
 
 Open [the local site](http://127.0.0.1:8984/) with a clean browser profile.
+With Playwright and a display connected to a WebGPU adapter, run the following
+from the plugin repository. Set `PLAYWRIGHT_MODULE` and `CHROMIUM_EXECUTABLE`
+if the default Playwright installation or bundled browser is unavailable.
+
+```sh
+node Tools/Expedition/check_launch.mjs
+node Tools/Expedition/check_launch.mjs http://127.0.0.1:8984/play/ --phone --missing-menu
+```
+
+The phone check uses touch emulation and blocks the ready signal on its last
+visit to verify the recovery controls. The `-joystick` page argument hides the
+engine's virtual sticks so they cannot cover the UI during startup.
+
 Check that opening the home page fetches no game files. Click **Play Expedition**,
 verify the page becomes cross-origin isolated and enter camp. Drag the crew
 until their backpacks face you and check both rotation buttons. Open the map,
