@@ -11,7 +11,7 @@ export const services = [
     key: 'consultation', title: 'Project consultation', price: '$249', unit: '60-minute call',
     description: 'Bring one UI problem. Review a screen, trace a slow HUD or plan your move from UMG.',
     included: ['Private review with the author', 'Written recommendations', 'One follow-up within seven days'],
-    action: 'Get a certificate'
+    action: 'Pay with crypto'
   },
   {
     key: 'engineering', title: 'Custom engineering', price: '$990', unit: 'per project', from: true,

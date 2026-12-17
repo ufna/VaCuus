@@ -28,11 +28,15 @@ const topic = ref('engineering')
         </div>
         <template v-if="offer.key === 'consultation'">
           <a class="cta" :href="PAY+'/consultation'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
-          <p class="method"><a :href="INVOICE" lang="ru">Счёт в рублях для юрлиц и ИП</a></p>
+          <a class="cta ghost secondary" :href="INVOICE" lang="ru">
+            Счёт на 25 000&nbsp;₽ <Icon name="arrow" :size="18"/>
+          </a>
+          <p class="method" lang="ru">Для юрлиц и ИП в России</p>
         </template>
         <template v-else>
           <a class="cta ghost" href="#contact" @click="topic='engineering'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
-          <p class="method"><a class="tg-link" :href="TELEGRAM"><Icon name="telegram" :size="18"/> Telegram @ufna4</a></p>
+          <a class="cta ghost secondary" :href="TELEGRAM"><Icon name="telegram" :size="20"/> Telegram @ufna4</a>
+          <p class="method"><a :href="'mailto:'+CONTACT_EMAIL">{{ CONTACT_EMAIL }}</a></p>
         </template>
       </article>
     </div>
@@ -105,6 +109,7 @@ const topic = ref('engineering')
 .sponsor p { margin-top:4px; }
 .sponsor a { flex:none; }
 .help .questions { margin-top:46px; }
+.help .secondary { margin-top:12px; }
 .help .method { margin-top:14px; color:var(--copy); font-size:14px; text-align:center }
 .help .method a, .help form a { color:white; text-decoration:underline; text-underline-offset:3px }
 .contact { display:grid; grid-template-columns:1fr 1.15fr; gap:7%; margin-top:54px; scroll-margin-top:calc(var(--nav) + 32px) }
