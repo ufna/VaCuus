@@ -28,10 +28,14 @@ const topic = ref('engineering')
         </div>
         <template v-if="offer.key === 'consultation'">
           <a class="cta" :href="PAY+'/consultation'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
-          <a class="cta ghost secondary" :href="INVOICE" lang="ru">
-            Счёт на 25 000&nbsp;₽ <Icon name="arrow" :size="18"/>
+          <a class="cta ghost secondary" :href="INVOICE" lang="ru" aria-label="Оплата по счёту в России">
+            <svg aria-hidden="true" width="24" height="16" viewBox="0 0 24 16" class="flag">
+              <path fill="#fff" d="M0 0h24v16H0z"/>
+              <path fill="#0039a6" d="M0 5.33h24V16H0z"/>
+              <path fill="#d52b1e" d="M0 10.67h24V16H0z"/>
+            </svg>
+            Оплата по счёту
           </a>
-          <p class="method" lang="ru">Для юрлиц и ИП в России</p>
         </template>
         <template v-else>
           <a class="cta ghost" href="#contact" @click="topic='engineering'">{{ offer.action }} <Icon name="arrow" :size="19"/></a>
@@ -110,6 +114,7 @@ const topic = ref('engineering')
 .sponsor a { flex:none; }
 .help .questions { margin-top:46px; }
 .help .secondary { margin-top:12px; }
+.flag { border-radius:3px; }
 .help .method { margin-top:14px; color:var(--copy); font-size:14px; text-align:center }
 .help .method a, .help form a { color:white; text-decoration:underline; text-underline-offset:3px }
 .contact { display:grid; grid-template-columns:1fr 1.15fr; gap:7%; margin-top:54px; scroll-margin-top:calc(var(--nav) + 32px) }
@@ -119,6 +124,11 @@ const topic = ref('engineering')
 .contact :is(input:not([hidden]),textarea,select) { display:block; font:inherit; font-size:16px; width:100%; min-width:0; margin-top:6px; border:1px solid #495d79; border-radius:6px; padding:11px 14px; background:#0b1c34; color:white; resize:vertical }
 .contact :is(input,textarea,select):focus { outline:2px solid var(--gold); outline-offset:2px }
 .contact .buttons { font-size:14px }
+/* Align both cards even when only the engineering card has an email below its buttons. */
+@media (min-width:761px) {
+  .offers { row-gap:0; }
+  .offers article { display:grid; grid-row:span 8; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr); }
+}
 @media (max-width:760px) {
   .contact .buttons .cta { width:100% }
   .contact { grid-template-columns:minmax(0,1fr); gap:28px; margin-top:32px }
