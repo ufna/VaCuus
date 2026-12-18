@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "CoreTypes.h"
+
 class AActor;
 class UWorld;
 class UVaCuusView;

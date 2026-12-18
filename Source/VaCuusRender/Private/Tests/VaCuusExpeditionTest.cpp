@@ -44,6 +44,7 @@
 #include "Misc/ScopeExit.h"
 #include "RHI.h"
 #include "RenderingThread.h"
+#include "TextureResource.h"
 #include "UObject/StrongObjectPtr.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"

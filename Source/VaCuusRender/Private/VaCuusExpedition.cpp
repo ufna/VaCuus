@@ -4,6 +4,7 @@
 
 #include "VaCuus.h"
 #include "VaCuusBasecampHero.h"
+#include "VaCuusDefines.h"
 #include "VaCuusFeedback.h"
 #include "VaCuusGameSettings.h"
 #include "VaCuusMediaSurface.h"
