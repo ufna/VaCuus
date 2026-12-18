@@ -478,9 +478,8 @@ private:
 	void DrainInput();
 
 	/**
-	 * Applies every bound model's newest published update -- copy each dirty field into the
-	 * model's UI shadow, dirty its top-level name -- and echoes the applied generation back.
-	 * UI thread; the frame's DataApply phase.
+	 * UI thread, DataApply. Consume any newer publications, then deliver changes for
+	 * each view as a batch, including those applied during document loads.
 	 */
 	void ApplyModelUpdates();
 
@@ -488,11 +487,9 @@ private:
 	 * Applies one view's models' newest published updates, ahead of that view's document load.
 	 * UI thread; from DrainCommands, immediately before a load command runs.
 	 *
-	 * A load evaluates every data view the moment the document is parented
-	 * (Context.cpp:312-313), which is BEFORE this frame's DataApply phase. Without this, values
-	 * the game wrote in the same tick it requested the load reach the new document one frame
-	 * late: a plain field draws its default for a frame, and an indexed one warns out of bounds.
-	 * UVaCuusView publishes pending models before it enqueues a load, so they are here to apply.
+	 * RmlUi evaluates bindings inside the load (Context.cpp:309-315), before DataApply.
+	 * Each channel supplies the latest publication at consumption time. The request
+	 * carries no snapshot, and DataApply still owns the change notification.
 	 */
 	void ApplyModelUpdatesForView(uint32 ViewId);
 

@@ -127,8 +127,8 @@ bool FVaCuusBoundModel::PublishPending()
 	if (bDeadFromRecompile)
 	{
 		// Quietly, unlike Sample's latched Warning: a publish with a dead sampler has nothing
-		// to say that Sample has not already said, and this runs once per frame per model
-		// from the subsystem's tick whether or not anyone called UpdateModel.
+		// to say that Sample has not already said. Pulses and loads can both reach
+		// this point even if nobody called UpdateModel.
 		return false;
 	}
 
@@ -384,6 +384,29 @@ void FVaCuusBoundModel::CheckTranslationRePush(uint64 CurrentFrame)
 		TEXT("UVaCuusSubsystem::OnTranslationTableChanged, or push the model every frame. Reported once per model"),
 		*ModelNameStr, Layout.GetStruct() != nullptr ? *Layout.GetStruct()->GetName() : TEXT("none"),
 		VaCuusBoundModelPrivate::GTranslationRePushDeadlineFrames);
+}
+
+void FVaCuusBoundModel::ApplyBeforeDocumentLoad()
+{
+	check(FVaCuusUIThread::IsInUIThread());
+	// A second load in this drain may have nothing to consume. Keep the first change.
+	if (ApplyPendingUpdate())
+	{
+		bAppliedBeforeLoad = true;
+	}
+}
+
+bool FVaCuusBoundModel::ApplyForDataPhase()
+{
+	check(FVaCuusUIThread::IsInUIThread());
+	// Always consume again. A newer generation may have arrived during the load.
+	const bool bAppliedNow = ApplyPendingUpdate();
+	if (!bAppliedBeforeLoad)
+	{
+		return bAppliedNow;
+	}
+	bAppliedBeforeLoad = false;
+	return GetDropState() == EVaCuusModelDropState::Live;
 }
 
 bool FVaCuusBoundModel::ApplyPendingUpdate()

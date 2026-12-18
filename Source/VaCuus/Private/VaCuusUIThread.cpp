@@ -1524,7 +1524,7 @@ void FVaCuusUIThread::ApplyModelUpdates()
 		TArray<FName, TInlineAllocator<4>> Changed;
 		for (const TSharedRef<FVaCuusBoundModel>& Model : Pair.Value)
 		{
-			if (Model->ApplyPendingUpdate())
+			if (Model->ApplyForDataPhase())
 			{
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
 				Queues->Profiler.Signal(Pair.Key, VaCuusProfile::Model);
@@ -1574,12 +1574,11 @@ void FVaCuusUIThread::ApplyModelUpdatesForView(uint32 ViewId)
 		return;
 	}
 
-	// The same apply the DataApply phase makes, only earlier. Free for a model with nothing
-	// published since its last apply: ConsumeUpdate hands back the buffer already applied and
-	// the applier does not run. The frame's own DataApply then finds nothing new for these.
+	// Only the shadow is needed now. DataApply still owns recording, wakeups and
+	// JS delivery after the entire view's batch is ready (VaCuusUIThread.cpp:1527-1554).
 	for (const TSharedRef<FVaCuusBoundModel>& Model : *ViewModels)
 	{
-		Model->ApplyPendingUpdate();
+		Model->ApplyBeforeDocumentLoad();
 	}
 }
 
@@ -1905,8 +1904,8 @@ bool FVaCuusUIThread::DrainCommands()
 				break;
 			}
 #endif
-			// THE VIEW'S MODELS FIRST: the load evaluates every binding on the spot, ahead of this
-			// frame's DataApply, so it must see what the game wrote before it asked for the load.
+			// Both load paths evaluate bindings immediately (Context.cpp:309-315).
+			// Bring this view's models up to date before either path can read them.
 			case EVaCuusCommandKind::LoadDocumentFile:
 				ApplyModelUpdatesForView(Command->ViewId);
 #if WITH_EDITOR

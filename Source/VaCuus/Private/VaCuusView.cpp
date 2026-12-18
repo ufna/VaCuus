@@ -182,8 +182,8 @@ void UVaCuusView::LoadDocument(const FString& VfsPath)
 
 	DocumentPath = VfsPath;
 
-	// BEFORE THE ENQUEUE: values written this tick reach the document's first evaluation rather
-	// than the frame after (see FVaCuusUIThread::ApplyModelUpdatesForView).
+	// RmlUi evaluates bindings inside the load (Context.cpp:309-315). Make this view's
+	// latest sample available even if the command runs before the next subsystem pulse.
 	PublishModelUpdates();
 
 	const uint64 Serial = NextLoadSerial++;
@@ -217,7 +217,7 @@ bool UVaCuusView::ReloadDocument()
 		return true;
 	}
 #endif
-	// Same as LoadDocument: this tick's values reach the reloaded document's first evaluation.
+	// A full reload evaluates bindings immediately, just like LoadDocument.
 	PublishModelUpdates();
 
 	const uint64 Serial = NextLoadSerial++;
@@ -250,7 +250,7 @@ void UVaCuusView::LoadDocumentFromMemory(const FString& RmlSource)
 	// UVaCuusSubsystem::OnDocumentsReloadRequested, not by a stale path left here.
 	DocumentPath.Reset();
 
-	// Same as LoadDocument: this tick's values reach the document's first evaluation.
+	// Inline documents evaluate bindings at the same point as file loads.
 	PublishModelUpdates();
 
 	const uint64 Serial = NextLoadSerial++;
@@ -550,9 +550,8 @@ void UVaCuusView::UpdateModel(FName ModelName, const UScriptStruct* Type, const 
 	// only run where the data is: the only pointer to the live struct VaCuus ever sees is this
 	// argument, and a Blueprint wildcard pin's pointer is valid for the duration of the call
 	// and no longer. Deferring the diff to Tick would mean copying the whole struct into a
-	// third buffer first -- roughly doubling the very cost spec 9 budgets -- so what moves to
-	// Tick is the PUBLISH (see PublishModelUpdates), and the sample gets a scope of its own so
-	// that "outside every measurement" does not happen either way.
+	// third buffer first. Measure sampling here and publish from the shadow at the next
+	// pulse or document load.
 	//
 	// Per CALL, not per frame, like the Input scope: read it as a sum over the frame.
 	VACUUS_PERF_SCOPE(ModelSample);

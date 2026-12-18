@@ -29,7 +29,7 @@ Keep **VaCuus** enabled and rebuild the project's editor target. In a C++ module
 3. Check each result before calling **Load Document**. A null result means the binding failed. Give each writer its own model name. Spell it exactly the same way in `data-model` and the Watch call, including case.
 4. Call **Stop** on each binding in **Destruct** and before replacing a source. Stop leaves the last values in the view. Start a new binding with the same model name and struct type to switch players or ViewModels. A rebuilt widget has a new view and needs new bindings. A document reload on the same view keeps them.
 
-Changes are one-way. The game samples values on the game thread and VaCuus publishes changes on its next model update. The document receives values, with no direct access to either UObject.
+Changes are one-way. The game samples values on the game thread. VaCuus publishes them on the next UI pulse or [before a document load](setup.md#set-the-first-values-before-loading). The document receives values without direct access to either UObject.
 
 ## Show attributes, effects and abilities
 

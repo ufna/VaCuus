@@ -287,15 +287,11 @@ public:
 	/** True once BindToContext() has succeeded. UI thread. */
 	bool IsBoundToContext() const { return bBoundToContext; }
 
-	/**
-	 * Returns true if an update was applied and its generation echoed back to the publisher.
-	 * UI thread only; a no-op before BindToContext() and when nothing was published.
-	 *
-	 * Called from FVaCuusUIThread::ApplyModelUpdates(), at the frame's DataApply phase --
-	 * after both drains and BEFORE Context::Update(), so the re-evaluation a dirtied variable
-	 * causes is paid inside Update where spec 9 budgets it.
-	 */
-	bool ApplyPendingUpdate();
+	/** UI thread. Make bindings current for the load, leaving delivery for DataApply. */
+	void ApplyBeforeDocumentLoad();
+
+	/** UI thread. Consume any newer publication and report a change once per batch. */
+	bool ApplyForDataPhase();
 
 	/**
 	 * Dirties the reserved translation variable so every `{{ t.* }}` in this model re-evaluates
@@ -382,6 +378,10 @@ public:
 	void DumpUISide(uint32 ViewId);
 
 private:
+	/** UI thread. A consumed generation cannot be read again (VaCuusModelChannel.cpp:189-209).
+	 * Only the two phase entry points can consume it so neither can bypass change delivery. */
+	bool ApplyPendingUpdate();
+
 	/** The body of the apply, factored out only so the ConsumeUpdate lambda stays one line. */
 	void ApplyUpdate(const FVaCuusModelUpdate& Update);
 
@@ -437,6 +437,7 @@ private:
 	uint64 NumFieldsApplied = 0;
 
 	bool bBoundToContext = false;
+	bool bAppliedBeforeLoad = false;
 
 	/**
 	 * Set by CondemnForStructRecompile(), read by the game-thread entry points it gates

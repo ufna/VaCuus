@@ -377,9 +377,8 @@ Cause: `UVaCuusSubsystem` is an `FTickableGameObject`, so its `Tick()` runs from
 (`PlayerController->UpdateCameraManager`, `:1847`) and before
 `FWorldDelegates::OnWorldTickEnd.Broadcast` (`:2061`). A host can only project against a final
 camera after `:1847`, so its model writes land after this subsystem has already published and pulsed
-for the frame. `UpdateModel()` only marks fields dirty
-(`Source/VaCuus/Private/VaCuusView.cpp:464`); publishing is a separate step (`:652`). The write
-therefore rides the NEXT frame's pulse — every frame, indefinitely.
+for the frame. `UpdateModel()` samples the fields. On an already open screen, the next
+pulse publishes those changes, so the projection consistently arrives one frame late.
 Do: take the publish over. `TakeFramePump()` when your UI layer comes up, `PumpUIFrame()` once per
 frame once this frame's models are written, `ReleaseFramePump()` when the layer goes away:
 
@@ -455,6 +454,18 @@ the RmlUi cite: Element.cpp:2202-2219). A model created after document load atta
 to nothing.
 Do: bind models BEFORE `LoadDocument`; the command queue being FIFO from one producer
 is what makes that ordering hold across the thread boundary.
+
+**9b. Two queued screens show the same values.**
+
+Load requests run in order. Each model channel supplies its newest publication when
+the UI thread reads it. For example, queue a screen with a score of 9, then change
+the score to 10 and queue another screen before the UI thread runs. Both screens
+can read 10. If the second update empties a list, even the first screen can now
+encounter an invalid `Items[0]` binding.
+
+Use `data-for` for lists that can be empty. If each screen needs its own values,
+use separate models or wait for the first load to complete before changing the shared
+model. See [setting the first values](setup.md#set-the-first-values-before-loading).
 
 **10. Your `data-for` list renders one extra invisible row — or styling misses rows.**
 Cause: the element carrying `data-for` is a hidden clone TEMPLATE, not the first row —

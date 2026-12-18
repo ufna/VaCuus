@@ -7,6 +7,7 @@
 #include "VaCuusInputProfile.h"
 #include "VaCuusJsDomTestRig.h"
 #include "VaCuusSubsystem.h"
+#include "VaCuusTestClock.h"
 #include "VaCuusView.h"
 #include "VaCuusWorldMarkers.h"
 
@@ -20,6 +21,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusJsModelChangeTest, "VaCuus.Js.Events.Mod
 bool FVaCuusJsModelChangeTest::RunTest(const FString& Parameters)
 {
 	using namespace VaCuusJsDomTest;
+	// The listener must be in the same drain as both loads. Otherwise the worker
+	// may finish DataApply before ExecuteScript is queued (VaCuusUIThread.cpp:1032-1041).
+	VaCuusTestClock::SetPreviewTick(0);
+	ON_SCOPE_EXIT { VaCuusTestClock::SetPreviewTick(-1); };
 	FDomTestRig Rig;
 	const auto Boot = Rig.Boot(*this);
 	if (Boot != FDomTestRig::EBoot::Ok) return Boot == FDomTestRig::EBoot::Skip;
@@ -71,12 +76,26 @@ bool FVaCuusJsModelChangeTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Unchanged values produce no callback"), Rig.Eval(Id, "events.length"), FString(TEXT("2")));
 	Controls.Bindings[0].Key = TEXT("K");
 	Update();
+	// The probe host rejects file loads and keeps the previous document. Its live
+	// listener must receive the new value even when the load consumed the update.
+	View->LoadDocument(TEXT("missing.rml"));
 	TestEqual(TEXT("Only the live listener fires again"), Rig.Eval(Id, "events.join('|')"), FString(TEXT("once|1/J/true|1/K/true")));
 	TestEqual(TEXT("No cross-view dispatch"), Rig.Eval(Other, "changes"), FString(TEXT("0")));
 	if (!Rig.RunOnUI([Id]() { FWrappedDomHost::Inner->OnDocumentClosing(Id); })) return false;
 	Controls.Bindings[0].Key = TEXT("L");
 	Update();
 	TestEqual(TEXT("Closed document releases its subscriptions"), Rig.Eval(Id, "events.length"), FString(TEXT("3")));
+
+	// Both loads and the subscription run before DataApply. The second load has
+	// nothing left to consume and must not cancel the first load's notification.
+	Controls.Bindings[0].Key = TEXT("M");
+	Update();
+	View->LoadDocumentFromMemory(TEXT("<rml><body/></rml>"));
+	View->LoadDocumentFromMemory(TEXT("<rml><body/></rml>"));
+	View->ExecuteScript(TEXT("globalThis.count=0; vacuus.onModelChange('controls',()=>count++);"));
+	TestEqual(TEXT("One delivery after the queued loads"), Rig.Eval(Id, "count"), FString(TEXT("1")));
+	Update();
+	TestEqual(TEXT("No duplicate delivery in the next frame"), Rig.Eval(Id, "count"), FString(TEXT("1")));
 	TestEqual(TEXT("No JS exceptions"), FWrappedDomHost::Inner->GetRuntime()->GetNumErrors(), uint64(0));
 	return true;
 }

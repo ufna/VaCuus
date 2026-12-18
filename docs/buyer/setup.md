@@ -245,6 +245,18 @@ Either way you get a `UVaCuusView*` from `GetView()`, and that is what you feed 
 `LoadDocument`, `Close`, the data-model bindings, the input and status surface. **Bind data
 models BEFORE LoadDocument** (gotchas.md #9).
 
+### Set the first values before loading
+
+On the current source branch, bind the model, call `UpdateModel`, then call
+`LoadDocument` or `LoadDocumentFromMemory` in the same game tick. A full
+`ReloadDocument` works the same way. Each load publishes pending fields before
+queuing the request, so the first evaluation can already read an array you just populated.
+Ordinary updates still publish on the next UI pulse.
+
+Each model supplies its latest published values when the UI thread handles the load.
+Two queued documents can therefore see the same newer values. See
+[queued loads and array bindings](gotchas.md#data-binding-and-js) if each screen needs different data.
+
 ### Binding and input rules — read these before your first model
 
 Every rule below once cost a real integration an hour or more, because breaking it renders

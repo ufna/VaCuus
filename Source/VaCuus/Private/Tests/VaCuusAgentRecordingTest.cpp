@@ -7,6 +7,7 @@
 #include "VaCuusInputEvent.h"
 #include "VaCuusBoundModel.h"
 #include "VaCuusModelLayoutTestTypes.h"
+#include "VaCuusTestClock.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusTestDocumentHost.h"
 #include "VaCuusViewStatus.h"
@@ -34,6 +35,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusRecorderTest, "VaCuus.Agent.RecordAction
 
 bool FVaCuusRecorderTest::RunTest(const FString& Parameters)
 {
+	// Keep the failed load and the score change in one UI frame (VaCuusUIThread.cpp:1032-1041).
+	VaCuusTestClock::SetPreviewTick(0);
+	ON_SCOPE_EXIT { VaCuusTestClock::SetPreviewTick(-1); };
 	auto& Module = FVaCuusModule::Get();
 	auto* Thread = Module.GetOrStartUIThread();
 	if (!Thread) return false;
@@ -109,6 +113,9 @@ bool FVaCuusRecorderTest::RunTest(const FString& Parameters)
 	Query(TEXT(R"({"op":"record_start","state":true})"));
 	Data.Scalar = 9;
 	Publish();
+	// A failed file load leaves this recording active. The score change must
+	// still precede the click, not get folded into the later array change.
+	Thread->EnqueueLoadDocumentFile(Id, TEXT("missing.rml"), 2);
 	if (!Frame()) return false;
 	Query(TEXT(R"({"op":"click","arg":"go"})"));
 	Data.Numbers = { 19, 20, 21 };

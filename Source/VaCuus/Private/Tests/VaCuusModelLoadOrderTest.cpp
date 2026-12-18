@@ -5,6 +5,7 @@
 #include "VaCuus.h"
 #include "VaCuusEngine.h"
 #include "VaCuusSubsystem.h"
+#include "VaCuusTestClock.h"
 #include "VaCuusTestDocumentHost.h"
 #include "VaCuusTestLogCapture.h"
 #include "VaCuusUIThread.h"
@@ -24,11 +25,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * A DOCUMENT LOAD SEES THE MODEL VALUES WRITTEN BEFORE IT WAS REQUESTED.
+ * A DOCUMENT LOAD SEES THE LATEST PUBLISHED MODEL VALUES AT CONSUMPTION.
  *
  * Context::LoadDocument evaluates every data view the moment the document is parented
  * (Context.cpp:312-313), inside the UI frame's DrainCommands -- which runs BEFORE that frame's
- * DataApply. And UpdateModel only samples: the publish happens at the subsystem's tick, after
+ * DataApply. Before the fix, UpdateModel only sampled and the publish waited for the pulse, after
  * whatever else the game did that frame, while the load command is enqueued at once. So a game
  * that writes its model and loads a document in the same tick -- the ordinary order for any
  * screen whose model depends on what the document will show -- built the document against the
@@ -88,6 +89,14 @@ public:
 
 	virtual void SetVisible(bool bVisible) override {}
 
+	// Exercise the file command and live reload with the same fixture as the memory
+	// path. The source URL must match for state preservation (VaCuusLiveState.cpp:265-282).
+	virtual void LoadDocumentFromFile(const FString& VfsPath, uint64 LoadSerial) override
+	{
+		check(FVaCuusUIThread::IsInUIThread());
+		AdoptDocument(Context->LoadDocumentFromMemory(TCHAR_TO_UTF8(GDocument), TCHAR_TO_UTF8(*VfsPath)), LoadSerial);
+	}
+
 	virtual void RecordAndPublishFrame() override
 	{
 		check(FVaCuusUIThread::IsInUIThread());
@@ -100,6 +109,7 @@ public:
 
 	/** The DOM as the load's own evaluation left it. */
 	FObserved AtLoad;
+	FObserved PreviousAtLoad;
 
 	/** The DOM after the last recorded frame. */
 	FObserved Latest;
@@ -109,6 +119,7 @@ public:
 protected:
 	virtual void OnDocumentAdopted() override
 	{
+		PreviousAtLoad = AtLoad;
 		AtLoad = Capture();
 		++NumDocumentsLoaded;
 	}
@@ -164,6 +175,10 @@ bool FVaCuusModelLoadOrderTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
+	// A normal enqueue wakes the worker (VaCuusUIThread.cpp:1032-1041). Control
+	// its pulses so both queued loads are present before either can run.
+	VaCuusTestClock::SetPreviewTick(0);
+	ON_SCOPE_EXIT { VaCuusTestClock::SetPreviewTick(-1); };
 	FVaCuusModule& Module = FVaCuusModule::Get();
 	FVaCuusUIThread* UIThread = Module.GetOrStartUIThread();
 	if (!TestNotNull(TEXT("UI thread"), UIThread))
@@ -235,9 +250,10 @@ bool FVaCuusModelLoadOrderTest::RunTest(const FString& Parameters)
 	// for an unrelated reason and this test would read as a load-order failure.
 	Live.Scalar = 8;
 	View->UpdateModel(GModelName, Type, &Live);
+	const uint64 BeforePulse = UIThread->GetFrameCount();
 	Subsystem->Tick(0.016f);
 
-	if (!TestTrue(TEXT("frames ran"), RunFrames(*UIThread, 2)))
+	if (!TestTrue(TEXT("Subsystem pulse completed"), UIThread->WaitForFrameCount(BeforePulse + 1, 5.0)))
 	{
 		return false;
 	}
@@ -245,6 +261,42 @@ bool FVaCuusModelLoadOrderTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("a later write reaches the document as before"), Host->Latest.Scalar, FString(TEXT("8")));
 	TestEqual(TEXT("and the untouched element is still there"), Host->Latest.First, FString(TEXT("10")));
 	TestEqual(TEXT("and nothing is left outstanding"), View->NumOutstandingModelFields(GModelName), 0);
+
+	// No UI pulse between requests. The commands stay in order, but both read
+	// the newest publication (VaCuusModelChannel.cpp:189-202).
+	Live.Scalar = 9;
+	Live.Numbers = {30};
+	View->UpdateModel(GModelName, Type, &Live);
+	View->LoadDocumentFromMemory(GDocument);
+	Live.Scalar = 10;
+	Live.Numbers = {40, 50};
+	View->UpdateModel(GModelName, Type, &Live);
+	View->LoadDocumentFromMemory(GDocument);
+	if (!TestTrue(TEXT("Queued loads ran"), RunFrames(*UIThread, 1))) return false;
+	TestEqual(TEXT("Adopted both loads"), Host->NumDocumentsLoaded, 3);
+	TestEqual(TEXT("First queued load uses newest scalar"), Host->PreviousAtLoad.Scalar, FString(TEXT("10")));
+	TestEqual(TEXT("First queued load uses newest array"), Host->PreviousAtLoad.First, FString(TEXT("40")));
+	TestEqual(TEXT("Second queued load, scalar"), Host->AtLoad.Scalar, FString(TEXT("10")));
+	TestEqual(TEXT("Second queued load, array"), Host->AtLoad.First, FString(TEXT("40")));
+
+	Live.Scalar = 11;
+	View->UpdateModel(GModelName, Type, &Live);
+	View->LoadDocument(TEXT("Tests/LoadOrder.rml"));
+	if (!TestTrue(TEXT("File command ran"), RunFrames(*UIThread, 1))) return false;
+	TestEqual(TEXT("File load saw the pending field"), Host->AtLoad.Scalar, FString(TEXT("11")));
+
+	Live.Numbers = {60};
+	View->UpdateModel(GModelName, Type, &Live);
+#if WITH_EDITOR
+	const bool bReload = FVaCuusUIThread::WithLiveReloadState([View]() { return View->ReloadDocument() ? 1 : 0; }) == 1;
+#else
+	const bool bReload = View->ReloadDocument();
+#endif
+	TestTrue(TEXT("Full reload queued"), bReload);
+	if (!TestTrue(TEXT("Reload ran"), RunFrames(*UIThread, 1))) return false;
+	TestEqual(TEXT("Both file loads adopted"), Host->NumDocumentsLoaded, 5);
+	TestEqual(TEXT("Reload saw the resized array"), Host->AtLoad.First, FString(TEXT("60")));
+	TestEqual(TEXT("No indexed path missed during replacement"), Log.Count(TEXT("was indexed out of bounds")), 0);
 
 	Subsystem->DestroyView(View);
 	RunFrames(*UIThread, 1);

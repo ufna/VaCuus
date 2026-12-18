@@ -103,7 +103,9 @@ readControls();
 vacuus.onUnload = stop;
 ```
 
-`onModelChange` works with any bound model, including [world markers](markers.md). It fires after pending model updates for that view have reached the UI thread, before the next animation frame callbacks. It skips registration-time delivery, so read once after subscribing. The returned function can be called more than once, including inside the callback. Static Preview fixtures supply the initial values. Live changes come from the game.
+`onModelChange` works with any bound model, including [world markers](markers.md). The UI thread applies all pending models for the view before delivering one notification per changed model, ahead of the next animation frame callbacks. This includes changes already read during a document load. If the load fails, the previous document keeps its subscriptions and receives the update.
+
+Read once after subscribing because registration itself sends no notification. The returned function can be called more than once, including inside the callback. Static Preview fixtures supply the initial values. Live changes come from the game.
 
 ## Verification
 

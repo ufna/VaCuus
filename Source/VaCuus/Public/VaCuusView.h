@@ -153,7 +153,9 @@ public:
 	/**
 	 * Loads a document through the RmlUi file interface (paths resolve against the
 	 * ordered DevUI roots -- see VaCuusContentPaths.h). Asynchronous: OnLoadCompleted
-	 * reports the outcome.
+	 * reports the outcome. Publishes pending model fields before queuing the load.
+	 * Each model supplies its latest publication when the UI thread handles the request,
+	 * so two queued loads can see the same newer values.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus")
 	void LoadDocument(const FString& VfsPath);
@@ -199,11 +201,13 @@ public:
 	 * VaCuusRender is one), while "fan out over every view but skip the caches" is only ever
 	 * half of the thing the caller meant.
 	 *
+	 * A full reload publishes pending models like LoadDocument. An editor stylesheet-only
+	 * refresh keeps the current document and leaves publication to the normal pulse.
 	 * Returns false when there is nothing to reload (invalid view, or no file document).
 	 */
 	bool ReloadDocument();
 
-	/** Same, from RML source text. */
+	/** Loads RML source text with the same model publication rules as LoadDocument. */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus")
 	void LoadDocumentFromMemory(const FString& RmlSource);
 
@@ -372,9 +376,9 @@ public:
 	bool BindModel(const FString& ModelName, const UScriptStruct* Type);
 
 	/**
-	 * Reads Data through ModelName's layout, marks whatever changed since the last call, and
-	 * leaves it for the next UVaCuusSubsystem::Tick to publish. Cheap and allocation-free in
-	 * the steady state; call it every frame.
+	 * Samples Data through ModelName's layout and marks fields that changed since the last call.
+	 * The next subsystem pulse or document load publishes the outstanding fields.
+	 * Cheap and allocation-free in the steady state. Safe to call every frame.
 	 *
 	 * THE TYPE IS A PARAMETER, AND IT IS NOT CEREMONY. An untyped (FName, const void*) makes
 	 * "wrong type" and "wrong size" undiagnosable: both read whatever happens to sit at the
@@ -479,14 +483,9 @@ public:
 	void QueryElementBounds(const TSharedRef<FVaCuusElementBoundsQuery>& Query);
 
 	/**
-	 * Publishes every bound model's outstanding fields to the UI thread. Once per frame, from
-	 * UVaCuusSubsystem::Tick.
-	 *
-	 * SEPARATE FROM UpdateModel(), AND DRIVEN FROM THE SUBSYSTEM, for two reasons. It
-	 * coalesces: several UpdateModel calls in one frame -- several actors each updating their
-	 * own field -- become one publish and one triple-buffer swap rather than N. And it lands
-	 * inside the existing GameTick perf scope (VaCuusSubsystem.cpp), where spec 9's
-	 * game-thread budget is measured; from an actor tick it would be outside every scope.
+	 * Publishes each model's outstanding fields before a subsystem pulse or document load.
+	 * Calls to UpdateModel between publications coalesce. A load queues a command without
+	 * pinning a copy of the values, so a newer publication can supersede an earlier one.
 	 */
 	void PublishModelUpdates();
 
