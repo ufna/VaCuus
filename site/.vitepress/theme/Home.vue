@@ -123,7 +123,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           <p>VaCuus routes keyboard, pointer, gamepad and touch input through Slate. <a href="/docs/game-components#dialogue-and-input-prompts">InputPrompt</a> shows the binding you provide for the active device. Use the <a href="/docs/ui-recipes">focus and layout recipes</a> to configure navigation.</p>
         </details>
         <details><summary>Which version should I install?</summary>
-          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.4.0">VaCuus 2.4.0 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound Expedition, Basecamp and Radio Log. For WebGPU, use the UE 5.9 archive. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
+          <p>Choose the <a href="https://github.com/ufna/VaCuus/releases/tag/v2.4.1">VaCuus 2.4.1 archive</a> for your Unreal Engine version (5.6–5.9). Each archive includes Northbound Expedition, Basecamp and Radio Log. For WebGPU, use the UE 5.9 archive. Download the <a href="/docs/preview#choose-a-desktop-build">standalone preview</a> for Windows x64 or Apple Silicon, or build it on Linux. <a href="/docs/setup">Installation instructions</a>.</p>
         </details>
         <details id="license" open><summary>Can I ship a commercial game for free?</summary>
           <p>Yes. <a href="https://github.com/ufna/VaCuus/releases">Download VaCuus</a> and use it in as many games as you like. Include the MIT and applicable third-party notices when you ship. The <a href="/license">MIT grant also covers earlier GitHub releases</a>.</p>

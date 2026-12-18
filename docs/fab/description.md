@@ -2,7 +2,7 @@
 
 [Listing](https://www.fab.com/listings/570382ba-6641-43b1-ada9-8fb0259f9a57) / [Short link](https://fab.com/s/6571fd1716eb)
 
-## Publisher settings for 2.4.0
+## Publisher settings for 2.4.1
 
 Keep the existing listing and its installation path. Choose Standard, with Personal and Professional both set to free. Confirm both price tiers after review. Keep the included MIT notice and third-party licenses in each source package. Claims about Fab availability should match the public listing.
 
@@ -33,5 +33,7 @@ The original VaCuus code is available under MIT, including commercial use. Fab d
 - [Documentation](https://vacuus.ufna.dev/docs/setup) / [Playable demo](https://vacuus.ufna.dev/play/) / [Issues](https://github.com/ufna/VaCuus/issues)
 
 ## Changelog
+
+2.4.1 lets a document read freshly updated model values on its first evaluation. It preserves JavaScript notifications and recording order when a load fails, fixes compilation of Basecamp and Expedition without unity builds or precompiled headers, and adds a volume slider to Expedition.
 
 2.4.0 brings MIT licensing for the original VaCuus software and WebGPU support on Unreal Engine 5.9. Northbound Expedition now adapts to phone screens and lets players rotate the scouts by dragging or swiping. Existing projects can upgrade without changing license keys or activating the plugin.

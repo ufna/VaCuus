@@ -51,14 +51,24 @@ document can be a full-screen HUD or a panel on a quad in the world.
 
 > **Free for commercial use under [MIT](LICENSE.md).**
 >
-> **VaCuus 2.4.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.4.0)
+> **VaCuus 2.4.1 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.4.1)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
 > [Supported platforms](https://vacuus.ufna.dev/#platforms) include Windows, macOS, Linux,
 > Android and iOS, with consoles on request. [WebGPU on UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59)
 > is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
+
+## Fixed in VaCuus 2.4.1
+
+Populate a bound model and load its document in the same game tick. The first evaluation
+can now read the updated values, including newly added array elements. A failed load
+keeps the previous screen's JavaScript subscriptions and preserves the order of model
+changes in recorded scenarios. [How queued loads share model values](docs/buyer/gotchas.md#data-binding-and-js)
+
+This patch also fixes standalone compilation of Basecamp and Expedition with unity builds
+and precompiled headers disabled. Expedition now has a volume slider in Settings.
 
 ## New in VaCuus 2.4
 
@@ -67,7 +77,7 @@ Drag to turn the crew, pick a route and time your boosts on the cable car.
 [Build it with UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59) or try the same UI in [Preview](docs/buyer/preview.md).
 
 Already shipping on an older version? The [MIT grant for earlier releases](COMMERCIAL.md)
-covers all 16 previous GitHub releases. You can stay on your current version.
+covers all 16 GitHub releases through 2.3.0. You can stay on your current version.
 
 ## VaCuus 2.3
 
@@ -85,7 +95,7 @@ Run `vacuus.Feature expedition` in a development game. [Northbound Expedition](d
 
 Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
 Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour at 60 fps](https://vacuus.ufna.dev/northbound/basecamp.mp4?v=60fps).
-Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-MVVM.zip) integrations separately.
+Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-MVVM.zip) integrations separately.
 
 | Task | Start here |
 | --- | --- |
@@ -133,14 +143,14 @@ emoji or accented characters. Players can skip the animation or turn on instant 
 The accessibility snapshot includes the full line from the start.
 
 **Give your agent a [desktop preview](docs/buyer/preview.md).**
-Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-Preview-macOS-arm64.zip),
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-Preview-macOS-arm64.zip),
 or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
 `--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
 without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
 or compare against a baseline in CI.
 
 **Keep your [CommonUI stack](docs/buyer/common-ui.md).**
-The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.4.0/VaCuus-2.4.0-CommonUI.zip) lets a VaCuus screen share the stack
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-CommonUI.zip) lets a VaCuus screen share the stack
 with native widgets. Open a confirmation dialog, press Back and return to the same
 document. Install the companion alongside VaCuus in a C++ project.
 
