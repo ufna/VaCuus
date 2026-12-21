@@ -2,38 +2,25 @@
 
 [Listing](https://www.fab.com/listings/570382ba-6641-43b1-ada9-8fb0259f9a57) / [Short link](https://fab.com/s/6571fd1716eb)
 
-## Material update draft for the next submission
+## Publisher settings for 2.5.0
 
-Keep the published version at 2.4.1 until the matching plugin and Preview builds ship. Use [the Material Lab card](gallery/card-materials.png) immediately after the main HUD image and [the Prism capture](../../site/public/features/prism.webp) beside the glass example. [Material Lab video](https://vacuus.ufna.dev/northbound/lab.mp4) runs for 30 seconds and has no audio.
-
-**Short description**
-
-Build Unreal HUDs in HTML and CSS. Animate native UI materials from gameplay, preview screens with your agent and test them in Unreal.
-
-**Opening paragraph**
-
-Give a shield, a loot frame or a hologram its own Unreal material. Reference it by name in your stylesheet and drive its power and colour from game data. One material can also filter an entire group of controls or the scene behind a panel. See six animated examples in [Material Lab](https://vacuus.ufna.dev/#materials).
-
-**Technical notes**
-
-- Register cooked User Interface materials in a Style Set. Expose selected scalar and vector parameters to scripts. Mark fixed brushes static so an unchanged view can idle.
-- Export the key and parameter catalog for Preview or query it via MCP. Preview uses local presets. Unreal renders the actual graphs.
-- The [sample graphs](https://vacuus.ufna.dev/docs/material-lab) are authored in UE 5.9. For earlier engines, generate them with the supplied editor script from GitHub.
-
-## Publisher settings for 2.4.1
+Use [the Material Lab card](gallery/card-materials.png) immediately after the main HUD image and [the Prism capture](../../site/public/features/prism.webp) beside the glass example. [Material Lab video](https://vacuus.ufna.dev/northbound/lab.mp4) runs for 30 seconds and has no audio.
 
 Keep the existing listing and its installation path. Choose Standard, with Personal and Professional both set to free. Confirm both price tiers after review. Keep the included MIT notice and third-party licenses in each source package. Claims about Fab availability should match the public listing.
 
 ## Short description
 
-Build Unreal Engine menus and HUDs in HTML and CSS. Edit live, connect gameplay data and preview screens outside Unreal. Free for commercial use.
+Build Unreal HUDs in HTML and CSS. Animate native UI materials from gameplay, preview screens with your agent and test them in Unreal.
 
 ## Long description
+
+Give a shield, a loot frame or a hologram its own Unreal material. Reference it by name in your stylesheet and drive its power and colour from game data. One material can also filter an entire group of controls or the scene behind a panel. See six animated examples in [Material Lab](https://vacuus.ufna.dev/#materials).
 
 VaCuus renders your game's interface on a dedicated UI thread. Write RML and RCSS in your editor, save a change and see it in play. Display a screen through UMG or put it on a surface in the world.
 
 Try **Northbound Expedition** in a WebGPU browser on desktop or mobile. Select a scout, craft a beacon and cross a valley. This interactive Unreal Engine 5.9 demo showcases the plugin.
 
+- Register UI materials in a Style Set, expose parameters to scripts and let your agent discover them over MCP. Preview uses local presets. Unreal renders the actual graphs.
 - Bind Blueprint or C++ properties to UI controls. Use JavaScript or TypeScript with Preact for richer behavior.
 - Build responsive layouts with Grid and Flexbox, animate transitions and render SVG and Lottie assets.
 - Connect mouse, keyboard, touch and controller input. Test focus paths and replay interactions with the standalone Preview tool.
@@ -51,6 +38,8 @@ The original VaCuus code is available under MIT, including commercial use. Fab d
 - [Documentation](https://vacuus.ufna.dev/docs/setup) / [Playable demo](https://vacuus.ufna.dev/play/) / [Issues](https://github.com/ufna/VaCuus/issues)
 
 ## Changelog
+
+2.5.0 adds Material Lab, filters for UI groups and live backdrops, bindings for scalar and vector parameters, static brushes and a material catalog shared with Preview.
 
 2.4.1 lets a document read freshly updated model values on its first evaluation. It preserves JavaScript notifications and recording order when a load fails, fixes compilation of Basecamp and Expedition without unity builds or precompiled headers, and adds a volume slider to Expedition.
 

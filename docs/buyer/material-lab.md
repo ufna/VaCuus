@@ -2,7 +2,7 @@
 
 Open the console in a development game and run `vacuus.Feature lab`. The Northbound demo cycles through six animated Unreal **User Interface** materials. Each five-second shot sweeps through a low and high power setting and blends two tints. The large preview and its thumbnail share one material key.
 
-If the log says `Material Lab: missing`, [generate the samples](#generate-the-samples) in your engine version first.
+On UE 5.6–5.8 or if the log says `Material Lab: missing`, [generate the samples](#generate-the-samples) in your engine version first.
 
 - Choose a card or press **1–6** to hold a sample. Drag **Power** or choose a tint to take control. **Stop Tour** freezes the controls while the material keeps animating. **Start Tour** resumes from the current values.
 - Use **Tab** to focus a control, **Enter** or **Space** to press a button and the arrow keys to change the slider.
@@ -39,15 +39,15 @@ The samples expect `Power` from 0 to 1 and `Tint` in linear RGBA. Prism uses `fi
 
 ## Generate the samples
 
-The repository's sample assets were saved in Unreal Engine 5.9. **With a source checkout on UE 5.6, 5.7 or 5.8, create local assets with that version of Unreal Editor.** Engine-specific packages with compatible graphs can skip this step. Use the oldest editor you support when sharing the assets across projects. The generator is an editor tool. Your game does not need Python at runtime.
+The repository's sample assets were saved in Unreal Engine 5.9. **The UE 5.6–5.8 GitHub archives include the source for the graphs.** Generate them with the same version of Unreal Editor as your project. The UE 5.9 archive includes ready-made graphs. Use the oldest editor you support when sharing the assets across projects. The generator is an editor tool. Your game does not need Python at runtime.
 
 1. Enable VaCuus in a project with a writable plugin directory and build its editor target. Close the editor.
-2. Get [Tools/author_material_lab.py from master](https://github.com/ufna/VaCuus/blob/master/Tools/author_material_lab.py). With a source checkout, use the local copy.
-3. If replacing samples or using an older engine, **move the seven `M_Lab_*.uasset` files out of the plugin's `Content/Materials` directory** and keep them as a backup outside the content tree. Preserve your edits separately. The script skips existing files.
+2. Use `Plugins/VaCuus/docs/buyer/author_material_lab.py` from the UE 5.6–5.8 ZIP or [Tools/author_material_lab.py from the release source](https://github.com/ufna/VaCuus/blob/v2.5.0/Tools/author_material_lab.py).
+3. If you already have samples to replace, **move the seven `M_Lab_*.uasset` files out of the plugin's `Content/Materials` directory** and keep them as a backup outside the content tree. Preserve your edits separately. The script skips existing files.
 4. Run the commandlet with absolute paths to your project and script. Use your engine's `UnrealEditor-Cmd` executable, or `UnrealEditor-Cmd.exe` on Windows.
 
 ```sh
-UnrealEditor-Cmd "/path/to/MyGame.uproject" -run=pythonscript -EnablePlugins=PythonScriptPlugin -script="/path/to/author_material_lab.py" -unattended -nullrhi
+UnrealEditor-Cmd "/path/to/MyGame.uproject" -run=pythonscript -EnablePlugins=PythonScriptPlugin -script="/path/to/Plugins/VaCuus/docs/buyer/author_material_lab.py" -unattended -nullrhi
 ```
 
 Look for seven `Authored` or `Keeping` messages in the project log. Open the editor, enable **Show Plugin Content** in the Content Browser and check `/VaCuus/Materials`. Run the demo with rendering enabled to verify the compiled shaders. If your build loads the samples only by path, include them in the cook. For the entire library add this entry to the project's `Config/DefaultGame.ini`.
@@ -59,7 +59,7 @@ Look for seven `Authored` or `Keeping` messages in the project log. Open the edi
 
 ## Check the controls from the command line
 
-Build [Preview](preview.md) from this checkout and run from the plugin root. The [scenario](../../Content/DevUI/MaterialLab/check.json) waits for the automatic color transition, stops and starts the tour from the keyboard, changes cards rapidly, adjusts the gauge and toggles Prism three times.
+Install [Preview](preview.md) 2.5.0 and run from the plugin root. The [scenario](../../Content/DevUI/MaterialLab/check.json) waits for the automatic color transition, stops and starts the tour from the keyboard, changes cards rapidly, adjusts the gauge and toggles Prism three times.
 
 ```sh
 Intermediate/Preview/vacuus preview Content/DevUI/MaterialLab/lab.rml \

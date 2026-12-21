@@ -24,8 +24,15 @@
 # If you must re-verify after a build, re-package first.
 set -u
 
+# Only GitHub source distributions can ship an editor recipe in lieu of
+# packages authored by the target editor. Fab always checks the seven graphs.
+github_source=0
+if [ "${1:-}" = "--github-source" ]; then
+	github_source=1
+	shift
+fi
 if [ $# -ne 1 ] || [ ! -d "$1" ]; then
-	echo "usage: $0 <package-dir>" >&2
+	echo "usage: $0 [--github-source] <package-dir>" >&2
 	exit 3
 fi
 PKG="$1"
@@ -112,9 +119,19 @@ present "Content/DevUI/materials.json"
 for asset in lab.rml lab.rcss lab.js dial.svg check.json; do
 	present "Content/DevUI/MaterialLab/$asset"
 done
-for effect in Plasma Holo Frost Shield Loot Liquid Prism; do
-	present "Content/Materials/M_Lab_$effect.uasset"
-done
+if [ "$github_source" = 1 ]; then
+	absent "Content/Materials"
+	recipe="docs/buyer/author_material_lab.py"
+	if cmp -s "$(dirname "$0")/author_material_lab.py" "$PKG/$recipe"; then
+		ok "Material Lab generator matches the release source"
+	else
+		bad "missing or stale Material Lab generator"
+	fi
+else
+	for effect in Plasma Holo Frost Shield Loot Liquid Prism; do
+		present "Content/Materials/M_Lab_$effect.uasset"
+	done
+fi
 for guide in native-materials material-lab material-controls; do
 	present "docs/buyer/$guide.md"
 done

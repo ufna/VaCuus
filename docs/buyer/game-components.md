@@ -309,8 +309,8 @@ Build the current source in a C++ project and open a game viewport. Use a statio
 | `vacuus.Feature input` | Move focus with Tab. Press Enter or click a relic to change the preview. |
 | `vacuus.Feature world` | Move the camera after the terminal appears. The departure board stays in the world while the station name stays in the viewport. |
 | `vacuus.Feature glass` | Pause the simulated radio display. The backdrop filter blurs the scene within the rounded panel. |
-| `vacuus.Feature lab` | [Material Lab](material-lab.md) cycles through six animated UI materials with Power and Tint controls in the source build. |
-| `vacuus.Feature prism` | Compare an [Unreal material filter](native-materials.md) on a UI group and on the live world behind the panel in the source build. |
+| `vacuus.Feature lab` | [Material Lab](material-lab.md) cycles through six animated UI materials with Power and Tint controls. |
+| `vacuus.Feature prism` | Compare an [Unreal material filter](native-materials.md) on a UI group and on the live world behind the panel. |
 | `vacuus.Feature materials` | Compare the changing power bar with the fixed frames. Both use the same nine-slice Unreal material. |
 | `vacuus.Feature scene` | Drag the crystal in the [live scene](scene-integration.md), then restart automatic rotation. |
 | `vacuus.Feature camp` | [Equip the scout](basecamp.md), answer a call and open the summit cache. |

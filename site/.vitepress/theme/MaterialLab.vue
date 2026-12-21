@@ -21,7 +21,7 @@ function seek(i) {
   <section id="materials" aria-labelledby="materials-title">
     <div class="wrap block lab">
       <div class="intro">
-        <div class="micro kicker">Material Lab / Source build</div>
+        <div class="micro kicker">Material Lab / VaCuus 2.5</div>
         <h2 id="materials-title">Unreal materials<br><em>in your CSS</em></h2>
         <p>Give a UI material a name. Your agent can look up its parameters, bind a shield to player health or tint an entire panel with one filter.</p>
         <code>decorator: <b>shader(lab-{{ effects[index].toLowerCase() }})</b>;</code>

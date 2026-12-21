@@ -52,8 +52,8 @@ document can be a full-screen HUD or a panel on a quad in the world.
 
 > **Free for commercial use under [MIT](LICENSE.md).**
 >
-> **VaCuus 2.4.1 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.4.1)
+> **VaCuus 2.5.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.5.0)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
 > [Supported platforms](https://vacuus.ufna.dev/#platforms) include Windows, macOS, Linux,
@@ -61,7 +61,7 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-## Native Unreal materials in CSS
+## New in 2.5.0 — Native Unreal materials in CSS
 
 Drive a shield from health, animate a hologram or apply one spectral filter to a whole panel.
 Register a **User Interface** material under a key and reference it in RCSS.
@@ -75,11 +75,11 @@ Register a **User Interface** material under a key and reference it in RCSS.
 [Watch 30 seconds in Unreal](https://vacuus.ufna.dev/#materials) or run `vacuus.Feature lab` in a development game.
 Use `vacuus.Feature prism` to compare the same material on UI pixels and on the 3D scene.
 
-**On master** — [Material Lab](docs/buyer/material-lab.md), [group and backdrop filters](docs/buyer/native-materials.md),
-static brushes and [script controls](docs/buyer/material-controls.md) require the source build.
+[Material Lab](docs/buyer/material-lab.md) includes six interactive materials. The UE 5.9 archive includes the graphs.
+For UE 5.6–5.8, [generate the samples once](docs/buyer/material-lab.md#generate-the-samples) using the included editor script.
+Use [group and backdrop filters](docs/buyer/native-materials.md), static brushes and [script controls](docs/buyer/material-controls.md) with your own UI materials on any supported version.
 Agents can query `vacuus_materials` over MCP to discover keys, exposed parameters and defaults.
 [Preview](docs/buyer/preview.md) approximates the samples with presets. Verify the final graph in Unreal.
-The 2.4.1 archives already support `shader` and [nine-slice frames](docs/buyer/ui-recipes.md).
 
 ## Fixed in VaCuus 2.4.1
 
@@ -116,7 +116,7 @@ Run `vacuus.Feature expedition` in a development game. [Northbound Expedition](d
 
 Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
 Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour at 60 fps](https://vacuus.ufna.dev/northbound/basecamp.mp4?v=60fps).
-Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-MVVM.zip) integrations separately.
+Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-MVVM.zip) integrations separately.
 
 | Task | Start here |
 | --- | --- |
@@ -164,14 +164,14 @@ emoji or accented characters. Players can skip the animation or turn on instant 
 The accessibility snapshot includes the full line from the start.
 
 **Give your agent a [desktop preview](docs/buyer/preview.md).**
-Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-Preview-macOS-arm64.zip),
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-Preview-macOS-arm64.zip),
 or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
 `--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
 without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
 or compare against a baseline in CI.
 
 **Keep your [CommonUI stack](docs/buyer/common-ui.md).**
-The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.4.1/VaCuus-2.4.1-CommonUI.zip) lets a VaCuus screen share the stack
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-CommonUI.zip) lets a VaCuus screen share the stack
 with native widgets. Open a confirmation dialog, press Back and return to the same
 document. Install the companion alongside VaCuus in a C++ project.
 

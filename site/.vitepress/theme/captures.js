@@ -10,10 +10,10 @@ function feature(id, name, group, description, alt, guide) {
 
 export const captures = [
   feature('lab', 'Material Lab', 'Effects',
-    'Watch six native UI materials change power and tint at runtime. Available in the source build.',
+    'Watch six native UI materials change power and tint at runtime.',
     'A glowing plasma core beside the Power slider, tint palette and six animated material swatches.', 'material-lab'),
   feature('prism', 'Material filters', 'Effects',
-    'Compare the same spectral material on a UI group and on the live scene behind a panel. Available in the source build.',
+    'Compare the same spectral material on a UI group and on the live scene behind a panel.',
     'A filtered battery readout beside a spectral lens over the mountain observatory.', 'native-materials#author-a-filter'),
   feature('camp', 'Character equipment', 'Effects',
     'Turn the animated scout, try three suits and compare warmth, agility and pack capacity before equipping one.',

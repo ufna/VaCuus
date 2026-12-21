@@ -22,7 +22,7 @@ are Epic's build of that source for your engine version.
 repository. This route goes into `<Project>/Plugins/VaCuus` and **does** compile on your
 machine, so it needs a C++ project:
 
-> Download the ZIP for your engine, such as `VaCuus-2.4.1-UE5.9.zip`.
+> Download the ZIP for your engine, such as `VaCuus-2.5.0-UE5.9.zip`.
 > Each archive contains one `VaCuus/` directory. Check it against
 > `SHA256SUMS.txt` on the same release page.
 
@@ -48,10 +48,13 @@ neither of which the engine tells you about:
   packages: `bEnabledByDefault` is cleared and `bInstalled` is set to true
   (`BuildPluginCommand.Automation.cs:434-445`). So step 2 below is not optional
   housekeeping — without it the plugin sits in your `Plugins/` folder doing nothing.
-- **It is stamped with an engine version.** The [2.4.1 release](https://github.com/ufna/VaCuus/releases/tag/v2.4.1)
+- **It is stamped with an engine version.** The [2.5.0 release](https://github.com/ufna/VaCuus/releases/tag/v2.5.0)
   ships separate source ZIPs for UE 5.6, 5.7, 5.8 and 5.9. Each uses the same plugin
   source with a matching `EngineVersion` in the descriptor. The release notes and
   `PACKAGE-MANIFEST.txt` describe how each archive was produced.
+  UE 5.9 includes the [Material Lab](material-lab.md) graphs. For UE 5.6–5.8,
+  [generate the seven samples](material-lab.md#generate-the-samples) with the
+  included Python script if you want to run the Lab. Your own materials work without this step.
 
   A project created on an older engine may need its
   `Target.cs` brought to the engine's current defaults

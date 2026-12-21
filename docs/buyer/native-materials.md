@@ -2,7 +2,7 @@
 
 A style key connects an Unreal **User Interface** material to your document. Use the same graph for a health bar on a HUD and a smaller one on an inventory card. The game controls which assets and parameters the document can use.
 
-> **Version guide** — VaCuus 2.4.1 includes `shader` and `material-box`. Material Lab, material filters, static keys, script controls and the Preview catalog require the [source branch](https://github.com/ufna/VaCuus/tree/master) and its matching CLI.
+> **VaCuus 2.5.0** adds Material Lab, material filters, static keys, script controls and the Preview catalog. Use [the matching Preview CLI](preview.md#choose-a-desktop-build). The existing `shader` and `material-box` declarations continue to work.
 
 ## See the effect
 
