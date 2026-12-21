@@ -82,5 +82,11 @@ if(BUILD_TESTING)
             "${CARGO}" test --locked --release --target-dir "${CMAKE_CURRENT_SOURCE_DIR}/target"
             -- --test-threads=1
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
-    set_tests_properties(preview_cli PROPERTIES TIMEOUT 120)
+    # CTest times the entire serial Cargo suite, including compilation and
+    # OpenGL shader startup. A cold Apple Silicon runner hit 120s at test 68.
+    if(APPLE)
+        set_tests_properties(preview_cli PROPERTIES TIMEOUT 300)
+    else()
+        set_tests_properties(preview_cli PROPERTIES TIMEOUT 120)
+    endif()
 endif()
