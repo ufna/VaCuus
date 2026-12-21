@@ -2,6 +2,24 @@
 
 [Listing](https://www.fab.com/listings/570382ba-6641-43b1-ada9-8fb0259f9a57) / [Short link](https://fab.com/s/6571fd1716eb)
 
+## Material update draft for the next submission
+
+Keep the published version at 2.4.1 until the matching plugin and Preview builds ship. Use [the Material Lab card](gallery/card-materials.png) immediately after the main HUD image and [the Prism capture](../../site/public/features/prism.webp) beside the glass example. [Material Lab video](https://vacuus.ufna.dev/northbound/lab.mp4) runs for 30 seconds and has no audio.
+
+**Short description**
+
+Build Unreal HUDs in HTML and CSS. Animate native UI materials from gameplay, preview screens with your agent and test them in Unreal.
+
+**Opening paragraph**
+
+Give a shield, a loot frame or a hologram its own Unreal material. Reference it by name in your stylesheet and drive its power and colour from game data. One material can also filter an entire group of controls or the scene behind a panel. See six animated examples in [Material Lab](https://vacuus.ufna.dev/#materials).
+
+**Technical notes**
+
+- Register cooked User Interface materials in a Style Set. Expose selected scalar and vector parameters to scripts. Mark fixed brushes static so an unchanged view can idle.
+- Export the key and parameter catalog for Preview or query it via MCP. Preview uses local presets. Unreal renders the actual graphs.
+- The [sample graphs](https://vacuus.ufna.dev/docs/material-lab) are authored in UE 5.9. For earlier engines, generate them with the supplied editor script from GitHub.
+
 ## Publisher settings for 2.4.1
 
 Keep the existing listing and its installation path. Choose Standard, with Personal and Professional both set to free. Confirm both price tiers after review. Keep the included MIT notice and third-party licenses in each source package. Claims about Fab availability should match the public listing.

@@ -99,6 +99,16 @@ fi
 rm -rf "$CLONE/VaCuus/.git" "$CLONE/VaCuus/.beads"
 echo "  materialised $(find "$CLONE/VaCuus" -type f | wc -l) files"
 
+# UE packages saved by the 5.9 editor cannot be read by older versions. Use
+# the target editor in a content-only project, keeping the exact mount point.
+# Older tags predating the lab have neither graphs nor authoring script.
+if [ -f "$CLONE/VaCuus/Tools/stage_material_lab.sh" ] &&
+   grep -Eq '"MinorVersion"[[:space:]]*:[[:space:]]*[678][[:space:]]*,' "$ENGINE/Engine/Build/Build.version"; then
+	step "1b. author Material Lab with the target editor"
+	bash "$CLONE/VaCuus/Tools/stage_material_lab.sh" "$ENGINE" "$CLONE/lab" || die "Material Lab authoring failed"
+	cp -f "$CLONE"/lab/M_Lab_*.uasset "$CLONE/VaCuus/Content/Materials/" || die "Material Lab staging failed"
+fi
+
 # --------------------------------------------------------- 2. the clone is fit to package
 step "2. preconditions on the clone"
 fail=0

@@ -48,13 +48,10 @@ OUT = ROOT / "docs/buyer/rcss-matrix.md"
 ANNOTATIONS = {
     "decorator": "Renders through the recorder; `shader(...)` values resolve builtin names "
     "then registered UMaterial style keys (see the decorators section below).",
-    "filter": "Use `filter: blur(4px)` to soften the element and its contents. "
-    "Other filter types produce a warning and are skipped. See [layers](layers.md).",
-    "backdrop-filter": "`backdrop-filter: blur(...)` is the shipped glass path -- distilled at record "
-    "time and re-blurred every engine frame at composite time (arch spec 5, M5 amendment). "
-    "The glass fades with the element's opacity, so a panel fading in takes its blur with it; "
-    "at opacity 0 there is no glass (RmlUi patch #22). "
-    "Non-blur backdrop filters are refused like element filters.",
+    "filter": "Use `blur(4px)` or `material(key)` on the element and its contents. "
+    "See [layers](layers.md).",
+    "backdrop-filter": "Use `blur(4px)` or `material(key)` on the live scene behind a Slate "
+    "panel. See [native materials](native-materials.md).",
     "box-shadow": "Outer and inset shadows render into a cached texture with the background "
     "and border. Use static values. RmlUi refuses shadow transitions and keyframes "
     "(ElementAnimation.cpp:673-683). See [layers](layers.md).",
@@ -178,7 +175,9 @@ def main():
     decorators += [(name, f"SVGPlugin.cpp:{line}") for name, line in parse_instancers(svg_plugin.read_text(), "Decorator")]
     material_box = ROOT / "Source/VaCuus/Private/VaCuusMaterialBoxDecorator.cpp"
     decorators += [(name, f"VaCuusMaterialBoxDecorator.cpp:{line}") for name, line in parse_instancers(material_box.read_text(), "Decorator")]
-    filters = parse_instancers(factory, "Filter")
+    filters = [(name, f"Factory.cpp:{line}") for name, line in parse_instancers(factory, "Filter")]
+    engine = ROOT / "Source/VaCuus/Private/VaCuusEngine.cpp"
+    filters += [(name, f"VaCuusEngine.cpp:{line}") for name, line in parse_instancers(engine.read_text(), "Filter")]
     font_effects = parse_instancers(factory, "FontEffect")
     fstart, fend = func_lines(spec, "void StyleSheetSpecification::RegisterDefaultProperties()")
 
@@ -285,15 +284,19 @@ def main():
     w.append("")
     w.append(f"## Filters ({len(filters)} registered names)")
     w.append("")
-    w.append("The renderer supports `blur`. Use `filter` for element contents and")
+    w.append("The renderer supports `blur` and [`material`](native-materials.md). Use `filter` for element contents and")
     w.append("`backdrop-filter` for the live scene behind the panel. A box shadow's")
     w.append("blur radius is twice its Gaussian sigma. For `blur()` the length is sigma.")
     w.append("")
-    w.append("| Filter | Factory.cpp line | Status |")
+    w.append("| Filter | Registration | Status |")
     w.append("|---|---|---|")
+    supported = {
+        "blur": "element, shadow and backdrop blur",
+        "material": "registered UI material on a group or scene backdrop",
+    }
     for name, line in filters:
-        status = "element, shadow and backdrop blur" if name == "blur" else "skipped with a warning"
-        w.append(f"| `{name}` | :{line} | {status} |")
+        status = supported.get(name, "skipped with a warning")
+        w.append(f"| `{name}` | {line} | {status} |")
     w.append("")
     w.append(f"## Font effects ({len(font_effects)} registered names)")
     w.append("")

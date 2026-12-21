@@ -1,5 +1,6 @@
 // Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 #include "script.h"
+#include "materials.h"
 #include "probe.h"
 #include "facade.h"
 #include <RmlUi/Core.h>
@@ -7,6 +8,8 @@
 #include <RmlUi/Core/ComputedValues.h>
 #include <quickjs.h>
 #include <chrono>
+#include <cmath>
+#include <limits>
 #include <cstring>
 #include <cstdlib>
 #include <stdexcept>
@@ -38,7 +41,9 @@ struct PreviewScript::State final : Rml::EventListener
     std::vector<std::pair<int, std::string>> listeners;
 
     PreviewProbe& probe;
-    State(FVaCuusScriptDocument& doc, PreviewProbe& trace) : document(doc), probe(trace)
+    PreviewMaterials& materials;
+    State(FVaCuusScriptDocument& doc, PreviewProbe& trace, PreviewMaterials& catalog)
+        : document(doc), probe(trace), materials(catalog)
     {
         if (!runtime) throw std::runtime_error("QuickJS unavailable");
         JS_SetMaxStackSize(runtime, 2 * 1024 * 1024);
@@ -88,6 +93,25 @@ struct PreviewScript::State final : Rml::EventListener
         auto string = [&](const std::string& value) { return JS_NewStringLen(ctx, value.data(), value.size()); };
         int id = number(0);
         const auto cmd = String(ctx, argv[1]);
+        if (cmd == "materials")
+        {
+            const char* json = self.materials.Catalog();
+            return JS_ParseJSON(ctx, json, std::strlen(json), "materials.json");
+        }
+        if (cmd == "setMaterialScalar" || cmd == "setMaterialVector")
+        {
+            int count = cmd == "setMaterialScalar" ? 1 : 4;
+            if (argc != 4 + count || !JS_IsString(argv[2]) || !JS_IsString(argv[3])) return JS_FALSE;
+            float values[4]{};
+            for (int i=0; i<count; ++i)
+            {
+                double d = 0;
+                if (!JS_IsNumber(argv[4+i]) || JS_ToFloat64(ctx,&d,argv[4+i]) ||
+                    !std::isfinite(d) || std::abs(d) > std::numeric_limits<float>::max()) return JS_FALSE;
+                values[i] = float(d);
+            }
+            return JS_NewBool(ctx,self.materials.Set(String(ctx,argv[2]),String(ctx,argv[3]),values,count));
+        }
         const auto key = argc > 2 ? String(ctx, argv[2]) : "";
         const auto value = argc > 3 ? String(ctx, argv[3]) : "";
         auto* el = self.Fetch(id);
@@ -312,10 +336,10 @@ struct PreviewScript::State final : Rml::EventListener
     }
 };
 
-PreviewScript::PreviewScript(FVaCuusScriptDocument& doc, const char* data, int width, int height, PreviewProbe& probe, const char* locale)
+PreviewScript::PreviewScript(FVaCuusScriptDocument& doc, const char* data, int width, int height, PreviewProbe& probe, const char* locale, PreviewMaterials& materials)
 {
     if (doc.GetCapturedScripts().empty()) return;
-    state = std::make_unique<State>(doc,probe);
+    state = std::make_unique<State>(doc,probe,materials);
     auto* ctx = state->ctx;
     auto bootstrap = std::string("globalThis.__init = ") + Facade;
     state->Check(JS_Eval(ctx, bootstrap.c_str(), bootstrap.size(), "preview.js", JS_EVAL_TYPE_GLOBAL));

@@ -14,6 +14,7 @@
 #include "Materials/MaterialRenderProxy.h"
 #include "PipelineStateCache.h"
 #include "RHIStaticStates.h"
+#include "RHIResourceUtils.h"
 #include "SceneView.h"
 #include "ShaderParameterUtils.h"
 #include "ShowFlags.h"
@@ -184,7 +185,8 @@ static const FMaterial* WalkForShaders(FRHICommandListBase& RHICmdList, const FM
 bool DrawMaterial_RenderThread(FRHICommandList& RHICmdList, FPassState& PassState, FIntPoint RTSize,
 	const FMatrix44f& DrawMatrix, const FVaCuusShaderDesc& Desc,
 	FRHIBuffer* VertexBuffer, FRHIBuffer* IndexBuffer, int32 NumVertices, int32 NumIndices,
-	FRHIDepthStencilState* DepthStencilState, uint32 StencilRef)
+	FRHIDepthStencilState* DepthStencilState, uint32 StencilRef,
+	FRHITexture* Input, uint32 InputKind)
 {
 	check(IsInRenderingThread());
 
@@ -295,7 +297,8 @@ bool DrawMaterial_RenderThread(FRHICommandList& RHICmdList, FPassState& PassStat
 	}
 	{
 		FRHIBatchedShaderParameters& BatchedParameters = RHICmdList.GetScratchShaderParameters();
-		PixelShader->SetParameters(BatchedParameters, PassState.ViewUB, Proxy, *Material);
+		PixelShader->SetParameters(BatchedParameters, PassState.ViewUB, Proxy, *Material,
+			Input ? Input : GWhiteTexture->TextureRHI.GetReference(), InputKind);
 		RHICmdList.SetBatchedShaderParameters(PixelShader.GetPixelShader(), BatchedParameters);
 	}
 
@@ -305,6 +308,47 @@ bool DrawMaterial_RenderThread(FRHICommandList& RHICmdList, FPassState& PassStat
 		/*StartIndex=*/0, uint32(NumIndices / 3), /*NumInstances=*/1);
 	GDrawCount.fetch_add(1, std::memory_order_relaxed);
 	return true;
+}
+
+// Clip-space quad shared by all layer sizes. A render resource owns the buffers
+// so resizes, PIE restarts and multiple filters do not upload geometry per pass.
+class FFilterQuad : public FRenderResource
+{
+public:
+	FBufferRHIRef VB, IB;
+
+	void InitRHI(FRHICommandListBase& Cmd) override
+	{
+		const FVaCuusVertex Vertices[] = {
+			{{-1, 1}, FColor::White, {0, 0}}, {{1, 1}, FColor::White, {1, 0}},
+			{{1, -1}, FColor::White, {1, 1}}, {{-1, -1}, FColor::White, {0, 1}}};
+		const int32 Indices[] = {0, 1, 2, 0, 2, 3};
+		VB = UE::RHIResourceUtils::CreateVertexBufferFromArray<FVaCuusVertex>(
+			Cmd, TEXT("VaCuusFilterVB"), EBufferUsageFlags::Static, MakeConstArrayView(Vertices));
+		IB = UE::RHIResourceUtils::CreateIndexBufferFromArray<int32>(
+			Cmd, TEXT("VaCuusFilterIB"), EBufferUsageFlags::Static, MakeConstArrayView(Indices));
+	}
+
+	void ReleaseRHI() override
+	{
+		VB.SafeRelease();
+		IB.SafeRelease();
+	}
+};
+
+static TGlobalResource<FFilterQuad> GFilterQuad;
+
+bool Filter_RenderThread(FRHICommandList& Cmd, FIntPoint Size, uint64 MaterialId, FRHITexture* Source, bool bBackdrop)
+{
+	check(IsInRenderingThread());
+	FVaCuusShaderDesc Desc;
+	Desc.Kind = EVaCuusShaderKind::Material;
+	Desc.MaterialId = MaterialId;
+	Desc.Dimensions = FVector2f(float(Size.X), float(Size.Y));
+	FPassState State;
+	const uint32 Kind = !bBackdrop ? 1u : (Source->GetFormat() == PF_FloatRGBA ? 3u : 2u);
+	return DrawMaterial_RenderThread(Cmd, State, Size, FMatrix44f::Identity, Desc, GFilterQuad.VB, GFilterQuad.IB, 4, 6,
+		TStaticDepthStencilState<false, CF_Always>::GetRHI(), 0, Source, Kind);
 }
 
 void PreWarmProxy_RenderThread(FRHICommandListImmediate& RHICmdList, const FMaterialRenderProxy* Proxy)

@@ -109,8 +109,8 @@ Both file types use this parser. [See CSS compatibility and rounded shapes](rend
 | `decorator` | `` (empty) | no | no | decorator | Renders through the recorder; `shader(...)` values resolve builtin names then registered UMaterial style keys (see the decorators section below). |
 | `mask-image` | `` (empty) | no | no | decorator | The alpha channel of a decorator masks the element and its children. Nested masks multiply coverage. See [layers](layers.md). |
 | `font-effect` | `` (empty) | yes | no | font_effect | Glyph generation for effects (glow/outline) is the measured spike class -- ~4.2 ms on the reference HUD's FIRST Record, UI thread, before first publish (perf-guide.md, Exp-GLYPH-WARMUP). Budget it at load, not per frame. |
-| `filter` | `` (empty) | no | no | filter: filter | Use `filter: blur(4px)` to soften the element and its contents. Other filter types produce a warning and are skipped. See [layers](layers.md). |
-| `backdrop-filter` | `` (empty) | no | no | filter | `backdrop-filter: blur(...)` is the shipped glass path -- distilled at record time and re-blurred every engine frame at composite time (arch spec 5, M5 amendment). The glass fades with the element's opacity, so a panel fading in takes its blur with it; at opacity 0 there is no glass (RmlUi patch #22). Non-blur backdrop filters are refused like element filters. |
+| `filter` | `` (empty) | no | no | filter: filter | Use `blur(4px)` or `material(key)` on the element and its contents. See [layers](layers.md). |
+| `backdrop-filter` | `` (empty) | no | no | filter | Use `blur(4px)` or `material(key)` on the live scene behind a Slate panel. See [native materials](native-materials.md). |
 | `box-shadow` | `none` | no | no | box_shadow | Outer and inset shadows render into a cached texture with the background and border. Use static values. RmlUi refuses shadow transitions and keyframes (ElementAnimation.cpp:673-683). See [layers](layers.md). |
 | `fill-image` | `` (empty) | no | no | string |  |
 | `grid-template-columns` | `none` | no | yes | grid: tracks | Accepts lengths, percentages, `auto`, `min-content`, `max-content`, `fr`, `repeat()`, `minmax()` and `calc()`. See [track syntax](layout.md). |
@@ -244,26 +244,27 @@ See [rounded shapes](rendering-2.md) and [MSAA costs](perf-guide.md).
 | `conic-gradient` | Factory.cpp:212 |
 | `repeating-conic-gradient` | Factory.cpp:213 |
 | `svg` | SVGPlugin.cpp:26 |
-| `material-box` | VaCuusMaterialBoxDecorator.cpp:387 |
+| `material-box` | VaCuusMaterialBoxDecorator.cpp:415 |
 
-## Filters (10 registered names)
+## Filters (11 registered names)
 
-The renderer supports `blur`. Use `filter` for element contents and
+The renderer supports `blur` and [`material`](native-materials.md). Use `filter` for element contents and
 `backdrop-filter` for the live scene behind the panel. A box shadow's
 blur radius is twice its Gaussian sigma. For `blur()` the length is sigma.
 
-| Filter | Factory.cpp line | Status |
+| Filter | Registration | Status |
 |---|---|---|
-| `hue-rotate` | :216 | skipped with a warning |
-| `brightness` | :217 | skipped with a warning |
-| `contrast` | :218 | skipped with a warning |
-| `grayscale` | :219 | skipped with a warning |
-| `invert` | :220 | skipped with a warning |
-| `opacity` | :221 | skipped with a warning |
-| `saturate` | :222 | skipped with a warning |
-| `sepia` | :223 | skipped with a warning |
-| `blur` | :225 | element, shadow and backdrop blur |
-| `drop-shadow` | :226 | skipped with a warning |
+| `hue-rotate` | Factory.cpp:216 | skipped with a warning |
+| `brightness` | Factory.cpp:217 | skipped with a warning |
+| `contrast` | Factory.cpp:218 | skipped with a warning |
+| `grayscale` | Factory.cpp:219 | skipped with a warning |
+| `invert` | Factory.cpp:220 | skipped with a warning |
+| `opacity` | Factory.cpp:221 | skipped with a warning |
+| `saturate` | Factory.cpp:222 | skipped with a warning |
+| `sepia` | Factory.cpp:223 | skipped with a warning |
+| `blur` | Factory.cpp:225 | element, shadow and backdrop blur |
+| `drop-shadow` | Factory.cpp:226 | skipped with a warning |
+| `material` | VaCuusEngine.cpp:143 | registered UI material on a group or scene backdrop |
 
 ## Font effects (4 registered names)
 

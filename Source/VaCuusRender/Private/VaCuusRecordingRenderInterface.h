@@ -380,6 +380,13 @@ private:
 	 * spike's process-global gate term.
 	 */
 	TSet<FVaCuusShaderHandle> LiveMaterialShaders;
+	TSet<FVaCuusShaderHandle> StaticMaterialShaders;
+	TSet<FVaCuusFilterHandle> AnimatedMaterialFilters;
+	TSet<FVaCuusFilterHandle> StaticMaterialFilters;
+	bool bDrewStaticMaterial = false;
+	uint64 LastStaticVersion = 0;
+	int64 LastStaticMissCount = 0;
+	bool StaticMaterialsChanged() const;
 
 	/**
 	 * GFrameCounter value at the last publish that a live material was re-evaluated by —

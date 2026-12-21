@@ -80,6 +80,8 @@ static constexpr const TCHAR* GFeatureExpedition = TEXT("Expedition/expedition.r
 static constexpr const TCHAR* GFeatureCamp = TEXT("Basecamp/camp.rml");
 static constexpr const TCHAR* GFeatureScene = TEXT("Features/scene.rml");
 static constexpr const TCHAR* GFeatureHud = TEXT("Features/hud.rml");
+static constexpr const TCHAR* GFeaturePrism = TEXT("Features/prism.rml");
+static constexpr const TCHAR* GFeatureLab = TEXT("MaterialLab/lab.rml");
 static constexpr const TCHAR* GFeatureMaterials = TEXT("Features/materials.rml");
 static const TCHAR* GM1HudVfsPath = TEXT("m1_hud.rml");
 static const TCHAR* GM2DemoVfsPath = TEXT("m2_demo.rml");
@@ -1224,6 +1226,50 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 		GState->CameraPanHandle = FCoreDelegates::OnBeginFrame.AddStatic(&PumpCameraPan);
 	}
 
+	// Register only the lab's own writable keys. Game style sets stay read-only
+	// unless their author explicitly opts parameters into script control.
+	if (FCString::Strcmp(GDocumentVfsPath, GFeatureLab) == 0 || FCString::Strcmp(GDocumentVfsPath, GFeaturePrism) == 0)
+	{
+		struct FEffect
+		{
+			const TCHAR* Name;
+			const TCHAR* Description;
+			const TCHAR* Power;
+			const TCHAR* Color;
+		};
+		static const FEffect Effects[] = {
+			{TEXT("Plasma"), TEXT("Turbulent plasma with a bright moving core."), TEXT("Core intensity."), TEXT("#ff621f")},
+			{TEXT("Holo"), TEXT("Iridescent scanlines for item inspection."), TEXT("Intensity of the hologram."), TEXT("#28edff")},
+			{TEXT("Frost"), TEXT("A crystalline frost pattern growing from the edges."), TEXT("Frost coverage."), TEXT("#61c2ff")},
+			{TEXT("Shield"), TEXT("A pulsing energy shield with impact waves."), TEXT("Impact strength."), TEXT("#9941ff")},
+			{TEXT("Loot"), TEXT("An animated gold frame for rare equipment."), TEXT("Spark and rim intensity."), TEXT("#ffc634")},
+			{TEXT("Liquid"), TEXT("A liquid energy meter with waves and bubbles."), TEXT("Fill level."), TEXT("#32f9a9")},
+			{TEXT("Prism"), TEXT("A moving spectral tint for a captured UI group or scene backdrop."), TEXT("Tint strength."), TEXT("#ffffff")}
+		};
+		auto* StyleSet = NewObject<UVaCuusStyleSet>();
+		for (const FEffect& Effect : Effects)
+		{
+			const FString Asset = FString::Printf(TEXT("/VaCuus/Materials/M_Lab_%s.M_Lab_%s"), Effect.Name, Effect.Name);
+			UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *Asset);
+			if (!Material)
+			{
+				UE_LOG(LogVaCuus, Warning, TEXT("Material Lab: missing %s. Run the Material Lab authoring script before cooking."), *Asset);
+				continue;
+			}
+			const FString Name = FString(Effect.Name).ToLower();
+			const FString Key = TEXT("lab-") + Name;
+			StyleSet->Materials.Add(Key, Material);
+			FVaCuusMaterialControls& Controls = StyleSet->MaterialControls.Add(Key);
+			Controls.Description = Effect.Description;
+			Controls.PreviewEffect = Name;
+			Controls.PreviewColor = Effect.Color;
+			Controls.Scalars.Add(TEXT("Power"), FString(Effect.Power) + TEXT(" Range 0 to 1."));
+			Controls.Vectors.Add(TEXT("Tint"), TEXT("Linear RGBA tint."));
+		}
+		GState->DemoStyleSet = TStrongObjectPtr<UVaCuusStyleSet>(StyleSet);
+		Subsystem->RegisterStyleSet(StyleSet);
+	}
+
 	// The M5 material demo (Task 5b, the production path end to end): register a style
 	// set over the committed spike materials BEFORE the load below — the snapshot then
 	// drains ahead of the document (FIFO from this one producer), so the document's
@@ -1242,6 +1288,7 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 			{TEXT("demo-box"), TEXT("/VaCuus/Demo/M_VaCuusDemo_RoundedBox.M_VaCuusDemo_RoundedBox")}};
 
 		UVaCuusStyleSet* StyleSet = NewObject<UVaCuusStyleSet>(GetTransientPackage(), TEXT("VaCuusM5MatDemoStyleSet"));
+		StyleSet->StaticMaterials.Add(TEXT("demo-box"));
 		for (const TPair<const TCHAR*, const TCHAR*>& Pair : DemoMaterials)
 		{
 			if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Pair.Value))
@@ -2967,8 +3014,12 @@ static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal
 		Panel->SetWorldScale3D(FVector(Scale));
 		Panel->RegisterComponent();
 	};
+	// Keep the alpine backdrop in front of the floor in the default level.
+	// The departures board, on the other hand, needs room for its foreground quad.
+	const double Distance = bTerminal ? 500.0 : 90.0;
 	Place(bTerminal ? TEXT("Features/landscape.rml") : TEXT("Features/alpine.rml"),
-		FIntPoint(1600, 900), FVector(500, 0, 0), 0, GState->CameraPanHandle.IsValid() ? 1.05 : 0.86);
+		FIntPoint(1600, 900), FVector(Distance, 0, 0), 0,
+		(GState->CameraPanHandle.IsValid() ? 1.05 : 0.86) * (Distance / 500.0));
 	if (bTerminal)
 	{
 		Place(TEXT("Features/terminal.rml"), FIntPoint(1080, 760), FVector(220, 32, 0), 24, 0.235);
@@ -3037,7 +3088,7 @@ static FDelegateHandle GExpeditionLaunchHandle = FCoreUObjectDelegates::PostLoad
 
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
-	TEXT("Toggle a feature scene: hud, input, world, glass, materials, vectors, scene, radio, trail, ops, camp, expedition."),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, lab, prism, vectors, scene, radio, trail, ops, camp, expedition."),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
 		static const TPair<const TCHAR*, const TCHAR*> Scenes[] = {
@@ -3046,6 +3097,8 @@ static FAutoConsoleCommand GFeatureCommand(
 			{TEXT("world"), TEXT("Features/world.rml")},
 			{TEXT("glass"), TEXT("Features/glass.rml")},
 			{TEXT("materials"), GFeatureMaterials},
+			{TEXT("lab"), GFeatureLab},
+			{TEXT("prism"), GFeaturePrism},
 			{TEXT("vectors"), TEXT("Features/vectors.rml")},
 			{TEXT("scene"), GFeatureScene},
 			{TEXT("radio"), TEXT("RadioLog/radio.rml")},
@@ -3062,14 +3115,14 @@ static FAutoConsoleCommand GFeatureCommand(
 			}
 			ToggleFeature(Scene.Value);
 			const bool bWorld = Args[0].Equals(TEXT("world"), ESearchCase::IgnoreCase);
-			if (GState && (bWorld || Args[0].Equals(TEXT("glass"), ESearchCase::IgnoreCase)))
+			if (GState && (bWorld || Scene.Value == GFeaturePrism || Args[0].Equals(TEXT("glass"), ESearchCase::IgnoreCase)))
 			{
 				// Wait for the game camera. A switch during startup invalidates the request.
 				ScheduleAfter(0.5f, [Owner = GState->View, bWorld] { PlaceFeaturePanels(Owner, bWorld); });
 			}
 			return;
 		}
-		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|vectors|scene|radio|trail|ops|camp|expedition"));
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|lab|prism|vectors|scene|radio|trail|ops|camp|expedition"));
 	}));
 
 static FAutoConsoleCommand GNorthboundCommand(

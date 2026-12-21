@@ -48,6 +48,7 @@ Omit `--project` and `--session` for Preview only. Omit `--root` for game access
 | `vacuus_views` | None | View IDs, dimensions and document counts |
 | `vacuus_tree` | Optional `view` | Top visible document, parent indices, rectangles, focus, leaf text and classes. Up to 4,096 entries |
 | `vacuus_styles` | `id` | Element state and declarations, including available file, line and selector information |
+| `vacuus_materials` | None | [Material catalog](material-controls.md#export-for-an-agent) with registered keys, allowed parameters and Preview presets in the source build |
 | `vacuus_models` | Optional `view` | Model fields as diagnostic strings from the UI thread's last applied data |
 | `vacuus_click`, `vacuus_hover`, `vacuus_focus` | `id` | Pointer or focus action on a visible target |
 | `vacuus_drag` | `from` and `to` | Mouse movement from the centre of one ID to the other |

@@ -128,3 +128,18 @@ demos. Keep the uncompressed frames outside the repository. Run
 `SHOTS_DIR=/path/to/frames bash Tools/gen_readme_shots.sh` for the full-frame
 README WebPs. Compress the PNGs with TinyPNG before copying to
 `site/public/shots` and publishing the matching Fab stills.
+
+## Material Lab
+
+The site uses an Unreal Engine 5.9 capture of `vacuus.Feature lab` at 1920×1080.
+Record all six five-second samples, stepping both material Time and the UI clock
+by 1/60 s per output frame. Encode 1,800 frames in H.264 with a one-second GOP,
+YUV 4:2:0 and fast start. Keep the 1080p download and the 960×540 inline version
+in `site/public/northbound` as `lab.mp4` and `lab-inline.mp4`. Check the six seek
+buttons on the home page against the captured order after any edits to the tour.
+
+Use a frame from the first second for `site/public/features/lab.webp` and
+`docs/marketing/readme/lab.webp`. Capture `vacuus.Feature prism, vacuus.M5Glass.Shot 3.2`
+for `site/public/features/prism.webp`. The two gallery thumbnails are 768×432.
+Serve the repository root locally and capture `docs/fab/src/card-materials.html`
+at 1920×1080 after the fonts load for the matching Fab card.

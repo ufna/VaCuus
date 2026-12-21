@@ -247,8 +247,7 @@ struct FVaCuusTextureData
 };
 
 /**
- * What a compiled filter is. Blur is the only filter a stylesheet can reach (M5 spec
- * §2(d)); BackdropOpacity is not a style at all but the element's own opacity, which
+ * Stylesheets can request blur() and material(). BackdropOpacity is not a style at all but the element's own opacity, which
  * RmlUi hands the recorder for the write-back composite of a backdrop-filter
  * (ThirdParty/RmlUi VENDORED_TAG.txt patch #22) so the glass fades with its panel.
  */
@@ -256,11 +255,11 @@ enum class EVaCuusFilterKind : uint8
 {
 	Blur,
 	BackdropOpacity,
+	Material,
 };
 
 /**
- * Payload of one compiled filter. The recorder's CompileFilter returns handle 0 for
- * every filter type but these two, so an entry in NewFilters is always one of them.
+ * Payload of one compiled filter. A material holds only its immutable registry id.
  *
  * Sigma (Blur) is RmlUi's resolved value verbatim: FilterBlur::CompileFilter passes
  * ResolveLength(sigma_value) — the blur() length itself, no 0.5 factor — under the
@@ -276,6 +275,7 @@ struct FVaCuusFilterData
 	EVaCuusFilterKind Kind = EVaCuusFilterKind::Blur;
 	float Sigma = 0.0f;
 	float Opacity = 1.0f;
+	uint64 MaterialId = 0;
 };
 
 /**

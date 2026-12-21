@@ -1,5 +1,8 @@
 // Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 #include "model.h"
+#include "materials.h"
+#include "VaCuusMaterialBoxDecorator.h"
+#include "VaCuusMaterialFilter.h"
 #include "script.h"
 #include "provenance.h"
 #include "scenario.h"
@@ -80,8 +83,12 @@ public:
     {
         fs::path rel(path);
         if (rel.is_absolute() || rel.has_root_name() || path.find('\0') != std::string::npos) return {};
-        for (const auto& root : roots)
+        // The catalog declares keys registered by this project. A fallback to
+        // the example catalog could silently approve an unregistered demo key.
+        const size_t count = path == "materials.json" ? 1 : std::size(roots);
+        for (size_t i = 0; i < count; ++i)
         {
+            const auto& root = roots[i];
             std::error_code ec;
             const auto candidate = fs::weakly_canonical(root / rel, ec);
             if (ec) continue;
@@ -126,7 +133,7 @@ private:
     const fs::path roots[2]{fs::current_path(), SharedRoot()};
 };
 
-class Images final : public RenderInterface_GL3
+class Images final : public PreviewMaterials
 {
     std::unordered_map<Rml::TextureHandle, Turntable> models;
     void ReleaseTexture(Rml::TextureHandle texture) override
@@ -313,7 +320,20 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
     Rml::SetFileInterface(&files);
     Rml::SetRenderInterface(&renderer);
     if (!Rml::Initialise()) throw std::runtime_error("RmlUi initialisation failed");
-    struct Shutdown { ~Shutdown() { Rml::Shutdown(); } } shutdown;
+    struct Shutdown
+    {
+        PreviewMaterials& renderer;
+        std::unique_ptr<VaCuusMaterialFilter::FInstancer> filter;
+        ~Shutdown()
+        {
+            Rml::Shutdown();
+            VaCuusMaterialBox::Unregister();
+            renderer.EndCatalog();
+        }
+    } shutdown{renderer,std::make_unique<VaCuusMaterialFilter::FInstancer>()};
+    renderer.BeginCatalog(report);
+    VaCuusMaterialBox::Register();
+    Rml::Factory::RegisterFilterInstancer("material",shutdown.filter.get());
     FVaCuusScriptDocumentInstancer::RegisterWithFactory();
     if (!Rml::LoadFontFace("fonts/LatoLatin-Regular.ttf", true)) throw std::runtime_error("Missing LatoLatin (check Git LFS)");
     if (*args[7] && !Rml::LoadFontFace(args[7], true)) throw std::runtime_error("Could not load additional font");
@@ -335,7 +355,7 @@ static void Render(std::unique_ptr<Graphics>& backend, json_object* report, Syst
         document->SetAttribute("dir",Rml::String(stress=="rtl" ? "rtl" : "ltr"));
     }
     document->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
-    PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height,probe,json_object_to_json_string(locale.get()));
+    PreviewScript scripts(*static_cast<FVaCuusScriptDocument*>(document), json_object_to_json_string(models.get()), width, height,probe,json_object_to_json_string(locale.get()),renderer);
     const auto* fps = std::getenv("VACUUS_VIDEO_FPS");
     const int stride = fps && std::string_view(fps) == "60" ? 1 : 2;
     const bool flash = std::getenv("VACUUS_FLASH") != nullptr;

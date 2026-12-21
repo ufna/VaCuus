@@ -6,6 +6,11 @@ Use a new directory for the release. The examples below use 2.4.1.
 1. Prepare one source package per engine with [fab_package.sh](../../Tools/fab_package.sh).
    Set the output folder name to `VaCuus` so it becomes the root of the ZIP.
    The `--fast` option applies the distribution filter without compiling the plugin.
+   For commits with Material Lab, use the actual target engine for each archive.
+   UE 5.6 through 5.8 run [stage_material_lab.sh](../../Tools/stage_material_lab.sh)
+   with the target editor and its Python plugin even in fast mode. This saves the
+   seven graphs at the correct package version in a temporary content-only project.
+   Changing the descriptor alone leaves unreadable 5.9 assets in older archives.
    Record the exact build coverage in the release notes. Check each final folder
    with `Tools/fab_scan.sh` and `Tools/fab_inventory.sh` before building against it.
    Name the archives `VaCuus-2.4.1-UE5.6.zip` through `VaCuus-2.4.1-UE5.9.zip`.

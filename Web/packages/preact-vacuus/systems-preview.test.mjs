@@ -67,3 +67,40 @@ test('Preview exercises gameplay controls with native RmlUi input', {skip:!exist
 		rmSync(root, {recursive:true, force:true});
 	}
 });
+
+// Exercise the bundled helper against QuickJS, the model dispatcher and Preview's material report.
+test('a model update changes the material rendered by Preview', {skip:!existsSync(preview)}, () => {
+	const root = mkdtempSync(join(tmpdir(), 'vacuus-material-'));
+	try {
+		const file = name => join(root, name);
+		buildSync({
+			stdin: { resolveDir: import.meta.dirname, contents: `
+				import { bindMaterialParameter } from '@vacuus/preact/game';
+				bindMaterialParameter('hud', 'orb', 'Power', model => model.get('percent') / 100);
+				bindMaterialParameter('hud', 'orb', 'Tint', model => model.get('hit') ? [1,0,0,1] : [0,1,0,1]);
+			`},
+			outfile: file('fixture.js'), bundle: true, format: 'iife', target: 'es2020', jsxFactory: 'h',
+		});
+		writeFileSync(file('fixture.rml'), `<rml><head><script src="fixture.js"/></head>
+			<body data-model="hud" style="font-family:LatoLatin;">
+				<div style="display:block;width:120px;height:120px;decorator:shader(orb);"/>
+			</body></rml>`);
+		writeFileSync(file('materials.json'), JSON.stringify({version:1,materials:{
+			orb:{preview:{effect:'plasma'},static:false,parameters:{
+				Power:{type:'scalar',default:1},Tint:{type:'vector',default:[1,1,1,1]},
+			}},
+		}}));
+		writeFileSync(file('model.json'), JSON.stringify({hud:{percent:25,hit:false}}));
+		writeFileSync(file('steps.json'), JSON.stringify([
+			{wait:2}, {model:{name:'hud',values:{percent:75,hit:true}}}, {wait:2},
+		]));
+		const result = spawnSync(preview, ['preview',file('fixture.rml'),'--strict','--size','240x160',
+			'--data',file('model.json'),'--scenario',file('steps.json'),'--out',file('result.png')],
+			{encoding:'utf8',timeout:30000});
+		assert.equal(result.status, 0, String(result.error ?? '')+result.stderr+result.stdout.slice(-3000));
+		assert.deepEqual(JSON.parse(result.stdout).materialPreview.materials.orb.parameters,
+			{Power:0.75,Tint:[1,0,0,1]});
+	} finally {
+		rmSync(root, {recursive:true, force:true});
+	}
+});

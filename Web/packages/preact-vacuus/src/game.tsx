@@ -119,3 +119,5 @@ export { MomentumRail, SceneTransition, railDestination, advanceScene } from './
 export type { MomentumRailProps, RailItem, SceneTransitionProps, SceneSample } from './journey';
 export { PartyRoster, TradePanel, QuestBoard, SaveSlots, RouteConditions, canClaim, exchange } from './expedition-kit';
 export type { CrewMember, Resources, Exchange, ExchangeResult, TradeOffer, QuestObjective, SaveSlot, RouteForecast } from './expedition-kit';
+
+export { bindMaterialParameter } from './model';

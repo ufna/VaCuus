@@ -7,8 +7,8 @@ const open = inject('openMedia')
 const filter = ref('All')
 const filters = ['All', ...new Set(captures.map(s => s.group))]
 const shots = computed(() => {
-  // The homepage has a separate section for the Basecamp tour.
-  if (props.featured) return captures.filter(s => s.docs !== '/docs/basecamp').slice(0,3)
+  // The home page already has dedicated players for the three demos.
+  if (props.featured) return captures.filter(s => !['/docs/basecamp', '/docs/material-lab', '/docs/expedition'].includes(s.docs)).slice(0,3)
   return captures.filter(s => filter.value==='All' || filter.value===s.group)
 })
 function enlarge(shot) {

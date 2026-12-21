@@ -13,6 +13,29 @@ class FMaterialRenderProxy;
 class FRHICommandListImmediate;
 class FVaCuusUIThread;
 class UMaterialInterface;
+class UVaCuusSubsystem;
+
+/** Each parameter map is an allowlist of exact names and short human-readable descriptions. */
+USTRUCT(BlueprintType)
+struct VACUUS_API FVaCuusMaterialControls
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus")
+	FString Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus")
+	TMap<FString, FString> Scalars;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus")
+	TMap<FString, FString> Vectors;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus|Preview")
+	FString PreviewEffect;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus|Preview")
+	FString PreviewColor;
+};
 
 /**
  * The M5 material-decorator style set (spec §3.3, GO tier): what `decorator:
@@ -53,6 +76,14 @@ public:
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus")
 	TMap<FString, TObjectPtr<UMaterialInterface>> Materials;
+
+	/** Opt in only for immutable brushes without Time, animated textures or parameter updates. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus")
+	TSet<FString> StaticMaterials;
+
+	/** Optional per-key metadata. A nonempty parameter allowlist creates a dedicated dynamic instance for this key. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus")
+	TMap<FString, FVaCuusMaterialControls> MaterialControls;
 };
 
 /**
@@ -70,6 +101,16 @@ struct FVaCuusStyleSnapshot
 
 	/** Key -> stable id. Ids are minted once per registered entry and never recycled. */
 	TMap<FString, uint64> KeyToId;
+	TSet<uint64> StaticIds;
+
+	/** Only explicitly published parameter names reach the script thread. */
+	struct FParameter
+	{
+		FName Name;
+		bool bVector;
+	};
+	TMap<uint64, TMap<FString, FParameter>> Writable;
+	FString CatalogJson;
 };
 
 /** Render-thread hook VaCuusRender installs: the TryGetShaders pre-warm walk (Task 5b.2). */
@@ -105,7 +146,19 @@ public:
 	 * snapshot and the proxy mirror. Returns how many entries were accepted.
 	 * Double-registering the same asset is refused whole (unregister first).
 	 */
-	static int32 RegisterStyleSet(UVaCuusStyleSet* StyleSet);
+	static int32 RegisterStyleSet(UVaCuusStyleSet* StyleSet, UVaCuusSubsystem* Writer = nullptr);
+
+	/** A queued write is valid only for the original registration and game instance. */
+	static bool ApplyMaterialParameter_GameThread(const UObject* Writer, uint64 Id, FName Parameter, bool bVector,
+		const FLinearColor& Value);
+
+	/** Development and tooling access to registration defaults. */
+	static FString GetMaterialCatalogJson_GameThread();
+
+#if WITH_DEV_AUTOMATION_TESTS
+	/** Read-only probe of the actual material whose render proxy was published. */
+	static const UMaterialInterface* GetRegisteredMaterialForTest_GameThread(const FString& Key);
+#endif
 
 	/**
 	 * GAME THREAD. Removes the set's entries and republishes. THE DEFERRED-RELEASE
@@ -116,7 +169,10 @@ public:
 	 * (TickDeferredReleases_GameThread). A draw whose id no longer resolves skips with
 	 * a latched log — the named refusal, not a crash.
 	 */
-	static void UnregisterStyleSet(UVaCuusStyleSet* StyleSet);
+	static void UnregisterStyleSet(UVaCuusStyleSet* StyleSet, UVaCuusSubsystem* Requester = nullptr);
+
+	/** GAME THREAD. Drop every controlled set owned by a departing game instance, even after its data asset was collected. */
+	static void UnregisterWriter_GameThread(UVaCuusSubsystem* Writer);
 
 	/** GAME THREAD. Current version; 0 = nothing ever registered. */
 	static uint64 GetVersion_GameThread();

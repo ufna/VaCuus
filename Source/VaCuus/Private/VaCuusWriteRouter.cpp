@@ -5,6 +5,7 @@
 #include "VaCuusBoundModel.h"
 #include "VaCuusDefines.h"
 #include "VaCuusGameBridge.h"
+#include "VaCuusStyleSet.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusView.h"
 
@@ -20,13 +21,15 @@
 
 namespace
 {
-/** One queued crossing: a routed model write, or a `vacuus.emit`. */
+/** One queued crossing: a routed model write, event or allowed material update. */
 struct FVaCuusRoutedItem
 {
 	enum class EKind : uint8
 	{
 		ModelWrite,
 		JsEvent,
+		MaterialScalar,
+		MaterialVector,
 	};
 
 	EKind Kind = EKind::ModelWrite;
@@ -43,6 +46,10 @@ struct FVaCuusRoutedItem
 
 	/** JsEvent only. */
 	TArray<FVaCuusJsKeyValue> Payload;
+
+	// Material only. Name is the validated parameter. Never retain a MID pointer here.
+	uint64 MaterialId = 0;
+	FLinearColor MaterialValue = FLinearColor::Black;
 };
 
 /**
@@ -775,9 +782,15 @@ void FVaCuusWriteRouter::DrainGameThread()
 			}
 			View->OnModelWrite.Broadcast(Item->Name, Item->Path, Item->Value);
 		}
-		else
+		else if (Item->Kind == FVaCuusRoutedItem::EKind::JsEvent)
 		{
 			View->OnJsEvent.Broadcast(Item->Name, Item->Payload);
+		}
+		else
+		{
+			// A key can be rebound while a write is in flight. Never look up by key again.
+			FVaCuusStyleRegistry::ApplyMaterialParameter_GameThread(View->GetOuter(), Item->MaterialId, Item->Name,
+				Item->Kind == FVaCuusRoutedItem::EKind::MaterialVector, Item->MaterialValue);
 		}
 	}
 }
@@ -785,6 +798,26 @@ void FVaCuusWriteRouter::DrainGameThread()
 // ---------------------------------------------------------------------------------------
 // VaCuusGameBridge -- the public face (contracts in Public/VaCuusGameBridge.h)
 // ---------------------------------------------------------------------------------------
+
+bool VaCuusGameBridge::EnqueueMaterialParameter(uint32 ViewId, const FString& Key, const FString& Parameter,
+	bool bVector, const FLinearColor& Value)
+{
+	if (!FVaCuusUIThread::IsInUIThread() || !GRouterRegistered || !FMath::IsFinite(Value.R) ||
+		!FMath::IsFinite(Value.G) || !FMath::IsFinite(Value.B) || !FMath::IsFinite(Value.A)) return false;
+	const auto Snapshot = FVaCuusStyleRegistry::GetInstalledSnapshot();
+	const uint64* Id = Snapshot ? Snapshot->KeyToId.Find(Key) : nullptr;
+	const auto* Allowed = Id ? Snapshot->Writable.Find(*Id) : nullptr;
+	const auto* Param = Allowed ? Allowed->Find(Parameter) : nullptr;
+	if (!Param || Param->bVector != bVector) return false;
+
+	FVaCuusRoutedItem Item;
+	Item.Kind = bVector ? FVaCuusRoutedItem::EKind::MaterialVector : FVaCuusRoutedItem::EKind::MaterialScalar;
+	Item.ViewId = ViewId;
+	Item.MaterialId = *Id;
+	Item.Name = Param->Name;
+	Item.MaterialValue = Value;
+	return EnqueueItem(MoveTemp(Item));
+}
 
 bool VaCuusGameBridge::EnqueueJsEvent(uint32 ViewId, FName EventName, TArray<FVaCuusJsKeyValue>&& Payload)
 {

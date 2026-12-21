@@ -1,6 +1,7 @@
 // Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
 #include "VaCuusLayerPasses.h"
+#include "VaCuusMaterialDraw.h"
 
 #include "CommonRenderResources.h"
 #include "GlobalRenderResources.h"
@@ -302,7 +303,55 @@ void FVaCuusLayerPasses::Composite(int32& Index, FRHIDepthStencilState* DepthSta
 	FSurface Source = Stack.Pop(EAllowShrinking::No);
 	FRHITexture* Input = Source.Color;
 	FRHITexture* MaskTexture = nullptr;
+	// Only adjacent Gaussian passes commute. A material between two blurs must
+	// consume the first result before the next blur starts.
+	const auto RenderStep = [&](float Radius, bool bHorizontal, uint64 MaterialId)
+	{
+		auto& Output = Input == BlurScratch.GetReference() ? FilterScratch : BlurScratch;
+		if (!Output.IsValid())
+		{
+			Output = CreateSurface(RHICmdList, Extent, 1, 0).Color;
+		}
+		RHICmdList.Transition(FRHITransitionInfo(Output, ERHIAccess::SRVMask, ERHIAccess::RTV));
+		FRHIRenderPassInfo Pass(Output, MaterialId ? ERenderTargetActions::Clear_Store : ERenderTargetActions::DontLoad_Store);
+		RHICmdList.BeginRenderPass(Pass, TEXT("VaCuusLayerFilter"));
+		RHICmdList.SetViewport(0, 0, 0, float(Extent.X), float(Extent.Y), 1);
+		RHICmdList.SetScissorRect(false, 0, 0, 0, 0);
+		bool bRendered = true;
+		if (MaterialId)
+		{
+			bRendered = VaCuusMaterialDraw::Filter_RenderThread(RHICmdList, Extent, MaterialId, Input, false);
+		}
+		else
+		{
+			VaCuusLayerPrivate::Draw(RHICmdList, Input, nullptr, Radius, bHorizontal, false,
+				TStaticDepthStencilState<false, CF_Always>::GetRHI(), 0);
+		}
+		RHICmdList.EndRenderPass();
+		RHICmdList.Transition(FRHITransitionInfo(Output, ERHIAccess::RTV, ERHIAccess::SRVMask));
+		if (bRendered)
+		{
+			++NumDrawCalls;
+			Input = Output;
+		}
+	};
+
 	float Variance = 0.0f;
+	const auto FlushBlur = [&](bool bComposite)
+	{
+		const float Sigma = FMath::Min(FMath::Sqrt(Variance), float(FMath::Max(Extent.X, Extent.Y)));
+		Variance = 0;
+		if (Sigma >= 0.25f)
+		{
+			RenderStep(Sigma, true, 0);
+			if (!bComposite)
+			{
+				RenderStep(Sigma, false, 0);
+			}
+		}
+		return Sigma;
+	};
+
 	for (int32 FilterIndex = 0; FilterIndex < Command.FilterCount; ++FilterIndex)
 	{
 		const FVaCuusFilterHandle Handle = FiltersInOrder[Command.FilterOffset + FilterIndex];
@@ -319,29 +368,15 @@ void FVaCuusLayerPasses::Composite(int32& Index, FRHIDepthStencilState* DepthSta
 			{
 				Variance += FMath::Square(Filter->Sigma);
 			}
+			else if (Filter->Kind == EVaCuusFilterKind::Material)
+			{
+				FlushBlur(false);
+				RenderStep(0, false, Filter->MaterialId);
+			}
 		}
 	}
 
-	const float Sigma = FMath::Min(FMath::Sqrt(Variance), float(FMath::Max(Extent.X, Extent.Y)));
-	if (Sigma >= 0.25f)
-	{
-		if (!BlurScratch.IsValid())
-		{
-			BlurScratch = CreateSurface(RHICmdList, Extent, 1, 0).Color;
-		}
-		RHICmdList.Transition(FRHITransitionInfo(BlurScratch, ERHIAccess::SRVMask, ERHIAccess::RTV));
-		FRHIRenderPassInfo Pass(BlurScratch, ERenderTargetActions::DontLoad_Store);
-		RHICmdList.BeginRenderPass(Pass, TEXT("VaCuusLayerBlur"));
-		RHICmdList.SetViewport(0, 0, 0, float(Extent.X), float(Extent.Y), 1);
-		RHICmdList.SetScissorRect(false, 0, 0, 0, 0);
-		VaCuusLayerPrivate::Draw(RHICmdList, Input, nullptr, Sigma, true, false,
-			TStaticDepthStencilState<false, CF_Always>::GetRHI(), 0);
-		++NumDrawCalls;
-		RHICmdList.EndRenderPass();
-		RHICmdList.Transition(FRHITransitionInfo(BlurScratch, ERHIAccess::RTV, ERHIAccess::SRVMask));
-		Input = BlurScratch;
-	}
-
+	const float Sigma = FlushBlur(true);
 	Begin(Index + 1, false, false);
 	VaCuusLayerPrivate::Draw(RHICmdList, Input, MaskTexture, Sigma, false,
 		Command.Blend == EVaCuusBlendMode::Blend, DepthState, StencilRef);

@@ -1048,17 +1048,31 @@ Rml::CompiledFilterHandle FVaCuusRecordingRenderInterface::CompileFilter(const R
 {
 	CheckOwnerThread();
 
-	// THE BLUR-ONLY POLICY (M5 spec §2(d)). RmlUi registers ten filter instancers
-	// (Factory.cpp:216-226); v1 compiles exactly one. Returning 0 is the SAFE refusal by
-	// RmlUi's own contract: RenderManager::CompileFilter wraps the handle into a live
-	// CompiledFilter only when it is nonzero (RenderManager.cpp:274-283), so a zero never
-	// reaches ReleaseFilter (CompiledFilter::Release guards on the invalid handle,
-	// CompiledFilterShader.cpp:14-21) and never lands in a composite's filter list
-	// (AddHandleTo skips the invalid handle, CompiledFilterShader.cpp:6-12). RmlUi then
-	// warns per element ("Could not compile filter on element",
-	// ElementEffects.cpp:155-167) and renders the element with the filter dropped — the
-	// same discipline as an unknown decorator key.
-	//
+	// RmlUi skips a zero handle. Never send the game-thread object to a layer.
+	if (Name == "material")
+	{
+		const Rml::String RawKey = Rml::Get(Parameters, "key", Rml::String());
+		const FString Key(UTF8_TO_TCHAR(RawKey.c_str()));
+		const auto Snapshot = FVaCuusStyleRegistry::GetInstalledSnapshot();
+		const uint64* Id = Snapshot && VaCuusMaterialDraw::IsEnabled() ? Snapshot->KeyToId.Find(Key) : nullptr;
+		if (!Id)
+		{
+			bool bReported = false;
+			RefusedFilterTypes.Add(FString::Printf(TEXT("material(%s)"), *Key), &bReported);
+			if (!bReported)
+			{
+				UE_LOG(LogVaCuus, Warning, TEXT("CompileFilter: material '%s' unavailable. Register its UI style set before loading."), *Key);
+			}
+			return 0;
+		}
+		const FVaCuusFilterHandle Handle = NextFilterHandle++;
+		FVaCuusFilterData& Data = GetPending().NewFilters.Add(Handle);
+		Data.Kind = EVaCuusFilterKind::Material;
+		Data.MaterialId = *Id;
+		(Snapshot->StaticIds.Contains(*Id) ? StaticMaterialFilters : AnimatedMaterialFilters).Add(Handle);
+		return Rml::CompiledFilterHandle(Handle);
+	}
+
 	// "backdrop-opacity" is the one other name, and it is not a filter a stylesheet can
 	// write: the vendored ElementEffects (RmlUi patch #22) compiles it from the element's
 	// own opacity for the write-back composite of a backdrop-filter, under a name no RmlUi
@@ -1087,7 +1101,7 @@ Rml::CompiledFilterHandle FVaCuusRecordingRenderInterface::CompileFilter(const R
 		if (!bAlreadyRefused)
 		{
 			UE_LOG(LogVaCuus, Warning,
-				TEXT("CompileFilter: filter type '%s' is not supported — VaCuus compiles 'blur' only; the effect is dropped per element"),
+				TEXT("CompileFilter: filter type '%s' is not supported — VaCuus compiles 'blur' and 'material'; the effect is dropped per element"),
 				UTF8_TO_TCHAR(Name.c_str()));
 		}
 		return Rml::CompiledFilterHandle(0);
@@ -1118,6 +1132,8 @@ void FVaCuusRecordingRenderInterface::ReleaseFilter(Rml::CompiledFilterHandle Fi
 	// entries, exactly like geometry.
 	if ((Filter & VaCuusMaskFilterBit) == 0)
 	{
+		AnimatedMaterialFilters.Remove(Filter);
+		StaticMaterialFilters.Remove(Filter);
 		GetPending().ReleasedFilters.Add(FVaCuusFilterHandle(Filter));
 	}
 }
@@ -1137,7 +1153,7 @@ Rml::CompiledShaderHandle FVaCuusRecordingRenderInterface::CompileShader(const R
 	// the claim that a zero "kills the whole declaration" is true only at PARSE time for an
 	// unknown decorator TYPE (PropertyParserDecorator.cpp:101-106), which a registered
 	// "shader" with a bad VALUE never reaches. So the zero return IS the per-decorator
-	// refusal, identical in shape to the blur-only filter policy above — and unlike a
+	// refusal, identical in shape to the filter policy above — and unlike a
 	// minted-but-inert handle it records no desc, no draw and no resource traffic for a key
 	// that can never draw. RmlUi's own per-element warning ("Could not generate decorator
 	// element data", ElementEffects.cpp:152-153) names the element; the latched line below
@@ -1282,7 +1298,7 @@ Rml::CompiledShaderHandle FVaCuusRecordingRenderInterface::CompileShader(const R
 			// (see LiveMaterialShaders): the handle is minted below, after every
 			// refusal path is behind us, so record membership via the counter we are
 			// about to mint. NextShaderHandle is the handle this desc gets.
-			LiveMaterialShaders.Add(NextShaderHandle);
+			(Snapshot->StaticIds.Contains(*StableId) ? StaticMaterialShaders : LiveMaterialShaders).Add(NextShaderHandle);
 		}
 		else
 		{
@@ -1344,6 +1360,7 @@ void FVaCuusRecordingRenderInterface::RenderShader(Rml::CompiledShaderHandle Sha
 	// the same reason: the forced republish is owed to what this frame DREW, not to what is
 	// merely compiled. One set lookup per shader draw, and a miss is the normal case --
 	// gradients are not materials and are not in this table.
+	bDrewStaticMaterial |= StaticMaterialShaders.Contains(Command.Shader);
 	if (LiveMaterialShaders.Contains(Command.Shader))
 	{
 		MaterialShadersDrawnThisFrame.Add(Command.Shader);
@@ -1364,6 +1381,7 @@ void FVaCuusRecordingRenderInterface::ReleaseShader(Rml::CompiledShaderHandle Sh
 	// The other edge of the view's forced-republish flag: the last live material
 	// released (document closed, decorator restyled away) puts the idle gate back in
 	// charge — a view that stopped drawing materials must be able to go idle again.
+	StaticMaterialShaders.Remove(FVaCuusShaderHandle(Shader));
 	LiveMaterialShaders.Remove(FVaCuusShaderHandle(Shader));
 }
 
@@ -1405,7 +1423,7 @@ void FVaCuusRecordingRenderInterface::CompositeLayers(Rml::LayerHandle Source, R
 	// variable-length record. Zero handles cannot arrive here: every list RmlUi builds
 	// goes through CompiledFilter::AddHandleTo, which skips the invalid handle
 	// (CompiledFilterShader.cpp:6-12; list assembly at ElementEffects.cpp:292-294), so a
-	// refused non-blur filter reaches this composite as an ABSENCE, not a zero.
+	// refused filter reaches this composite as an ABSENCE, not a zero.
 	//
 	// Appending to CompositeFilters cannot invalidate the Commands ref: two different
 	// arrays.
@@ -1419,6 +1437,15 @@ void FVaCuusRecordingRenderInterface::CompositeLayers(Rml::LayerHandle Source, R
 	for (const Rml::CompiledFilterHandle FilterHandle : Filters)
 	{
 		Buffer.CompositeFilters.Add(FVaCuusFilterHandle(FilterHandle));
+		// Backdrop passes already run every Slate frame. Ordinary filters live in the cached RT.
+		if (Command.DestLayer == 0 || Command.SourceLayer != 0)
+		{
+			bDrewStaticMaterial |= StaticMaterialFilters.Contains(FilterHandle);
+			if (AnimatedMaterialFilters.Contains(FilterHandle))
+			{
+				MaterialShadersDrawnThisFrame.Add(FilterHandle);
+			}
+		}
 	}
 }
 
@@ -1547,6 +1574,7 @@ void FVaCuusRecordingRenderInterface::BeginFrame(FIntPoint ViewSize)
 	// frame actually draws. See ExternalTexturesDrawnThisFrame.
 ExternalTexturesDrawnThisFrame.Reset();
 	MaterialShadersDrawnThisFrame.Reset();
+	bDrewStaticMaterial = false;
 
 	// Top of the frame, before any RmlUi call: a payload installed here is part of
 	// this frame's resource delta, so it publishes with this frame. KEPT even though the
@@ -1677,12 +1705,25 @@ bool FVaCuusRecordingRenderInterface::WaitForTextureDecodes(FTimespan Timeout)
 }
 #endif
 
+bool FVaCuusRecordingRenderInterface::StaticMaterialsChanged() const
+{
+	if (!bDrewStaticMaterial)
+	{
+		return false;
+	}
+	// A pending editor shader can miss the first draw. Retry when the render
+	// thread signals a miss, or a registry change invalidates a cached brush.
+	const auto Snapshot = FVaCuusStyleRegistry::GetInstalledSnapshot();
+	return (Snapshot ? Snapshot->Version : 0) != LastStaticVersion ||
+		VaCuusMaterialDraw::GetShaderMissCount() != LastStaticMissCount;
+}
+
 bool FVaCuusRecordingRenderInterface::CanSleep() const
 {
 	// BeginFrame clears the drawn sets. Consult the previous record while they still identify
 	// material and texture draws whose pixels can change outside RmlUi.
 	return CVarVaCuusIdleGate.GetValueOnAnyThread() != 0 && !Pending && InFlightTextures.IsEmpty() &&
-		MaterialShadersDrawnThisFrame.IsEmpty() && ExternalTexturesDrawnThisFrame.IsEmpty();
+		MaterialShadersDrawnThisFrame.IsEmpty() && ExternalTexturesDrawnThisFrame.IsEmpty() && !StaticMaterialsChanged();
 }
 
 TUniquePtr<FVaCuusCommandBuffer> FVaCuusRecordingRenderInterface::EndFrameAndPublish()
@@ -1821,7 +1862,7 @@ TUniquePtr<FVaCuusCommandBuffer> FVaCuusRecordingRenderInterface::EndFrameAndPub
 		EngineFrame != LastExternalRepublishFrame;
 
 	if (bGateEnabled && Generation > 0 && ContentHash == LastPublishedContentHash && !bHasResourceTraffic &&
-		!bMaterialForcedRepublish && !bExternalForcedRepublish)
+		!bMaterialForcedRepublish && !bExternalForcedRepublish && !StaticMaterialsChanged())
 	{
 		// A skipped frame consumes NO generation: Generation is documented as a
 		// strictly increasing PUBLISH counter and ShouldConsume treats a repeat as
@@ -1849,6 +1890,13 @@ TUniquePtr<FVaCuusCommandBuffer> FVaCuusRecordingRenderInterface::EndFrameAndPub
 				Use->LastPublishedDirtyCounter = FVaCuusTextureRegistry::GetDirtyCounter_UIThread(Use->StableId);
 			}
 		}
+	}
+
+	if (bDrewStaticMaterial)
+	{
+		const auto Snapshot = FVaCuusStyleRegistry::GetInstalledSnapshot();
+		LastStaticVersion = Snapshot ? Snapshot->Version : 0;
+		LastStaticMissCount = VaCuusMaterialDraw::GetShaderMissCount();
 	}
 
 	if (bMaterialLive)

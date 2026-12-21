@@ -1,0 +1,67 @@
+<rml>
+<head>
+    <title>Northbound / Material Lab</title>
+    <link type="text/rcss" href="../Features/stage.rcss"/>
+    <link type="text/rcss" href="lab.rcss"/>
+    <script src="lab.js"></script>
+</head>
+<body>
+<div id="stage">
+    <!-- In portrait the stage crops the landscape to its central summit. -->
+    <img id="peaks" class="fill" src="../Northbound/summit.png" alt="" data-layout-ignore=""/>
+    <div id="shade" class="fill"/>
+    <div id="grid" class="fill"/>
+    <div id="bloom" class="halo"/>
+    <div id="afterglow" class="halo"/>
+    <!-- The rotating SVG's transparent corners can extend outside the canvas. -->
+    <svg id="dial" src="dial.svg" data-layout-ignore=""/>
+    <div id="sample">
+        <div id="plate-0" class="plate plasma"/>
+        <div id="plate-1" class="plate holo"/>
+        <div id="plate-2" class="plate frost"/>
+        <div id="plate-3" class="plate shield"/>
+        <div id="plate-4" class="plate loot">
+            <img id="relic" src="../Northbound/gear.png" rect="0 0 512 512" alt="Solar compass"/>
+        </div>
+        <div id="plate-5" class="plate liquid"/>
+    </div>
+    <div id="north" class="tick"/>
+    <div id="south" class="tick"/>
+    <div id="east" class="tick"/>
+    <div id="west" class="tick"/>
+
+    <svg id="crest" src="../Northbound/crest.svg"/>
+    <div id="series" class="label">NORTHBOUND</div>
+    <div id="section">MATERIAL LAB</div>
+    <div id="sample-index" class="label">01 / 06</div>
+    <div id="sample-rule"/>
+    <div id="name">PLASMA CORE</div>
+    <div id="detail">Six magnetic filaments spin around a molten core.</div>
+    <div id="source"><span>decorator:</span><span id="key">shader(lab-plasma)</span>;</div>
+    <div id="power-label" class="label">POWER</div>
+    <input id="power" type="range" min="0" max="100" step="1" value="72" aria-label="Material power" aria-valuetext="72%"/>
+    <div id="power-value">72%</div>
+    <div id="tint-label" class="label">TINT</div>
+    <button id="ember" class="swatch" aria-label="Ember tint"><div/></button>
+    <button id="polar" class="swatch" aria-label="Polar tint"><div/></button>
+    <button id="azure" class="swatch" aria-label="Azure tint"><div/></button>
+    <button id="ultra" class="swatch" aria-label="Ultraviolet tint"><div/></button>
+    <button id="gold" class="swatch" aria-label="Sunrise tint"><div/></button>
+    <button id="jade" class="swatch" aria-label="Jade tint"><div/></button>
+    <button id="prism" class="action">PRISM FILTER   OFF</button>
+    <button id="tour" class="action">STOP TOUR</button>
+
+    <div id="deck-title" class="label">UI MATERIALS</div>
+    <div id="deck-rule"><div id="timer"/></div>
+    <div id="hint" class="label">SELECT   /   1 — 6</div>
+    <div id="deck">
+        <button id="plasma" class="tile" aria-label="Plasma Core"><div class="tile-art plasma"/><div class="tile-name">PLASMA</div></button>
+        <button id="holo" class="tile" aria-label="Holographic Inventory"><div class="tile-art holo"/><div class="tile-name">HOLO</div></button>
+        <button id="frost" class="tile" aria-label="Frostbite"><div class="tile-art frost"/><div class="tile-name">FROST</div></button>
+        <button id="shield" class="tile" aria-label="Shield Impact"><div class="tile-art shield"/><div class="tile-name">SHIELD</div></button>
+        <button id="loot" class="tile" aria-label="Legendary Loot"><div class="tile-art loot"/><div class="tile-name">LOOT</div></button>
+        <button id="liquid" class="tile" aria-label="Liquid Energy"><div class="tile-art liquid"/><div class="tile-name">LIQUID</div></button>
+    </div>
+</div>
+</body>
+</rml>

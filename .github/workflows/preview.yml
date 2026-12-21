@@ -9,6 +9,8 @@ on:
       - '!Tools/Preview/package-macos.py'
       - 'Source/ThirdParty/**'
       - 'Source/VaCuusRml/**'
+      - 'Source/VaCuus/Internal/VaCuusMaterial*.h'
+      - 'Source/VaCuus/Private/VaCuusMaterialBoxDecorator.cpp'
       - 'Content/DevUI/**'
 
 permissions:

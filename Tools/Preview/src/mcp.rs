@@ -60,6 +60,10 @@ const OPERATIONS: &[(&str, &str)] = &[
     ),
     ("views", "List running UI views and their sizes"),
     (
+        "materials",
+        "List registered UI materials and their exposed parameter defaults",
+    ),
+    (
         "tree",
         "Read the top visible document, text, focus and boxes",
     ),
@@ -95,7 +99,7 @@ impl Server {
             for &(name, description) in OPERATIONS {
                 let mut properties = json!({});
                 let mut required = vec![];
-                if !matches!(name, "views" | "screenshot") {
+                if !matches!(name, "views" | "screenshot" | "materials") {
                     properties["view"] = json!({"type":"integer","minimum":1,"maximum":u32::MAX});
                 }
                 if name == "record_start" {

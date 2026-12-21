@@ -10,6 +10,8 @@ on:
       - '!Tools/Preview/windows.*'
       - 'Source/ThirdParty/**'
       - 'Source/VaCuusRml/**'
+      - 'Source/VaCuus/Internal/VaCuusMaterial*.h'
+      - 'Source/VaCuus/Private/VaCuusMaterialBoxDecorator.cpp'
       - 'Content/DevUI/**'
 
 permissions:

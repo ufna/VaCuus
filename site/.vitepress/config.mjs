@@ -173,7 +173,10 @@ export default defineConfig({
             { text: '3D items and Niagara', link: '/docs/scene-integration' },
             { text: 'Localization', link: '/docs/localization' },
             { text: 'SVG and Lottie', link: '/docs/vector-assets' },
-            { text: 'Materials, Focus and Layout', link: '/docs/ui-recipes' }
+            { text: 'Native Unreal materials', link: '/docs/native-materials' },
+            { text: 'Material Lab', link: '/docs/material-lab' },
+            { text: 'Material controls and catalog', link: '/docs/material-controls' },
+            { text: 'Nine-slice, Focus and Layout', link: '/docs/ui-recipes' }
           ]
         }
       ]

@@ -23,6 +23,7 @@
 
 <p align="center">
   <a href="docs/buyer/setup.md">Get started</a> &nbsp;|&nbsp;
+  <a href="docs/buyer/native-materials.md">Unreal materials</a> &nbsp;|&nbsp;
   <a href="#features">Features</a> &nbsp;|&nbsp;
   <a href="#measured-not-promised">Performance</a> &nbsp;|&nbsp;
   <a href="https://vacuus.ufna.dev/">Website</a> &nbsp;|&nbsp;
@@ -59,6 +60,26 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > Android and iOS, with consoles on request. [WebGPU on UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59)
 > is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
+
+## Native Unreal materials in CSS
+
+Drive a shield from health, animate a hologram or apply one spectral filter to a whole panel.
+Register a **User Interface** material under a key and reference it in RCSS.
+
+```css
+#shield { decorator: shader(hud-shield); }
+```
+
+[![Material Lab in Unreal Engine 5.9 with a plasma core, power slider and six material samples](docs/marketing/readme/lab.webp)](https://vacuus.ufna.dev/#materials)
+
+[Watch 30 seconds in Unreal](https://vacuus.ufna.dev/#materials) or run `vacuus.Feature lab` in a development game.
+Use `vacuus.Feature prism` to compare the same material on UI pixels and on the 3D scene.
+
+**On master** — [Material Lab](docs/buyer/material-lab.md), [group and backdrop filters](docs/buyer/native-materials.md),
+static brushes and [script controls](docs/buyer/material-controls.md) require the source build.
+Agents can query `vacuus_materials` over MCP to discover keys, exposed parameters and defaults.
+[Preview](docs/buyer/preview.md) approximates the samples with presets. Verify the final graph in Unreal.
+The 2.4.1 archives already support `shader` and [nine-slice frames](docs/buyer/ui-recipes.md).
 
 ## Fixed in VaCuus 2.4.1
 
@@ -273,6 +294,7 @@ The reference-HUD baseline above was measured before vector support. See
 | [`docs/buyer/gotchas.md`](docs/buyer/gotchas.md) | Every recorded surprise, numbered. Read before your first authoring day — most of them cost someone a debugging session already. |
 | [`docs/buyer/rcss-matrix.md`](docs/buyer/rcss-matrix.md) | The exact supported RCSS surface, generated from the vendored RmlUi this plugin ships. RCSS is not CSS; this page is the difference. |
 | [`docs/buyer/vector-assets.md`](docs/buyer/vector-assets.md) | SVG files, inline SVG, SVG decorators and Lottie animation, with resource paths and cost. |
+| [`docs/buyer/native-materials.md`](docs/buyer/native-materials.md) | Draw UI materials, expose named controls to agents and filter panels or live backdrops. |
 | [`docs/buyer/ui-recipes.md`](docs/buyer/ui-recipes.md) | Scalable Unreal material frames, script focus, measured label sizes and independent touch gestures. |
 | [`docs/buyer/perf-guide.md`](docs/buyer/perf-guide.md) | The budgets, the measured numbers, and the idioms that keep a HUD inside them. |
 | [`docs/buyer/ai-guide.md`](docs/buyer/ai-guide.md) | **If an AI agent writes your UI.** How to edit the interface, render it, and verify each state from source. `AGENTS.md` beside this file is the short version an agent finds on its own. |

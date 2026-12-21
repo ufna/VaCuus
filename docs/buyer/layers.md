@@ -32,7 +32,11 @@ the mask on the child leaves the card's shadow intact.
 | Soft inner edge | `box-shadow: inset 2px 2px 8px #00000088` | Shadow clipped to the padding box |
 | Fade an element and its children | `mask-image: linear-gradient(to right, #FFFFFF, #FFFFFF00)` | Opacity follows the mask's alpha |
 | Soften an entire subtree | `filter: blur(4px)` | Gaussian blur of the element's own pixels |
+| Apply a UI material to a group | `filter: material(lab-prism)` | The element and all its descendants as a single texture |
+| Apply a UI material to the scene | `backdrop-filter: material(lab-prism)` | The live scene inside a Slate panel |
 | Frosted glass in Slate | `backdrop-filter: blur(4px)` | The live scene behind the panel |
+
+See [Native Unreal materials](native-materials.md) for registration, filter order and how to read the input pixels.
 
 A mask uses decorator syntax. Opaque black and white both pass the full image.
 Use an alpha ramp for a fade. Nested masks multiply alpha, so two half-opacity

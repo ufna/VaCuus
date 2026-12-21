@@ -34,7 +34,8 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
    - *Rejected at parse* → a warning names the file and line. An unsupported timing
      function such as `steps(4)` discards the entire transition declaration.
    - *Parsed, then skipped* → a filter like `grayscale` parses, but the renderer
-     warns and skips it. Only `blur` is supported for element and backdrop filters.
+     warns and skips it. Use `blur(...)` or a registered [Unreal material](native-materials.md) with `material(key)`.
+     Query `vacuus_materials` for names and parameters before generating effects.
    - *Invalid substitution* → a missing variable without a fallback or incompatible
      units can invalidate an otherwise valid declaration. Inspect resolved values
      with `preview --styles`.

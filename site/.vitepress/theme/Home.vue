@@ -10,6 +10,7 @@ import BasecampTour from './BasecampTour.vue'
 import CaptureGrid from './CaptureGrid.vue'
 import Workflow from './Workflow.vue'
 import Platforms from './Platforms.vue'
+import MaterialLab from './MaterialLab.vue'
 import Expedition from './Expedition.vue'
 import FrameTrace from './FrameTrace.vue'
 import './demos.css'
@@ -40,7 +41,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
           UI plugin
         </div>
         <h1><em>AI-first</em> <span>Game UI</span></h1>
-        <p>Describe a HUD or menu. Your agent writes the <strong>HTML &amp; CSS</strong>, previews the result and <a href="/docs/agent-tools#replay-in-unreal">tests it in Unreal</a>.</p>
+        <p>Describe a HUD. Your agent writes <strong>HTML &amp; CSS</strong>, connects <a href="#materials">Unreal materials</a> and tests the result in your game.</p>
         <div class="buttons">
           <a class="cta" href="/play/" target="_blank" rel="noopener"><Icon name="pad" /> Play demo</a>
           <button type="button" class="cta ghost" @click="open('basecamp')"><Icon name="play" :size="16" />Watch tour <span>0:22</span></button>
@@ -68,6 +69,7 @@ const platforms = [['windows','Windows'],['apple','macOS'],['linux','Linux'],['a
     </div>
   </div>
 
+  <MaterialLab />
   <Expedition />
   <BasecampTour />
 

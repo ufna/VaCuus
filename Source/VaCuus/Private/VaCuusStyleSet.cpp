@@ -6,6 +6,13 @@
 #include "VaCuusDefines.h"
 #include "VaCuusCoreCompat.h"
 #include "VaCuusUIThread.h"
+#include "VaCuusSubsystem.h"
+
+#include "Dom/JsonObject.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/Package.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
+#include "Serialization/JsonSerializer.h"
 
 #include "MaterialDomain.h"
 #include "MaterialShared.h"
@@ -24,6 +31,10 @@ struct FVaCuusStyleEntry
 	FString Key;
 	TStrongObjectPtr<UMaterialInterface> Material;
 	uint64 StableId = 0;
+	bool bStatic = false;
+	TWeakObjectPtr<UVaCuusSubsystem> Writer;
+	TMap<FString, FVaCuusStyleSnapshot::FParameter> Writable;
+	TSharedPtr<FJsonObject> Catalog;
 
 	/** Which asset registered it — the unregistration unit. Weak: the roots are per entry. */
 	TWeakObjectPtr<UVaCuusStyleSet> Owner;
@@ -81,6 +92,7 @@ void RepublishAll()
 	TSharedRef<FVaCuusStyleSnapshot> Snapshot = MakeShared<FVaCuusStyleSnapshot>();
 	Snapshot->Version = GVersion;
 	Snapshot->KeyToId.Reserve(GEntries.Num());
+	TSharedRef<FJsonObject> Materials = MakeShared<FJsonObject>();
 
 	TArray<TPair<uint64, const FMaterialRenderProxy*>> Mirror;
 	Mirror.Reserve(GEntries.Num());
@@ -88,6 +100,15 @@ void RepublishAll()
 	for (const FVaCuusStyleEntry& Entry : GEntries)
 	{
 		Snapshot->KeyToId.Add(Entry.Key, Entry.StableId);
+		Materials->SetObjectField(Entry.Key, Entry.Catalog);
+		if (!Entry.Writable.IsEmpty())
+		{
+			Snapshot->Writable.Add(Entry.StableId, Entry.Writable);
+		}
+		if (Entry.bStatic)
+		{
+			Snapshot->StaticIds.Add(Entry.StableId);
+		}
 
 		// GetRenderProxy is game-thread API; the pointer stays valid while the entry's
 		// TStrongObjectPtr roots the material — the proxy dies via a render command the
@@ -97,6 +118,12 @@ void RepublishAll()
 		Mirror.Emplace(Entry.StableId, Entry.Material->GetRenderProxy());
 	}
 
+	Materials->Values.KeySort([](const auto& A, const auto& B) { return FCString::Strcmp(*A, *B) < 0; });
+	const auto Root = MakeShared<FJsonObject>();
+	Root->SetNumberField(TEXT("version"), 1);
+	Root->SetObjectField(TEXT("materials"), Materials);
+	auto JsonWriter = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Snapshot->CatalogJson);
+	FJsonSerializer::Serialize(Root, JsonWriter);
 	GCurrentSnapshot = Snapshot;
 
 	ENQUEUE_RENDER_COMMAND(VaCuusStyleMirror)(
@@ -233,9 +260,84 @@ UMaterialInterface* ValidateEntry(const FString& Key, UMaterialInterface* Materi
 
 	return Material;
 }
+// Parameter metadata is resolved before the entry becomes visible to either consumer.
+// Keep registration defaults stable across unrelated registry publications and live MID edits.
+bool PrepareMaterial(FVaCuusStyleEntry& Entry, UMaterialInterface* Source,
+	const FVaCuusMaterialControls& Controls, UVaCuusSubsystem* Writer)
+{
+	check(IsInGameThread());
+	const bool bManaged = !Controls.Scalars.IsEmpty() || !Controls.Vectors.IsEmpty();
+	if (bManaged && (Entry.bStatic || !Writer || Source->IsA<UMaterialInstanceDynamic>()))
+	{
+		UE_LOG(LogVaCuus, Error, TEXT("StyleSet: '%s' needs a non-static material or constant instance and a registering subsystem for parameter controls"), *Entry.Key);
+		return false;
+	}
+	Entry.Catalog = MakeShared<FJsonObject>();
+	Entry.Catalog->SetStringField(TEXT("asset"), Source->GetPathName());
+	Entry.Catalog->SetStringField(TEXT("description"), Controls.Description);
+	Entry.Catalog->SetBoolField(TEXT("static"), Entry.bStatic);
+	if (!Controls.PreviewEffect.IsEmpty() || !Controls.PreviewColor.IsEmpty())
+	{
+		auto Preview = MakeShared<FJsonObject>();
+		if (!Controls.PreviewEffect.IsEmpty()) Preview->SetStringField(TEXT("effect"), Controls.PreviewEffect);
+		if (!Controls.PreviewColor.IsEmpty()) Preview->SetStringField(TEXT("color"), Controls.PreviewColor);
+		Entry.Catalog->SetObjectField(TEXT("preview"), Preview);
+	}
+	const auto Parameters = MakeShared<FJsonObject>();
+	Entry.Catalog->SetObjectField(TEXT("parameters"), Parameters);
+	TSet<FName> Names;
+	for (const bool bVector : {false, true})
+	{
+		for (const auto& Pair : bVector ? Controls.Vectors : Controls.Scalars)
+		{
+			const FName Name = Pair.Key.Len() < NAME_SIZE ? FName(*Pair.Key) : NAME_None;
+			const FHashedMaterialParameterInfo Info(Name);
+			FLinearColor Value = FLinearColor::Black;
+			if (Name.IsNone() || Names.Contains(Name) ||
+				!(bVector ? Source->GetVectorParameterValue(Info, Value) : Source->GetScalarParameterValue(Info, Value.R)) ||
+				!FMath::IsFinite(Value.R) || !FMath::IsFinite(Value.G) || !FMath::IsFinite(Value.B) || !FMath::IsFinite(Value.A))
+			{
+				UE_LOG(LogVaCuus, Error, TEXT("StyleSet: '%s' has invalid, missing or duplicate %s parameter '%s'"),
+					*Entry.Key, bVector ? TEXT("vector") : TEXT("scalar"), *Pair.Key);
+				return false;
+			}
+			Names.Add(Name);
+			Entry.Writable.Add(Pair.Key, FVaCuusStyleSnapshot::FParameter{Name, bVector});
+			const auto Parameter = MakeShared<FJsonObject>();
+			Parameter->SetStringField(TEXT("description"), Pair.Value);
+			Parameter->SetStringField(TEXT("type"), bVector ? TEXT("vector") : TEXT("scalar"));
+			if (bVector)
+			{
+				TArray<TSharedPtr<FJsonValue>> Channels;
+				for (const float Channel : {Value.R, Value.G, Value.B, Value.A})
+				{
+					Channels.Add(MakeShared<FJsonValueNumber>(Channel));
+				}
+				Parameter->SetArrayField(TEXT("default"), Channels);
+			}
+			else
+			{
+				Parameter->SetNumberField(TEXT("default"), Value.R);
+			}
+			Parameters->SetObjectField(Pair.Key, Parameter);
+		}
+	}
+	Parameters->Values.KeySort([](const auto& A, const auto& B) { return FCString::Strcmp(*A, *B) < 0; });
+	if (bManaged)
+	{
+		Source = UMaterialInstanceDynamic::Create(Source, GetTransientPackage());
+		if (!Source)
+		{
+			UE_LOG(LogVaCuus, Error, TEXT("StyleSet: cannot create material instance for '%s'"), *Entry.Key);
+			return false;
+		}
+	}
+	Entry.Material = TStrongObjectPtr<UMaterialInterface>(Source);
+	return true;
+}
 } // namespace
 
-int32 FVaCuusStyleRegistry::RegisterStyleSet(UVaCuusStyleSet* StyleSet)
+int32 FVaCuusStyleRegistry::RegisterStyleSet(UVaCuusStyleSet* StyleSet, UVaCuusSubsystem* Writer)
 {
 	check(IsInGameThread());
 
@@ -265,11 +367,15 @@ int32 FVaCuusStyleRegistry::RegisterStyleSet(UVaCuusStyleSet* StyleSet)
 			continue;
 		}
 
-		FVaCuusStyleEntry& Entry = GEntries.AddDefaulted_GetRef();
+		FVaCuusStyleEntry Entry;
 		Entry.Key = Pair.Key;
-		Entry.Material = TStrongObjectPtr<UMaterialInterface>(Material);
-		Entry.StableId = GNextStableId++;
+		Entry.bStatic = StyleSet->StaticMaterials.Contains(Pair.Key);
 		Entry.Owner = StyleSet;
+		// All siblings leave with the writer, including read-only decorations from the same set.
+		if (!StyleSet->MaterialControls.IsEmpty()) Entry.Writer = Writer;
+		if (!PrepareMaterial(Entry, Material, StyleSet->MaterialControls.FindRef(Pair.Key), Writer)) continue;
+		Entry.StableId = GNextStableId++;
+		GEntries.Add(MoveTemp(Entry));
 		++NumAccepted;
 	}
 
@@ -282,21 +388,16 @@ int32 FVaCuusStyleRegistry::RegisterStyleSet(UVaCuusStyleSet* StyleSet)
 	return NumAccepted;
 }
 
-void FVaCuusStyleRegistry::UnregisterStyleSet(UVaCuusStyleSet* StyleSet)
+namespace
+{
+void ReleaseStyles(const UObject& Owner, TFunctionRef<bool(const FVaCuusStyleEntry&)> Matches)
 {
 	check(IsInGameThread());
-
-	if (!StyleSet)
-	{
-		return;
-	}
 
 	FVaCuusPendingRelease Pending;
 	for (int32 Index = GEntries.Num() - 1; Index >= 0; --Index)
 	{
-		// A stale Owner (the asset itself was GC'd) matches nothing; its entries stay
-		// until Shutdown — by design, since nothing can name them for unregistration.
-		if (GEntries[Index].Owner.Get() == StyleSet)
+		if (Matches(GEntries[Index]))
 		{
 			Pending.Roots.Add(MoveTemp(GEntries[Index].Material));
 			GEntries.RemoveAt(Index);
@@ -305,7 +406,7 @@ void FVaCuusStyleRegistry::UnregisterStyleSet(UVaCuusStyleSet* StyleSet)
 
 	if (Pending.Roots.Num() == 0)
 	{
-		UE_LOG(LogVaCuus, Verbose, TEXT("UnregisterStyleSet('%s'): nothing registered under it"), *StyleSet->GetPathName());
+		UE_LOG(LogVaCuus, Verbose, TEXT("UnregisterStyleSet('%s'): nothing registered under it"), *Owner.GetPathName());
 		return;
 	}
 
@@ -322,7 +423,70 @@ void FVaCuusStyleRegistry::UnregisterStyleSet(UVaCuusStyleSet* StyleSet)
 	UE_LOG(LogVaCuus, Log,
 		TEXT("UnregisterStyleSet('%s'): %d entr%s removed, snapshot v%llu (%d live; live draws naming the removed keys ")
 		TEXT("now skip with a latched log)"),
-		*StyleSet->GetPathName(), NumRemoved, NumRemoved == 1 ? TEXT("y") : TEXT("ies"), GVersion, GEntries.Num());
+		*Owner.GetPathName(), NumRemoved, NumRemoved == 1 ? TEXT("y") : TEXT("ies"), GVersion, GEntries.Num());
+}
+} // namespace
+
+void FVaCuusStyleRegistry::UnregisterStyleSet(UVaCuusStyleSet* StyleSet, UVaCuusSubsystem* Requester)
+{
+	check(IsInGameThread());
+	if (!StyleSet) return;
+	ReleaseStyles(*StyleSet, [StyleSet, Requester](const FVaCuusStyleEntry& Entry)
+	{
+		return Entry.Owner.Get() == StyleSet &&
+			(!Requester || Entry.Writer.IsExplicitlyNull() || Entry.Writer.Get() == Requester);
+	});
+}
+
+void FVaCuusStyleRegistry::UnregisterWriter_GameThread(UVaCuusSubsystem* Writer)
+{
+	check(IsInGameThread());
+	if (!Writer) return;
+	ReleaseStyles(*Writer, [Identity = TWeakObjectPtr<UVaCuusSubsystem>(Writer)](const FVaCuusStyleEntry& Entry)
+	{
+		return Entry.Writer.HasSameIndexAndSerialNumber(Identity);
+	});
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+const UMaterialInterface* FVaCuusStyleRegistry::GetRegisteredMaterialForTest_GameThread(const FString& Key)
+{
+	check(IsInGameThread());
+	for (const auto& Entry : GEntries)
+	{
+		if (Entry.Key == Key) return Entry.Material.Get();
+	}
+	return nullptr;
+}
+#endif
+
+FString FVaCuusStyleRegistry::GetMaterialCatalogJson_GameThread()
+{
+	check(IsInGameThread());
+	return GCurrentSnapshot ? GCurrentSnapshot->CatalogJson : TEXT("{\"version\":1,\"materials\":{}}");
+}
+
+bool FVaCuusStyleRegistry::ApplyMaterialParameter_GameThread(
+	const UObject* Writer, uint64 Id, FName Parameter, bool bVector, const FLinearColor& Value)
+{
+	check(IsInGameThread());
+	if (!Writer || !FMath::IsFinite(Value.R) || !FMath::IsFinite(Value.G) ||
+		!FMath::IsFinite(Value.B) || !FMath::IsFinite(Value.A)) return false;
+	for (const auto& Entry : GEntries)
+	{
+		if (Entry.StableId != Id) continue;
+		if (Entry.Writer.Get() != Writer) return false;
+		for (const auto& Pair : Entry.Writable)
+		{
+			if (Pair.Value.Name != Parameter || Pair.Value.bVector != bVector) continue;
+			auto* Instance = CastChecked<UMaterialInstanceDynamic>(Entry.Material.Get());
+			if (bVector) Instance->SetVectorParameterValue(Parameter, Value);
+			else Instance->SetScalarParameterValue(Parameter, Value.R);
+			return true;
+		}
+		return false;
+	}
+	return false;
 }
 
 uint64 FVaCuusStyleRegistry::GetVersion_GameThread()

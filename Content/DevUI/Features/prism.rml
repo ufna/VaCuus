@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <title>Northbound / Prism field test</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+body { background-color: #0000; }
+#shade { decorator:linear-gradient(180deg,#06112edc,#06112e10 41%,#06112e29 58%,#06112ee6); }
+#mark { left:96px;top:65px;color:#8ef7ff; }
+#name { left:89px;top:85px;font-size:110px; }
+#group { left:98px;top:289px;width:650px;height:370px;filter:material(lab-prism); }
+#tile { width:100%;height:100%;background-color:#0a1c39eb;border:2px #6bffff;border-radius:32px; }
+#charge { width:260px;height:260px;left:32px;top:49px;decorator:shader(lab-liquid); }
+#level { left:297px;top:74px;font-size:117px; }
+#battery { left:307px;top:218px;color:#c6ffff; }
+#lens { left:850px;top:289px;width:650px;height:370px;backdrop-filter:material(lab-prism);border:2px #c4f6ff;border-radius:32px; }
+#line { left:1174px;top:322px;width:2px;height:304px;background-color:#eeffff5a; }
+#scope { left:1023px;top:473px;width:304px;height:2px;background-color:#eeffff5a; }
+.caption { width:650px;top:697px;text-align:center; }
+.code { width:650px;top:765px;font-size:20px;letter-spacing:1px;color:#7ce6ff;text-align:center; }
+.a { left:98px; }
+.b { left:850px; }
+    </style>
+    <script src="stage.js"></script>
+</head>
+<body><div id="stage">
+    <div id="shade" class="fill"/>
+    <div id="mark" class="label">NORTHBOUND / MATERIAL LAB</div>
+    <div id="name">PRISM FIELD TEST</div>
+    <div id="group">
+        <div id="tile"/>
+        <div id="charge"/>
+        <div id="level">72%</div>
+        <div id="battery" class="label">RESERVE CELL</div>
+    </div>
+    <div id="lens"/><div id="line"/><div id="scope"/>
+    <div class="caption a">UI GROUP</div>
+    <div class="caption b">LIVE SCENE</div>
+    <div class="label code a">filter: material(lab-prism)</div>
+    <div class="label code b">backdrop-filter: material(lab-prism)</div>
+</div></body>
+</rml>

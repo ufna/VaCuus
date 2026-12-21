@@ -48,3 +48,28 @@ export function useBinding(action: string | undefined, device: string, model = '
 	if (!matching?.length) return undefined;
 	return matching.find(b => b.key) ?? matching[0];
 }
+
+type MaterialValue = number | readonly [number, number, number, number];
+
+/** Push the initial value and subsequent changes. Return the unsubscribe function for effect cleanup. */
+export function bindMaterialParameter(
+	modelName: string, key: string, parameter: string, read: (model: Model) => MaterialValue | null | undefined,
+): () => void {
+	const model = vacuus.model(modelName);
+	let previous: MaterialValue | undefined;
+	function apply() {
+		const value = read(model);
+		if (typeof value === 'number') {
+			if (Number.isFinite(value) && value !== previous && vacuus.setMaterialScalar(key, parameter, value)) {
+				previous = value;
+			}
+			return;
+		}
+		if (!value || value.length !== 4 || !value.every(Number.isFinite)) return;
+		const last = previous;
+		if (last && typeof last !== 'number' && value.every((v, i) => last[i] === v)) return;
+		if (vacuus.setMaterialVector(key, parameter, ...value)) previous = [...value];
+	}
+	apply();
+	return vacuus.onModelChange(modelName, apply);
+}

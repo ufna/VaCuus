@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VaCuus / Native Unreal materials</title>
+  <link rel="stylesheet" href="base.css">
+  <style>
+    @font-face { font-family: Barlow; font-weight: 900; font-style: italic; src: url('/site/public/fonts/barlow-condensed-black-italic.woff2'); }
+    body { font-family: Archivo, sans-serif; color: #fafaff; background: radial-gradient(ellipse at 86% 34%,#252657, transparent 56%),#060e1e; }
+    body::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(90deg, #5db0f110 1px, transparent 1px),linear-gradient(#5db0f110 1px,transparent 1px); background-size: 64px 64px; }
+    main { position: absolute; inset: 65px 80px; display: grid; grid-template-rows: 77px 1fr 71px; }
+    header, footer { display: flex; align-items: center; gap: 30px; text-transform: uppercase; letter-spacing: 3px; font: 600 24px "IBM Plex Mono", monospace; color: #aec5e4; }
+    header b { text-transform: none; font: 900 46px Archivo; color: white; letter-spacing: -2px; }
+    header b::before, footer b::before { display: inline-block; content: ''; width: 52px; height: 31px; margin-right: 22px; background: repeating-linear-gradient(90deg,#ffda23 0 11px, transparent 11px 20px); transform: skew(-23deg); }
+    header i, footer i { height: 2px; flex-grow: 1; background: #6880a55c; }
+    article { display: grid; grid-template-columns: 620px 1fr; align-items: center; }
+    img { width: 1140px; display:block; border-radius: 20px; box-shadow: 0 0 0 2px #4d719b,0 30px 90px #0006; }
+    h1 { font: italic 900 145px/.90 Barlow; letter-spacing: -3px; margin: 0; text-transform: uppercase; }
+    em { color: #ffda23; }
+    p { margin: 40px 0 0; font: 500 36px/1.35 Archivo; width: 555px; color: #c8d7f0; }
+    code { padding: 12px 0 12px 22px; border-left: 4px solid; color: #73e9ff; text-transform: none; font: 500 29px "IBM Plex Mono"; letter-spacing: 0; }
+    code span { color: #ffda23; }
+    footer strong { color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><b>VaCuus</b><i></i>Material Lab / Captured in Unreal Engine 5</header>
+    <article>
+      <div>
+        <h1>Unreal<br>materials<br><em>in CSS</em></h1>
+        <p>Bind a shader to player health. Change its power and tint as the game unfolds.</p>
+      </div>
+      <img src="/site/public/features/lab.webp" alt="VaCuus Material Lab in Unreal">
+    </article>
+    <footer><code>decorator: <span>shader(lab-plasma)</span>;</code><i></i><strong>Six animated UI materials</strong></footer>
+  </main>
+</body>
+</html>

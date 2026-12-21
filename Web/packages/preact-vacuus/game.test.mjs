@@ -1476,3 +1476,41 @@ test('quests block early and repeat claims, save slots block empty loads and bus
     assert.equal(f.get('forecast').attrs.role,'status');
     assert.match(f.get('forecast').text,/Clear.*20 mph.*6 km/);
 });
+
+test('material bindings sample once then push changed model values, with retry and cleanup', () => {
+	const listeners = new Set(), writes = [];
+	const values = { charge: 0.4, tint: [1, 0.5, 0, 1] };
+	let accept = false;
+	const {api, frames} = fixture({
+		model: name => ({ get: key => values[key] }),
+		onModelChange(name, cb) {
+			assert.equal(name, 'hud');
+			listeners.add(cb);
+			return () => listeners.delete(cb);
+		},
+		setMaterialScalar(...args) { writes.push(args); return accept; },
+		setMaterialVector(...args) { writes.push(args); return true; },
+	});
+	const notify = () => listeners.forEach(fn => fn());
+	const power = api.bindMaterialParameter('hud', 'orb', 'Power', model => model.get('charge'));
+	const tint = api.bindMaterialParameter('hud', 'orb', 'Tint', model => model.get('tint'));
+	assert.deepEqual(writes, [['orb','Power',0.4], ['orb','Tint',1,0.5,0,1]]);
+	accept = true;
+	notify();
+	notify();
+	assert.deepEqual(writes.slice(2), [['orb','Power',0.4]]);
+	values.charge = NaN;
+	values.tint[2] = Infinity;
+	notify();
+	values.charge = null;
+	notify();
+	assert.equal(writes.length, 3);
+	values.tint[2] = 2;
+	values.charge = 0;
+	notify();
+	assert.deepEqual(writes.slice(3), [['orb','Power',0], ['orb','Tint',1,0.5,2,1]]);
+	power();
+	tint();
+	assert.equal(listeners.size, 0);
+	assert.equal(frames.size, 0);
+});

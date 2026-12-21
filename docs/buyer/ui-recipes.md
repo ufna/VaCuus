@@ -57,6 +57,8 @@ from the measurement. The first read lays out the newly visible tooltip, and the
 adjacent reads can share the layout pass. Callbacks fired during a tree update use
 the last laid-out boxes. See [gotcha 27](gotchas.md) for details on refresh timing.
 
+See [Native Unreal materials](native-materials.md) to animate a brush from data or process the pixels behind it.
+
 ## Keep a material's corners at the same size
 
 Use `material-box` for inventory slots, dialogue frames and buttons whose dimensions

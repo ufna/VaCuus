@@ -1,0 +1,122 @@
+#shade {
+    decorator:linear-gradient(90deg,#051026fc 0%,#051026ef 33%,#07142aaa 63%,#0313299b 100%),
+        linear-gradient(180deg,#07152d44,#060d2111 40%,#020b22fb 83%);
+}
+#grid {
+    decorator:repeating-linear-gradient(90deg,#87c9ff09 0px,#87c9ff09 1px,#14225100 1px,#14225100 60px),
+        repeating-linear-gradient(0deg,#87c9ff09 0px,#87c9ff09 1px,#14225100 1px,#14225100 60px);
+}
+.halo { left:760px; top:6px; width:700px; height:700px; }
+#dial { left:765px; top:11px; width:690px; height:690px; }
+#sample { left:766px; top:12px; width:688px; height:688px; }
+#sample.spectral { filter:material(lab-prism); }
+.plate { display:none; width:100%; height:100%; }
+#plate-0 { display:block; }
+#relic { width:342px; height:342px; left:173px; top:173px; }
+.plasma { decorator:shader(lab-plasma); }
+.holo { decorator:shader(lab-holo); }
+.frost { decorator:shader(lab-frost); }
+.shield { decorator:shader(lab-shield); }
+.loot { decorator:shader(lab-loot); }
+.liquid { decorator:shader(lab-liquid); }
+.tick { background-color:#ffdc27; width:14px; height:14px; transform:rotate(45deg); }
+#north { left:1103px; top:31px; }
+#south { left:1103px; top:667px; }
+#west { left:785px; top:349px; }
+#east { left:1421px; top:349px; }
+#crest { left:87px; top:39px; width:83px; height:86px; }
+.label { color:#bcd8ef; font-size:19px; letter-spacing:3px; }
+#series { left:192px; top:43px; color:#7befff; }
+#section { left:187px; top:56px; font-size:53px; }
+#sample-index { left:93px; top:179px; color:#ffdf41; }
+#sample-rule { left:216px; top:192px; width:203px; height:2px; background-color:#ffdf41; }
+#name { left:81px; top:193px; font-size:115px; letter-spacing:-2px; font-effect:shadow(3px 4px #071939); }
+#detail, #source { font-family:LatoLatin; font-weight:400; font-size:25px; color:#c1d9f4; }
+#detail { left:93px; top:340px; }
+#source { left:93px; top:390px; border-left:4px #72f5ee; padding:9px 22px 10px 20px; background-color:#000b21cf; color:#99eaff; }
+#key { margin-left:7px; color:#ffdb58; }
+#power-label { left:93px; top:485px; }
+#power-value { top:467px; left:525px; width:96px; text-align:right; font-size:40px; }
+#power { position:absolute; left:225px; top:466px; width:300px; height:60px; cursor:pointer; tab-index:auto; pointer-events:auto; }
+#power slidertrack, #power sliderbar, #power sliderprogress { focus:none; }
+#power slidertrack, #power sliderprogress { display:block; height:100%; }
+#power slidertrack { decorator:linear-gradient(180deg,#00000000 43%,#556680 43%,#556680 57%,#00000000 57%); }
+#power sliderprogress { decorator:linear-gradient(180deg,#00000000 43%,#7ceaff 43%,#7ceaff 57%,#00000000 57%); }
+#power sliderbar { display:block; width:22px; height:32px; margin-top:14px; border-radius:4px; background-color:#ffdc27; }
+#power sliderbar:active, #power:focus-visible sliderbar { background-color:#fff; }
+#tint-label { left:93px; top:552px; }
+.swatch { top:539px; width:57px; height:46px; border:2px #ffffff00; transform:skewX(-11deg); }
+.swatch div { left:4px; top:4px; width:45px; height:34px; }
+#ember { left:226px; }
+#polar { left:293px; }
+#azure { left:360px; }
+#ultra { left:427px; }
+#gold { left:494px; }
+#jade { left:561px; }
+#ember div { background-color:#ff5e24; }
+#polar div { background-color:#31eeff; }
+#azure div { background-color:#5dc5ff; }
+#ultra div { background-color:#9a45ff; }
+#gold div { background-color:#ffc211; }
+#jade div { background-color:#2bffa4; }
+.swatch.chosen { border-color:#fff; }
+.swatch:hover, .swatch:focus-visible { background-color:#fff; }
+.action { top:614px; width:254px; height:61px; padding-top:7px; text-align:center; font-size:33px; border:2px #5b7c9f; background-color:#0a2141; border-radius:8px; }
+#prism { left:93px; }
+#tour { left:365px; color:#ffdf41; border-color:#ffdf41; }
+#prism.chosen { color:#79eeff; border-color:#79eeff; }
+.action:hover, .action:focus-visible, #tour:hover, #tour:focus-visible, #prism:hover, #prism:focus-visible { background-color:#ffdf41; border-color:#ffdf41; color:#0a2141; }
+#deck-title { left:92px; top:722px; color:#7ceaff; }
+#hint { right:92px; top:722px; font-size:17px; }
+#deck-rule { left:316px; width:955px; height:3px; top:734px; background-color:#52729277; }
+#timer { height:3px; background-color:#7ceaff; }
+#deck { left:90px; top:768px; width:1420px; height:100px; }
+.tile { width:224px; height:100px; text-align:left; background-color:#0a2343df; border:2px #395476; border-radius:11px; }
+.tile-art { left:1px; top:-2px; width:100px; height:100px; }
+.tile-name { top:26px; left:107px; font-size:34px; }
+#plasma { left:0; }
+#holo { left:239px; }
+#frost { left:478px; }
+#shield { left:717px; }
+#loot { left:956px; }
+#liquid { left:1195px; }
+.tile.active { background-color:#243357; border-color:#ffdb2e; color:#ffdf35; }
+.tile:hover, .tile:focus-visible { background-color:#1b5082; border-color:#8deaff; }
+
+#stage.portrait, .portrait .fill { width:900px; height:1600px; }
+.portrait #peaks { width:2844px; left:-972px; }
+.portrait #shade {
+    decorator:linear-gradient(180deg,#07152dbb 0%,#060d214d 19%,#071229cc 42%,#041127fa 66%);
+}
+.portrait .halo { top:110px; left:100px; }
+.portrait #dial { top:145px; left:135px; width:630px; height:630px; }
+.portrait #sample { top:146px; left:136px; width:628px; height:628px; }
+.portrait #relic { width:312px; height:312px; left:158px; top:158px; }
+.portrait #north { left:443px; top:163px; }
+.portrait #south { left:443px; top:743px; }
+.portrait #west { left:153px; top:453px; }
+.portrait #east { left:733px; top:453px; }
+.portrait #sample-index { top:788px; }
+.portrait #sample-rule { top:801px; width:584px; }
+.portrait #name { top:804px; }
+.portrait #detail { top:943px; }
+.portrait #source { top:991px; }
+.portrait #power-label { top:1077px; }
+.portrait #power { top:1058px; width:470px; }
+.portrait #power-value { top:1059px; left:704px; }
+.portrait #tint-label { top:1144px; }
+.portrait .swatch { top:1131px; width:80px; height:54px; }
+.portrait .swatch div { width:68px; height:42px; }
+.portrait #polar { left:324px; }
+.portrait #azure { left:422px; }
+.portrait #ultra { left:520px; }
+.portrait #gold { left:618px; }
+.portrait #jade { left:716px; }
+.portrait .action { top:1206px; width:340px; height:70px; padding-top:11px; }
+.portrait #tour { left:460px; }
+.portrait #deck-title, .portrait #hint { top:1304px; }
+.portrait #deck-rule { top:1316px; width:256px; }
+.portrait #deck { left:96px; top:1352px; width:708px; height:216px; }
+.portrait #shield { left:0; top:115px; }
+.portrait #loot { left:239px; top:115px; }
+.portrait #liquid { left:478px; top:115px; }

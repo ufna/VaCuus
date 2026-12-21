@@ -203,6 +203,12 @@ void MainVS(
 #endif // NUM_TEX_COORD_INTERPOLATORS > 0
 }
 
+// 0 = brush, 1 = premultiplied UI layer, 2 = display backdrop, 3 = linear backdrop.
+// The source and destination cover the same pixels. Sampling at SV_Position
+// keeps UV customisation independent of the captured layer.
+Texture2D VaCuusLayerInput;
+uint VaCuusLayerKind;
+
 void MainPS(
 	in FVaCuusInterpolants In,
 	in float4 SvPosition : SV_Position,
@@ -279,6 +285,14 @@ void MainPS(
 #endif
 #endif // NUM_MATERIAL_TEXCOORDS
 	MaterialParameters.VertexColor = In.Color;
+	float Coverage = 1.0;
+	if (VaCuusLayerKind != 0)
+	{
+		float4 Sampled = VaCuusLayerInput.Load(int3(SvPosition.xy, 0));
+		Coverage = VaCuusLayerKind == 1 ? Sampled.a : 1.0;
+		float3 Straight = Sampled.rgb / max(Coverage, 1.0 / 255.0);
+		MaterialParameters.VertexColor = float4(VaCuusLayerKind == 3 ? Straight : sRGBToLinear(Straight), Coverage);
+	}
 
 	// The 4-arg CalcMaterialParameters, not the Post variant: our SvPosition IS the view
 	// SvPosition (the synthetic view rect is the whole RT), which is Slate's own situation
@@ -298,7 +312,7 @@ void MainPS(
 	// (GammaCorrectionCommon.ush:45-54: the exact branching curve above ES3_1, the
 	// branchless approximation on mobile); Slate's own UI-material path applies the
 	// equivalent display-gamma encode via GammaCorrect (SlateElementPixelShader.usf:653).
-	half3 Encoded = LinearToSrgb(Emissive);
+	half3 Encoded = VaCuusLayerKind == 3 ? Emissive : LinearToSrgb(Emissive);
 
 	// THE BLEND CONTRACT (spec §2(f)): one premultiplied One/InvSrcAlpha RT state, every
 	// material blend mode mapped in the shader:
@@ -319,5 +333,7 @@ void MainPS(
 
 	// The element's premultiplied opacity (the vertex colour) fades the material, as Slate's
 	// BaseColor * InVertex.Color does (SlateElementPixelShader.usf:318). Opacity 1 is white, so content is unchanged.
-	OutColor *= In.Color;
+	// Preserve the coverage of the original glyphs and translucent children, even
+	// when the material has an opaque output. Material opacity is an extra factor.
+	OutColor *= In.Color * Coverage;
 }

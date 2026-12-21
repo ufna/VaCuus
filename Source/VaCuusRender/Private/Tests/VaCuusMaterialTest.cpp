@@ -6,6 +6,7 @@
 #include "VaCuusCommandBuffer.h"
 #include "VaCuusDocumentHost.h"
 #include "VaCuusEngine.h"
+#include "VaCuusGlassDistiller.h"
 #include "VaCuusRecordingRenderInterface.h"
 #include "VaCuusStyleSet.h"
 #include "VaCuusTestDocumentHost.h"
@@ -681,6 +682,78 @@ bool FVaCuusStyleSetTeardownFlushTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("flushing an empty park list is a no-op"),
 		FVaCuusStyleRegistry::GetNumPendingReleases_GameThread(), 0);
 
+	return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusMaterialFilterTest, "VaCuus.Render.Decorator.MaterialLayers",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusMaterialFilterTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusMaterialTest;
+	FVaCuusEngine& Engine = FVaCuusEngine::Get();
+	if (!TestFalse(TEXT("Exclusive RmlUi owner"), Engine.IsInitialized())) return false;
+	TStrongObjectPtr<UVaCuusStyleSet> Set(MakeStyleSet(TEXT("fixed"), GTranslucentPath));
+	if (!Set.IsValid()) return false;
+	Set->StaticMaterials.Add(TEXT("fixed"));
+	Set->Materials.Add(TEXT("animated"), Set->Materials.FindRef(TEXT("fixed")));
+	ON_SCOPE_EXIT
+	{
+		FVaCuusStyleRegistry::UnregisterStyleSet(Set.Get());
+		FVaCuusStyleRegistry::InstallSnapshot(FVaCuusStyleRegistry::GetSnapshot_GameThread());
+		FlushRenderingCommands();
+		FVaCuusStyleRegistry::TickDeferredReleases_GameThread();
+	};
+	if (!TestEqual(TEXT("Register both policies"), FVaCuusStyleRegistry::RegisterStyleSet(Set.Get()), 2)) return false;
+	const auto Snapshot = FVaCuusStyleRegistry::GetSnapshot_GameThread();
+	FVaCuusStyleRegistry::InstallSnapshot(Snapshot);
+	const uint64 Id = Snapshot->KeyToId.FindChecked(TEXT("fixed"));
+	if (!Engine.Initialize()) return false;
+	ON_SCOPE_EXIT { Engine.Shutdown(); };
+	FVaCuusRecordingRenderInterface Recorder;
+	Rml::Context* Context = Rml::CreateContext("mat_layers", {800, 600}, &Recorder);
+	if (!TestNotNull(TEXT("Context"), Context)) return false;
+	ON_SCOPE_EXIT { Rml::RemoveContext("mat_layers"); };
+	auto* Document = Context->LoadDocumentFromMemory(
+		"<rml><head><style>body{display:block;width:100%;height:100%;}"
+		"div{display:block;width:100px;height:60px;background-color:#3080a0;}"
+		"#card{decorator:shader(fixed);filter:material(fixed);}"
+		"#frame{decorator:material-box(fixed,32dp,0.5);}"
+		"#scene{backdrop-filter:material(animated) blur(4px) material(fixed);}"
+		"</style></head><body><div id='card'><div/></div><div id='frame'/><div id='scene'/></body></rml>",
+		"vacuus://mat_layers.rml");
+	if (!TestNotNull(TEXT("Test document loads"), Document)) return false;
+	Document->Show();
+	const auto First = RecordContextFrame(Recorder, Context);
+	if (!TestNotNull(TEXT("Initial publish"), First.Get())) return false;
+	TestEqual(TEXT("Compiled both decorators"), First->NewShaders.Num(), 2);
+	TestEqual(TEXT("Compiled foreground and ordered backdrop filters"), First->NewFilters.Num(), 4);
+	FVaCuusGlassDistiller Glass;
+	Glass.Distill(*First);
+	if (!TestEqual(TEXT("One scene backdrop"), Glass.GetEntries().Num(), 1)) return false;
+	const auto& Chain = Glass.GetEntries()[0].MaterialChain;
+	if (!TestEqual(TEXT("Preserve filter order"), Chain.Num(), 3)) return false;
+	TestEqual(TEXT("First material resolved"), Chain[0].MaterialId, Snapshot->KeyToId.FindChecked(TEXT("animated")));
+	TestEqual(TEXT("Middle blur"), Chain[1].Sigma, 4.f);
+	TestEqual(TEXT("Last material resolved"), Chain[2].MaterialId, Id);
+	++GFrameCounter;
+	TestNull(TEXT("Fixed UI and separate live scene can reuse the view RT"), RecordContextFrame(Recorder, Context).Get());
+	TestTrue(TEXT("No new UI frame needed for the scene"), Recorder.CanSleep());
+
+	Document->GetElementById("card")->SetProperty("filter", "material(animated)");
+	TestNotNull(TEXT("Recompiled foreground filter"), RecordContextFrame(Recorder, Context).Get());
+	++GFrameCounter;
+	TestNotNull(TEXT("Time-driven foreground filter repaints"), RecordContextFrame(Recorder, Context).Get());
+	TestFalse(TEXT("Do not freeze animated groups"), Recorder.CanSleep());
+	Document->GetElementById("card")->SetProperty("filter", "material(fixed)");
+	Document->GetElementById("scene")->SetProperty("backdrop-filter", "material(fixed)");
+	const auto Updated = RecordContextFrame(Recorder, Context);
+	if (!TestNotNull(TEXT("Changed backdrop"), Updated.Get())) return false;
+	Glass.Distill(*Updated);
+	TestEqual(TEXT("Material-only backdrop retained"), Glass.GetEntries().Num(), 1);
+	++GFrameCounter;
+	TestNull(TEXT("Can sleep again"), RecordContextFrame(Recorder, Context).Get());
 	return true;
 }
 

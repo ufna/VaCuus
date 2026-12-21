@@ -7,6 +7,7 @@
 #include "VaCuusDefines.h"
 #include "VaCuusFileInterface.h"
 #include "VaCuusMaterialBoxDecorator.h"
+#include "VaCuusMaterialFilter.h"
 #include "VaCuusSystemInterface.h"
 #include "VaCuusTextInput.h"
 
@@ -14,6 +15,9 @@
 #include "Misc/Paths.h"
 
 #include <RmlUi/Core.h>
+#include <RmlUi/Core/Factory.h>
+
+static TUniquePtr<VaCuusMaterialFilter::FInstancer> GVaCuusMaterialFilter;
 
 /**
  * Render interface stub that satisfies RmlUi without touching any RHI.
@@ -135,6 +139,8 @@ bool FVaCuusEngine::Initialize()
 	}
 
 	VaCuusMaterialBox::Register();
+	GVaCuusMaterialFilter = MakeUnique<VaCuusMaterialFilter::FInstancer>();
+	Rml::Factory::RegisterFilterInstancer("material", GVaCuusMaterialFilter.Get());
 
 	// Default font face; missing font is a warning, not a boot failure. The existence
 	// check goes through the same ordered roots the file interface uses (D19), so it
@@ -215,6 +221,7 @@ void FVaCuusEngine::TearDownLibrary()
 {
 	Rml::Shutdown();
 	VaCuusMaterialBox::Unregister();
+	GVaCuusMaterialFilter.Reset();
 
 	// Interfaces must outlive Rml::Shutdown(); safe to drop them now.
 	if (RenderInterface == NullRenderInterface.Get())

@@ -7,6 +7,7 @@
 #include "VaCuusUIQueues.h"
 #include "VaCuusDocumentHost.h"
 #include "VaCuusBoundModel.h"
+#include "VaCuusStyleSet.h"
 #include "VaCuusAgentRecorder.h"
 #include "VaCuusAgentSnapshot.h"
 #include "VaCuusScenario.h"
@@ -461,7 +462,13 @@ static bool Poll(float)
 		if (!bValid) continue;
 		PendingId = Token;
 		Deadline = FPlatformTime::Seconds() + 10;
-		if (Field(*Action, TEXT("op")) == TEXT("screenshot"))
+		if (Field(*Action, TEXT("op")) == TEXT("materials"))
+		{
+			// Registration is game-thread state and predates the first view.
+			const FString Catalog = FVaCuusStyleRegistry::GetMaterialCatalogJson_GameThread();
+			Reply(TEXT("{\"ok\":true,\"catalog\":") + Catalog + TEXT("}"));
+		}
+		else if (Field(*Action, TEXT("op")) == TEXT("screenshot"))
 		{
 			if (FScreenshotRequest::IsScreenshotRequested())
 				Reply(TEXT("{\"ok\":false,\"error\":\"Screenshot already pending\"}"));

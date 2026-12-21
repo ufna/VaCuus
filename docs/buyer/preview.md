@@ -124,6 +124,45 @@ Paths inside the manifest are relative to that file. Specify `sizes`, optional `
 
 Use an empty output directory. Inspect `sheet.png` in manifest order and read `batch.json` for every result, including failures. Each case has a stable name derived from screen, dimensions and initial device. Baselines use those names. The same `--tolerance` and `--max-changed` settings apply to each case.
 
+## Preview native materials
+
+Build from the current source checkout for this workflow. The 2.4.1 binaries predate material catalogs. Try the [native materials](native-materials.md) samples with the same Preview build.
+
+```sh
+V=Intermediate/Preview/vacuus
+"$V" preview Content/DevUI/MaterialLab/lab.rml --size 1600x900 --frame 45 \
+  --click prism --strict --out Saved/Preview/prism.png
+"$V" preview Content/DevUI/Features/materials.rml --size 1920x1080 --strict \
+  --out Saved/Preview/panels.png
+```
+
+Preview uses the same nine-slice geometry as Unreal for `material-box(key, size, margins[, border])`. OpenGL draws local stand-ins for the material and for `shader(key)`. The `filter: material(key)` and `backdrop-filter: material(key)` paths apply the `prism` preset as a moving spectral tint over the input layer. Other presets use a hue shift or a blur. Check the final pixels, scene sampling, blending and GPU cost in Unreal.
+
+For your own documents, put a version 1 `materials.json` in the Preview root (up to 4 MiB). The root defaults to the nearest `DevUI` directory or the document's parent. Each root has its own catalog. A project never inherits the plugin's demo registrations. With a [live development session](agent-qa.md), export its registrations into a **new** file from the project directory.
+
+```sh
+vacuus materials --project Demo.uproject --session qa --out Content/DevUI/materials.json
+```
+
+You can also author a catalog before connecting to the game. This example gives `decorator: shader(charge)` a liquid fill and one scriptable parameter.
+
+```json
+{
+  "version": 1,
+  "materials": {
+    "charge": {
+      "static": false,
+      "parameters": { "Power": { "type": "scalar", "default": 0.72 } },
+      "preview": { "effect": "liquid", "color": "#2bffa4" }
+    }
+  }
+}
+```
+
+- `preview.effect` selects a built-in preset. Choices are `gradient` (default), `box`, `glass`, `plasma`, `holo`, `frost`, `shield`, `loot`, `liquid` and `prism`. Only these built-in programs run. `preview.color` accepts `#RRGGBB` or `#RRGGBBAA`. A declared linear `Tint` vector takes precedence.
+- `vacuus.materials()` returns a copy of the catalog. `vacuus.setMaterialScalar(key, name, value)` and `vacuus.setMaterialVector(key, name, r, g, b, a)` return a boolean. They require a mutable entry, a matching declared parameter and finite numeric values. Presets can use `Power` and `Tint`. Other parameters remain visible in the report. Values reset with each capture.
+- Read `materialPreview.materials` for the effect, final parameters and any `filter: true` markers. `materialPreview.requiresUnreal` flags a capture that needs in-engine review. An unknown key emits a diagnostic and fails `--strict`. Its decorator shows pink stripes. An unresolved filter leaves its layer unchanged.
+
 ## Compare with Unreal
 
 Install the plugin in `Plugins/VaCuus` in a C++ host project. Build its Development Editor target with automation tests and close any running editor. Set `UE_PROJECT` to the absolute path of the host's `.uproject` and `UE_EDITOR` to the matching `UnrealEditor-Cmd` executable. Run from that plugin checkout.

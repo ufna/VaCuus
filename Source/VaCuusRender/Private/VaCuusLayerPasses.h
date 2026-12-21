@@ -54,4 +54,5 @@ private:
 	FSurface Mask;
 	FVaCuusFilterHandle MaskHandle = 0;
 	FTextureRHIRef BlurScratch;
+	FTextureRHIRef FilterScratch;
 };

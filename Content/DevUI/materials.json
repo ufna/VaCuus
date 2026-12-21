@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "materials": {
+    "lab-plasma": {
+      "description": "Turbulent plasma with a bright moving core.",
+      "asset": "/VaCuus/Materials/M_Lab_Plasma.M_Lab_Plasma",
+      "static": false,
+      "preview": {
+        "effect": "plasma",
+        "color": "#ff621f"
+      },
+      "parameters": {
+        "Power": {
+          "type": "scalar",
+          "default": 0.72,
+          "description": "Core intensity. Range 0 to 1."
+        },
+        "Tint": {
+          "type": "vector",
+          "default": [
+            1,
+            0.113,
+            0.018,
+            1
+          ],
+          "description": "Linear RGBA tint."
+        }
+      }
+    },
+    "lab-holo": {
+      "description": "Iridescent scanlines for item inspection.",
+      "asset": "/VaCuus/Materials/M_Lab_Holo.M_Lab_Holo",
+      "static": false,
+      "preview": {
+        "effect": "holo",
+        "color": "#28edff"
+      },
+      "parameters": {
+        "Power": {
+          "type": "scalar",
+          "default": 0.72,
+          "description": "Intensity of the hologram. Range 0 to 1."
+        },
+        "Tint": {
+          "type": "vector",
+          "default": [
+            0.03,
+            0.86,
+            1,
+            1
+          ],
+          "description": "Linear RGBA tint."
+        }
+      }
+    },
+    "lab-frost": {
+      "description": "A crystalline frost pattern growing from the edges.",
+      "asset": "/VaCuus/Materials/M_Lab_Frost.M_Lab_Frost",
+      "static": false,
+      "preview": {
+        "effect": "frost",
+        "color": "#61c2ff"
+      },
+      "parameters": {
+        "Power": {
+          "type": "scalar",
+          "default": 0.72,
+          "description": "Frost coverage. Range 0 to 1."
+        },
+        "Tint": {
+          "type": "vector",
+          "default": [
+            0.11,
+            0.56,
+            1,
+            1
+          ],
+          "description": "Linear RGBA tint."
+        }
+      }
+    },
+    "lab-shield": {
+      "description": "A pulsing energy shield with impact waves.",
+      "asset": "/VaCuus/Materials/M_Lab_Shield.M_Lab_Shield",
+      "static": false,
+      "preview": {
+        "effect": "shield",
+        "color": "#9941ff"
+      },
+      "parameters": {
+        "Power": {
+          "type": "scalar",
+          "default": 0.72,
+          "description": "Impact strength. Range 0 to 1."
+        },
+        "Tint": {
+          "type": "vector",
+          "default": [
+            0.32,
+            0.06,
+            1,
+            1
+          ],
+          "description": "Linear RGBA tint."
+        }
+      }
+    },
+    "lab-loot": {
+      "description": "An animated gold frame for rare equipment.",
+      "asset": "/VaCuus/Materials/M_Lab_Loot.M_Lab_Loot",
+      "static": false,
+      "preview": {
+        "effect": "loot",
+        "color": "#ffc634"
+      },
+      "parameters": {
+        "Power": {
+          "type": "scalar",
+          "default": 0.72,
+          "description": "Spark and rim intensity. Range 0 to 1."
+        },
+        "Tint": {
+          "type": "vector",
+          "default": [
+            1,
+            0.54,
+            0.02,
+            1
+          ],
+          "description": "Linear RGBA tint."
+        }
+      }
+    },
+    "lab-liquid": {
+      "description": "A liquid energy meter with waves and bubbles.",
+      "asset": "/VaCuus/Materials/M_Lab_Liquid.M_Lab_Liquid",
+      "static": false,
+      "preview": {
+        "effect": "liquid",
+        "color": "#32f9a9"
+      },
+      "parameters": {
+        "Power": {
+          "type": "scalar",
+          "default": 0.72,
+          "description": "Fill level. Range 0 to 1."
+        },
+        "Tint": {
+          "type": "vector",
+          "default": [
+            0.025,
+            0.94,
+            0.42,
+            1
+          ],
+          "description": "Linear RGBA tint."
+        }
+      }
+    },
+    "lab-prism": {
+      "description": "A moving spectral tint for a captured UI group or scene backdrop.",
+      "asset": "/VaCuus/Materials/M_Lab_Prism.M_Lab_Prism",
+      "static": false,
+      "preview": {
+        "effect": "prism",
+        "color": "#ffffff"
+      },
+      "parameters": {
+        "Power": {
+          "type": "scalar",
+          "default": 0.72,
+          "description": "Tint strength. Range 0 to 1."
+        },
+        "Tint": {
+          "type": "vector",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "description": "Linear RGBA tint."
+        }
+      }
+    },
+    "demo-box": {
+      "description": "Nine-slice test frame.",
+      "asset": "/VaCuus/Demo/M_VaCuusDemo_RoundedBox.M_VaCuusDemo_RoundedBox",
+      "static": true,
+      "preview": {
+        "effect": "box",
+        "color": "#77deff"
+      },
+      "parameters": {}
+    },
+    "spike-translucent": {
+      "description": "UI material validation fixture.",
+      "asset": "/VaCuus/Spike/M_VaCuusSpike_Translucent.M_VaCuusSpike_Translucent",
+      "static": false,
+      "preview": {
+        "effect": "gradient",
+        "color": "#78dfeb"
+      },
+      "parameters": {}
+    },
+    "spike-additive": {
+      "description": "UI material validation fixture.",
+      "asset": "/VaCuus/Spike/M_VaCuusSpike_Additive.M_VaCuusSpike_Additive",
+      "static": false,
+      "preview": {
+        "effect": "gradient",
+        "color": "#ff6f65"
+      },
+      "parameters": {}
+    },
+    "spike-opaque": {
+      "description": "UI material validation fixture.",
+      "asset": "/VaCuus/Spike/M_VaCuusSpike_Opaque.M_VaCuusSpike_Opaque",
+      "static": false,
+      "preview": {
+        "effect": "gradient",
+        "color": "#21ba83"
+      },
+      "parameters": {}
+    },
+    "spike-mid": {
+      "description": "UI material validation fixture.",
+      "asset": "/VaCuus/Spike/M_VaCuusSpike_MID.M_VaCuusSpike_MID",
+      "static": false,
+      "preview": {
+        "effect": "gradient",
+        "color": "#995efc"
+      },
+      "parameters": {}
+    },
+    "spike-anim": {
+      "description": "UI material validation fixture.",
+      "asset": "/VaCuus/Spike/M_VaCuusSpike_Anim.M_VaCuusSpike_Anim",
+      "static": false,
+      "preview": {
+        "effect": "holo",
+        "color": "#f4e74d"
+      },
+      "parameters": {}
+    }
+  }
+}

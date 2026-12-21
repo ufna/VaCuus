@@ -118,6 +118,7 @@ void UVaCuusSubsystem::Deinitialize()
 		}
 	}
 	Views.Empty();
+	FVaCuusStyleRegistry::UnregisterWriter_GameThread(this);
 
 	// The registry delegate is process-wide and outlives this subsystem; AddWeakLambda
 	// already makes a leaked binding inert, but removing it keeps the invocation list from
@@ -351,13 +352,18 @@ void UVaCuusSubsystem::DestroyView(UVaCuusView* View)
 int32 UVaCuusSubsystem::RegisterStyleSet(UVaCuusStyleSet* StyleSet)
 {
 	check(IsInGameThread());
-	return FVaCuusStyleRegistry::RegisterStyleSet(StyleSet);
+	return FVaCuusStyleRegistry::RegisterStyleSet(StyleSet, this);
 }
 
 void UVaCuusSubsystem::UnregisterStyleSet(UVaCuusStyleSet* StyleSet)
 {
 	check(IsInGameThread());
-	FVaCuusStyleRegistry::UnregisterStyleSet(StyleSet);
+	FVaCuusStyleRegistry::UnregisterStyleSet(StyleSet, this);
+}
+
+FString UVaCuusSubsystem::GetMaterialCatalogJson() const
+{
+	return FVaCuusStyleRegistry::GetMaterialCatalogJson_GameThread();
 }
 
 bool UVaCuusSubsystem::RegisterTexture(

@@ -249,7 +249,8 @@ public:
 	 * A THIN DOOR TO PROCESS-WIDE STATE, like the UI thread itself: the registry is one
 	 * per process (there is one RmlUi and one recorder contract), so registering here
 	 * makes the keys visible to every view of every game instance. The subsystem carries
-	 * the API because game code and Blueprint reach the plugin through it.
+	 * the API because game code and Blueprint reach the plugin through it. A set with
+	 * MaterialControls belongs to its registering subsystem for writes and teardown.
 	 *
 	 * Register BEFORE loading documents that use the keys: a `shader(<key>)` compiled
 	 * before its key was registered is refused per element and stays refused until the
@@ -265,6 +266,10 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus")
 	void UnregisterStyleSet(UVaCuusStyleSet* StyleSet);
+
+	/** Returns a JSON catalogue of registered UI materials and exposed parameter defaults. */
+	UFUNCTION(BlueprintPure, Category = "VaCuus")
+	FString GetMaterialCatalogJson() const;
 
 	/**
 	 * Makes an engine texture drawable from markup as `<img src="unreal://<Key>">` (and

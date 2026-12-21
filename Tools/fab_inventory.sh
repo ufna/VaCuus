@@ -107,6 +107,17 @@ present "docs/buyer/rendering-2.md"
 present "docs/buyer/scene-integration.md"
 present "Content/DevUI/Features/scene.rml"
 present "Content/DevUI/Features/scene.js"
+present "Content/DevUI/Features/prism.rml"
+present "Content/DevUI/materials.json"
+for asset in lab.rml lab.rcss lab.js dial.svg check.json; do
+	present "Content/DevUI/MaterialLab/$asset"
+done
+for effect in Plasma Holo Frost Shield Loot Liquid Prism; do
+	present "Content/Materials/M_Lab_$effect.uasset"
+done
+for guide in native-materials material-lab material-controls; do
+	present "docs/buyer/$guide.md"
+done
 for asset in ops.rml ops.rcss ops.js topo.svg; do
 	present "Content/DevUI/SummitOps/$asset"
 done

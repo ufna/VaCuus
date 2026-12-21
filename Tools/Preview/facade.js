@@ -103,6 +103,9 @@
         vacuus: {
             view:{width,height,safeArea:{left,top,right,bottom}}, emit:debug?(name)=>op(1,'log','emit',String(name)):empty,
             meshTurntable:true,
+            materials: () => op(1,'materials'),
+            setMaterialScalar: (...args) => op(1,'setMaterialScalar',...args),
+            setMaterialVector: (...args) => op(1,'setMaterialVector',...args),
             inputDevice:() => inputDevice,
             onInputDeviceChange:fn => {deviceListeners.add(fn); return () => deviceListeners.delete(fn);},
             onModelChange:(name, fn) => {

@@ -12,6 +12,7 @@ struct FPendingGrab
 {
 	FIntRect SampleRegion;
 	float Sigma = 0.0f;
+	TArray<FVaCuusFilterData> MaterialChain;
 };
 
 /** One RenderToClipMask recorded while the mask is enabled. */
@@ -171,6 +172,7 @@ void FVaCuusGlassDistiller::Distill(const FVaCuusCommandBuffer& Buffer)
 					// blur sigma through the cross-buffer map; consecutive gaussians combine
 					// as sqrt of the sum of squares.
 					float SigmaSquared = 0.0f;
+					bool bMaterial = false;
 					for (int32 Index = 0; Index < Command.FilterCount; ++Index)
 					{
 						const FVaCuusFilterData* Filter = ResolveFilter(Command, Index);
@@ -178,18 +180,31 @@ void FVaCuusGlassDistiller::Distill(const FVaCuusCommandBuffer& Buffer)
 						{
 							SigmaSquared += Filter->Sigma * Filter->Sigma;
 						}
+						bMaterial |= Filter && Filter->Kind == EVaCuusFilterKind::Material;
 					}
 
-					// A grab with no resolvable blur produces NO glass entry (spec §2(d)):
-					// the refused-filter shape arrives here as FilterCount == 0.
-					if (SigmaSquared > 0.0f)
+					if (SigmaSquared > 0.0f || bMaterial)
 					{
-						PendingGrabs.Add(Command.DestLayer, {Scissor.Get(FullView), FMath::Sqrt(SigmaSquared)});
+						FPendingGrab& Grab = PendingGrabs.Add(Command.DestLayer);
+						Grab.SampleRegion = Scissor.Get(FullView);
+						Grab.Sigma = FMath::Sqrt(SigmaSquared);
+						if (bMaterial)
+						{
+							// The compositor outlives the incoming buffer. Retain the ordered
+							// parameters, never pointers into the recorder's resource table.
+							for (int32 Index = 0; Index < Command.FilterCount; ++Index)
+							{
+								if (const FVaCuusFilterData* Filter = ResolveFilter(Command, Index))
+								{
+									Grab.MaterialChain.Add(*Filter);
+								}
+							}
+						}
 					}
 				}
 				else if (Command.DestLayer == 0 && Command.SourceLayer != 0)
 				{
-					// The WRITE-BACK: temp -> base. Only a grab that carried a blur makes
+					// The WRITE-BACK: temp -> base. Only a grab with a supported effect makes
 					// this a glass entry. Its filter list is empty at full opacity and
 					// carries the panel's opacity otherwise (RmlUi patch #22); several
 					// would multiply, as successive opacity filters do. Resolved only for a
@@ -225,6 +240,7 @@ void FVaCuusGlassDistiller::Distill(const FVaCuusCommandBuffer& Buffer)
 						Entry.SampleRegion = Grab.SampleRegion;
 						Entry.DrawRegion = Scissor.Get(FullView);
 						Entry.Sigma = Grab.Sigma;
+						Entry.MaterialChain = MoveTemp(Grab.MaterialChain);
 						Entry.Opacity = Opacity;
 
 						// The rounded mask: the Set draw of the active list (first —

@@ -99,13 +99,13 @@ export function useSequence(element, durations) {
 
 // Load the small silent loop only when the screen can actually play it.
 // The poster and the full-size player still work when autoplay is unavailable.
-export function useInlineTour(video) {
+export function useInlineTour(video, src = '/northbound/basecamp-inline.mp4') {
   const { active } = inject(motionKey)
   const visible = useInView(video, '0px', .35)
   watch([active, visible], ([on, inView], _, cleanup) => {
     const player = video.value
     if (!player || !on || !inView || navigator.connection?.saveData) return
-    if (!player.src) player.src = '/northbound/basecamp-inline.mp4'
+    if (!player.src) player.src = src
     player.muted = true
     player.play().catch(() => { /* Keep the poster if the browser blocks autoplay. */ })
     cleanup(() => player.pause())

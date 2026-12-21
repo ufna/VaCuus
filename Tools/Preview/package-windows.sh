@@ -55,3 +55,5 @@ PATH=/c/Windows/System32:/c/Windows "$check/vacuus.exe" preview Content/DevUI/No
     --a11y --strict --frame 95 --expect equip --out "$build/check.png"
 PATH=/c/Windows/System32:/c/Windows "$check/vacuus.exe" preview Content/DevUI/RadioLog/radio.rml \
     --a11y --strict --input-device gamepad --frame 95 --expect radio-key --out "$build/radio.png"
+PATH=/c/Windows/System32:/c/Windows "$check/vacuus.exe" preview Content/DevUI/MaterialLab/lab.rml \
+    --size 1280x720 --frame 95 --strict --expect plasma --out "$build/material-lab.png"

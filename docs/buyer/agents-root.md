@@ -16,7 +16,9 @@ Keep the UI reproducible from source. With a source checkout, use the
 [automated preview](docs/buyer/preview.md) to check PNGs, JSON fixtures, focus and
 control names after edits. The [agent tools](docs/buyer/agent-tools.md) cover
 warm previews, MCP and scenario replay. Use a matching CLI. Run engine tests
-for engine-specific effects and input.
+for engine-specific effects and input. For [native UI materials](docs/buyer/native-materials.md),
+query `vacuus_materials` over MCP or read the Preview root's `materials.json`.
+Use registered keys and declared parameter names. Verify the final shader in Unreal.
 
 ## The five things that will otherwise cost you the session
 

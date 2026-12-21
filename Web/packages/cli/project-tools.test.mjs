@@ -120,6 +120,16 @@ const dispose = ui.onModelChange('hud', () => {});
 dispose();
 ui.emit('claim-item', { id: 'A', count: 2, use: false });
 ui.emit('close');
+const power = vacuus.materials().materials['hud-shield'].parameters.Power;
+if (power.type === 'scalar') {
+	const accepted: boolean = vacuus.setMaterialScalar('hud-shield', 'Power', power.default);
+} else {
+	vacuus.setMaterialVector('hud-shield', 'Tint', ...power.default);
+}
+// @ts-expect-error vectors require four components
+vacuus.setMaterialVector('hud-shield', 'Tint', 1, 0, 0);
+// @ts-expect-error check the parameter type before using its default
+vacuus.setMaterialScalar('hud-shield', 'Power', power.default);
 // @ts-expect-error a model can be unbound
 const always: number = hud.get('Stats.Health');
 // @ts-expect-error wrong model

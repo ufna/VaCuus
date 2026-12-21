@@ -146,6 +146,9 @@ def check_archive(archive, work):
     run(installed / "vacuus", "preview", ROOT / "Content/DevUI/Northbound/northbound.rml",
         "--size", "1600x900", "--frame", "95", "--strict", "--a11y", "--expect", "equip",
         "--out", work / "check.png", env=env, cwd=work)
+    run(installed / "vacuus", "preview", ROOT / "Content/DevUI/MaterialLab/lab.rml",
+        "--size", "1280x720", "--frame", "95", "--strict", "--expect", "plasma",
+        "--out", work / "material-lab.png", env=env, cwd=work)
 
 
 def build_preview(work, sdk):

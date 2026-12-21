@@ -369,6 +369,8 @@ private:
 	void InstallHostApi(JSValue Vacuus);
 
 	/** vacuus.emit(name, payload): the payload's own enumerable string properties, flat, to the game queue. */
+	static JSValue MaterialsThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv);
+	static JSValue MaterialParameterThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv, int Vector);
 	static JSValue EmitThunk(JSContext* Ctx, JSValueConst This, int Argc, JSValueConst* Argv);
 
 	/** vacuus.model(name): mints {name, get} with the name bound into get's FuncData. */

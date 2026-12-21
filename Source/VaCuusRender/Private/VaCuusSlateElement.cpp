@@ -4,6 +4,7 @@
 
 #include "VaCuusCommandBuffer.h"
 #include "VaCuusDefines.h"
+#include "VaCuusMaterialDraw.h"
 #include "VaCuusStats.h"
 #include "VaCuusUIShaders.h"
 
@@ -390,7 +391,7 @@ void AddBlurTargetPasses(FRDGBuilder& GraphBuilder, FGlobalShaderMap* ShaderMap,
 	const FIntPoint SampleSize = SourceRect.Size();
 	FRDGTextureRef DownSource = Source;
 	FIntRect DownRect = SourceRect;
-	for (int32 StepDivisor = 2; StepDivisor <= Plan.Divisor; StepDivisor *= 2)
+	for (int32 StepDivisor = FMath::Min(2, Plan.Divisor); StepDivisor <= Plan.Divisor; StepDivisor *= 2)
 	{
 		const bool bLastStep = StepDivisor == Plan.Divisor;
 		const FIntPoint StepSize = bLastStep
@@ -420,10 +421,39 @@ void AddBlurTargetPasses(FRDGBuilder& GraphBuilder, FGlobalShaderMap* ShaderMap,
 		DownRect = StepRect;
 	}
 
+	if (Plan.SigmaTexels.IsNearlyZero())
+	{
+		return;
+	}
+
 	// (2) Separable gaussian ping-pong on the blur target, sigma per axis in its texels.
 	const FIntRect TargetRect(FIntPoint::ZeroValue, Plan.TargetSize);
 	AddBlurPass(GraphBuilder, ShaderMap, TargetA, TargetB, TargetRect, Plan.SigmaTexels.X, FVector2f(1.0f, 0.0f));
 	AddBlurPass(GraphBuilder, ShaderMap, TargetB, TargetA, TargetRect, Plan.SigmaTexels.Y, FVector2f(0.0f, 1.0f));
+}
+BEGIN_SHADER_PARAMETER_STRUCT(FMaterialInput, )
+	SHADER_PARAMETER_RDG_TEXTURE(Texture2D, Previous)
+	RENDER_TARGET_BINDING_SLOTS()
+END_SHADER_PARAMETER_STRUCT()
+
+static void AddMaterialPass(FRDGBuilder& Graph, FRDGTextureRef Previous, FRDGTextureRef Next, FIntPoint Size, uint64 Id)
+{
+	// Preserve the unmodified scene if a material is compiling, clipped or translucent.
+	FRHICopyTextureInfo Copy;
+	Copy.Size = FIntVector(Size.X, Size.Y, 1);
+	AddCopyTexturePass(Graph, Previous, Next, Copy);
+	FMaterialInput* Params = Graph.AllocParameters<FMaterialInput>();
+	Params->Previous = Previous;
+	Params->RenderTargets[0] = FRenderTargetBinding(Next, ERenderTargetLoadAction::ELoad);
+	// RenderGraphPass.h:647-653 (5.9) derives inline execution from the
+	// immediate command list. Only that thread can access the registry mirror.
+	Graph.AddPass(RDG_EVENT_NAME("VaCuusBackdropMaterial"), Params, ERDGPassFlags::Raster,
+		[Params, Size, Id](FRHICommandListImmediate& Cmd)
+		{
+			Cmd.SetViewport(0, 0, 0, float(Size.X), float(Size.Y), 1);
+			Cmd.SetScissorRect(false, 0, 0, 0, 0);
+			VaCuusMaterialDraw::Filter_RenderThread(Cmd, Size, Id, Params->Previous->GetRHI(), true);
+		});
 }
 } // namespace VaCuusGlass
 
@@ -550,6 +580,18 @@ void FVaCuusSlateElement::AddGlassPasses(FRDGBuilder& GraphBuilder, const FVaCuu
 		// The one place the divisor is chosen; the RT extent, both pass groups and the
 		// draw's UV transform all read this plan.
 		Mapped.Plan = VaCuusGlass::MakeBlurPlan(Mapped.SampleRect.Size(), SigmaOut);
+		if (!Entries[Index].MaterialChain.IsEmpty())
+		{
+			// A material-only backdrop must remain sharp. With a blur, keep the same
+			// bounded resolution as normal glass but apply each step in CSS order.
+			if (SigmaOut.IsNearlyZero())
+			{
+				Mapped.Plan.Divisor = 1;
+				Mapped.Plan.TargetSize = Mapped.SampleRect.Size();
+				Mapped.Plan.Ratio = FVector2f::UnitVector;
+			}
+			Mapped.Plan.SigmaTexels = FVector2f::ZeroVector;
+		}
 		NeededExtent = FIntPoint(FMath::Max(NeededExtent.X, Mapped.Plan.TargetSize.X), FMath::Max(NeededExtent.Y, Mapped.Plan.TargetSize.Y));
 		SampleBounds = MappedEntries.Num() == 0 ? Mapped.SampleRect : FIntRect(
 			FIntPoint(FMath::Min(SampleBounds.Min.X, Mapped.SampleRect.Min.X), FMath::Min(SampleBounds.Min.Y, Mapped.SampleRect.Min.Y)),
@@ -634,6 +676,24 @@ void FVaCuusSlateElement::AddGlassPasses(FRDGBuilder& GraphBuilder, const FVaCuu
 		const FIntRect ShiftedSample(Mapped.SampleRect.Min - SourceShift, Mapped.SampleRect.Max - SourceShift);
 		VaCuusGlass::AddBlurTargetPasses(GraphBuilder, ShaderMap, SceneSource, ShiftedSample, Mapped.Plan, HalfA, HalfB);
 
+		FRDGTextureRef Current = HalfA;
+		FRDGTextureRef Scratch = HalfB;
+		const FIntRect FilterRect(FIntPoint::ZeroValue, Mapped.Plan.TargetSize);
+		for (const FVaCuusFilterData& Step : Entry.MaterialChain)
+		{
+			if (Step.Kind == EVaCuusFilterKind::Material)
+			{
+				VaCuusGlass::AddMaterialPass(GraphBuilder, Current, Scratch, Mapped.Plan.TargetSize, Step.MaterialId);
+				Swap(Current, Scratch);
+			}
+			else if (Step.Kind == EVaCuusFilterKind::Blur && Step.Sigma > 0)
+			{
+				const FVector2f Sigma = Mapping.MapSigma(Step.Sigma) * HalfRatio;
+				VaCuusGlass::AddBlurPass(GraphBuilder, ShaderMap, Current, Scratch, FilterRect, Sigma.X, FVector2f(1, 0));
+				VaCuusGlass::AddBlurPass(GraphBuilder, ShaderMap, Scratch, Current, FilterRect, Sigma.Y, FVector2f(0, 1));
+			}
+		}
+
 		// (3) The masked glass draw: the entry's geometry (mask copy or generated quad)
 		// through the mapping matrix, sampling the blurred target at the output pixel,
 		// scissored to the mapped write region. SrcAlpha/InvSrcAlpha on color so the
@@ -651,7 +711,7 @@ void FVaCuusSlateElement::AddGlassPasses(FRDGBuilder& GraphBuilder, const FVaCuu
 			VSParameters.bUseTexture = 0;
 
 			FVaCuusGlassPS::FParameters* PSParameters = GraphBuilder.AllocParameters<FVaCuusGlassPS::FParameters>();
-			PSParameters->GlassTexture = HalfA;
+			PSParameters->GlassTexture = Current;
 			PSParameters->GlassSampler = TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
 			PSParameters->RenderTargets[0] = FRenderTargetBinding(OutputTexture, ERenderTargetLoadAction::ELoad);
 

@@ -18,6 +18,10 @@ const movies = {
     title: 'Northbound', duration: '0:18', src: '/northbound/northbound.mp4', poster: '/northbound/kit-thumb.webp',
     label: 'Northbound gear selection, timed boosts, and summit results'
   },
+  lab: {
+    title: 'Material Lab', duration: '0:30', engine: 'Unreal Engine 5.9', src: '/northbound/lab.mp4', poster: '/features/lab.webp',
+    label: 'Six Unreal UI materials responding to charge and tint changes in Material Lab'
+  },
   basecamp: {
     title: 'Basecamp tour', duration: '0:22', src: '/northbound/basecamp.mp4?v=60fps', poster: '/northbound/basecamp-cover.webp',
     label: 'Expedition Basecamp suit selection, radio call, trail map and cache'
@@ -42,7 +46,7 @@ function open(kind, index = 0, group = captures) {
     slide.value = index
   }
   if (kind === 'play') item.value = index
-  movieStart.value = kind === 'basecamp' ? index : 0
+  movieStart.value = movies[kind] ? index : 0
   media.value = kind
   nextTick(() => dialog.value?.showModal())
 }
@@ -111,7 +115,7 @@ watch(() => route.path, () => {
       <section v-if="media" class="viewer">
         <div class="viewer-head">
           <span class="micro" id="modal-title">{{ media==='image' ? slides[slide].name : movie?.title ?? 'Northbound' }}</span>
-          <span class="viewer-detail">{{ media==='image' ? 'Unreal Engine' : movie ? 'VaCuus Preview / ' + movie.duration : 'Playable web sample' }}</span>
+          <span class="viewer-detail">{{ media==='image' ? 'Unreal Engine' : movie ? (movie.engine || 'VaCuus Preview') + ' / ' + movie.duration : 'Playable web sample' }}</span>
           <button aria-label="Close" class="square" autofocus @click="dialog.close()"><Icon name="close"/></button>
         </div>
         <template v-if="media==='image'">

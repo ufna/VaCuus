@@ -16,6 +16,7 @@
 #include "VaCuusJsValue.h"
 #include "VaCuusJsViewContext.h"
 #include "VaCuusStats.h"
+#include "VaCuusStyleSet.h"
 #include "VaCuusTranslation.h"
 #include "VaCuusUIThread.h"
 
@@ -201,6 +202,11 @@ void FVaCuusJsViewContext::InstallHostApi(JSValue Vacuus)
 	JS_SetPropertyStr(Ctx, Vacuus, "emit", JS_NewCFunction(Ctx, &FVaCuusJsViewContext::EmitThunk, "emit", 2));
 	JS_SetPropertyStr(Ctx, Vacuus, "model", JS_NewCFunction(Ctx, &FVaCuusJsViewContext::ModelThunk, "model", 1));
 	JS_SetPropertyStr(Ctx, Vacuus, "onModelChange", JS_NewCFunction(Ctx, SubscribeModelThunk, "onModelChange", 2));
+	JS_SetPropertyStr(Ctx, Vacuus, "materials", JS_NewCFunction(Ctx, MaterialsThunk, "materials", 0));
+	JS_SetPropertyStr(Ctx, Vacuus, "setMaterialScalar",
+		JS_NewCFunctionMagic(Ctx, MaterialParameterThunk, "setMaterialScalar", 3, JS_CFUNC_generic_magic, 0));
+	JS_SetPropertyStr(Ctx, Vacuus, "setMaterialVector",
+		JS_NewCFunctionMagic(Ctx, MaterialParameterThunk, "setMaterialVector", 6, JS_CFUNC_generic_magic, 1));
 	JS_SetPropertyStr(Ctx, Vacuus, "stats", JS_NewCFunction(Ctx, &FVaCuusJsViewContext::StatsThunk, "stats", 0));
 	JS_SetPropertyStr(Ctx, Vacuus, "textureStats",
 		JS_NewCFunction(Ctx, &FVaCuusJsViewContext::TextureStatsThunk, "textureStats", 0));
@@ -221,6 +227,46 @@ void FVaCuusJsViewContext::InstallHostApi(JSValue Vacuus)
 		JS_NewCFunction(Ctx, &FVaCuusJsViewContext::ViewGetterThunk, "view", 0),
 		JS_UNDEFINED, JS_PROP_ENUMERABLE);
 	JS_FreeAtom(Ctx, ViewAtom);
+}
+
+JSValue FVaCuusJsViewContext::MaterialsThunk(JSContext* Ctx, JSValueConst, int, JSValueConst*)
+{
+	const FFacadeCallScope Scope(Ctx);
+	const auto Snapshot = Scope.GetView() && FVaCuusUIThread::IsInUIThread()
+		? FVaCuusStyleRegistry::GetInstalledSnapshot() : nullptr;
+	const FTCHARToUTF8 Json(Snapshot && !Snapshot->CatalogJson.IsEmpty() ? *Snapshot->CatalogJson
+		: TEXT("{\"version\":1,\"materials\":{}}"));
+	// Parsing a fresh copy keeps mutations local to this call, including keys such as "__proto__".
+	return JS_ParseJSON(Ctx, Json.Get(), Json.Length(), "<materials>");
+}
+
+JSValue FVaCuusJsViewContext::MaterialParameterThunk(JSContext* Ctx, JSValueConst, int Argc, JSValueConst* Argv, int Vector)
+{
+	const FFacadeCallScope Scope(Ctx);
+	const auto* View = Scope.GetView();
+	if (!View || Argc != (Vector ? 6 : 3) || !JS_IsString(Argv[0]) || !JS_IsString(Argv[1])) return JS_FALSE;
+	FString Names[2];
+	for (int Index = 0; Index < 2; ++Index)
+	{
+		size_t Length = 0;
+		const char* Bytes = JS_ToCStringLen(Ctx, &Length, Argv[Index]);
+		if (!Bytes) return JS_EXCEPTION;
+		const bool Valid = Length > 0 && Length <= MAX_int32 &&
+			size_t(FCStringAnsi::Strlen(Bytes)) == Length;
+		if (Valid) Names[Index] = UTF8_TO_TCHAR(Bytes);
+		JS_FreeCString(Ctx, Bytes);
+		if (!Valid) return JS_FALSE;
+	}
+	FLinearColor Value = FLinearColor::Black;
+	for (int Index = 2; Index < Argc; ++Index)
+	{
+		double Number = 0;
+		if (!JS_IsNumber(Argv[Index]) || JS_ToFloat64(Ctx, &Number, Argv[Index]) != 0 ||
+			!FMath::IsFinite(Number) || FMath::Abs(Number) > MAX_flt) return JS_FALSE;
+		Value.Component(Index - 2) = float(Number);
+	}
+	return JS_NewBool(Ctx, VaCuusGameBridge::EnqueueMaterialParameter(
+		View->ViewId, Names[0], Names[1], Vector != 0, Value));
 }
 
 JSValue FVaCuusJsViewContext::EmitThunk(JSContext* Ctx, JSValueConst /*This*/, int Argc, JSValueConst* Argv)

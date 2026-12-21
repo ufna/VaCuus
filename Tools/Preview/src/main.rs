@@ -6,6 +6,7 @@ mod benchmark;
 mod engine;
 mod inspect;
 mod live;
+mod material_catalog;
 mod mcp;
 mod scenario;
 mod server;
@@ -752,6 +753,9 @@ fn main() -> ExitCode {
         let mut argv = std::env::args_os();
         let exe = argv.next().unwrap();
         let command = argv.next();
+        if command.as_deref() == Some(std::ffi::OsStr::new("materials")) {
+            return material_catalog::Materials::parse_from(std::iter::once(exe).chain(argv)).run();
+        }
         if command.as_deref() == Some(std::ffi::OsStr::new("capture")) {
             return live::Live::parse_from(std::iter::once(exe).chain(argv)).run("capture", false);
         }
@@ -790,7 +794,7 @@ fn main() -> ExitCode {
         }
         if command.as_deref() != Some(std::ffi::OsStr::new("preview")) {
             bail!(
-                "usage: vacuus <capture|record|expect|explore|preview|audit|serve|mcp|batch|verify-engine|benchmark> --help"
+                "usage: vacuus <materials|capture|record|expect|explore|preview|audit|serve|mcp|batch|verify-engine|benchmark> --help"
             )
         }
         let raw = std::iter::once(exe).chain(argv).collect::<Vec<_>>();

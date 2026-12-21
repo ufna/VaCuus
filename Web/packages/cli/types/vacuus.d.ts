@@ -277,6 +277,23 @@ interface VaCuusConsole {
 /** Data that can cross a live edit. Scripts must exclude secrets and validate incoming state. */
 type VaCuusReloadValue = string | number | boolean | null | readonly VaCuusReloadValue[] | { readonly [name: string]: VaCuusReloadValue };
 
+/** Parameter values are registration defaults. Color components are linear RGBA. */
+type VaCuusMaterialParameter = { description: string } & (
+	{ type: 'scalar'; default: number } |
+	{ type: 'vector'; default: [number, number, number, number] }
+);
+
+interface VaCuusMaterialCatalog {
+	version: 1;
+	materials: Record<string, {
+		description: string;
+		asset: string;
+		static: boolean;
+		parameters: Record<string, VaCuusMaterialParameter>;
+		preview?: { effect?: string; color?: string };
+	}>;
+}
+
 /** The `vacuus` host object (M4 spec 3.11 + the M5 localization hook). */
 interface VaCuusHost {
 	/** Last intentional input in this view. Keyboard includes the mouse. */
@@ -299,6 +316,12 @@ interface VaCuusHost {
 	model(name: string): { readonly name: string; get(path: string): boolean | number | string | null };
 	/** Called after this view applies a model update. Read current values with model(name).get(path). */
 	onModelChange(name: string, callback: () => void): () => void;
+	/** Fresh copy of the active UI material catalog. */
+	materials(): VaCuusMaterialCatalog;
+	/** True when the write entered the queue. Writes target one registration, shared by its owner’s views. */
+	setMaterialScalar(key: string, parameter: string, value: number): boolean;
+	/** Like setMaterialScalar, with four finite linear RGBA components. */
+	setMaterialVector(key: string, parameter: string, r: number, g: number, b: number, a: number): boolean;
 	/** Process-wide UI-frame figures from the always-on last-sample store; zeros until the scopes have run. */
 	stats(): { updateMs: number; renderMs: number; fps: number };
 	/**
