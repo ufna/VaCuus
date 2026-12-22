@@ -34,7 +34,17 @@ enum class EVaCuusTextureEncoding : uint8
 	Raw,
 
 	/** The sampler yields linear values; encode to sRGB before blending. */
-	EncodeFromLinear
+	EncodeFromLinear,
+
+	/**
+	 * Linear (sRGB disabled) packed RGB from SCS_DeviceDepth, orthographic near = 0,
+	 * far (MaxViewDistanceOverride) = 3 * OrthoWidth. Clear unused pixels to black.
+	 * The surface mask supplies both RGB and alpha. All Alpha settings, including
+	 * Auto and Opaque, resolve to Premultiplied. The stored A channel is unused.
+	 * Filtering reads outside an image rect. Keep at least five empty source
+	 * texels between the rect and neighboring content on each side of an atlas.
+	 */
+	DepthSurface
 };
 
 /**
@@ -50,7 +60,7 @@ enum class EVaCuusTextureEncoding : uint8
 UENUM(BlueprintType)
 enum class EVaCuusTextureAlpha : uint8
 {
-	/** Derive from the texture: Opaque for a render target, Premultiplied otherwise. */
+	/** Derive from the texture: Premultiplied for DepthSurface, otherwise Opaque for a render target and Straight for an asset. */
 	Auto,
 
 	/** Ignore the sampled alpha; draw the texture fully opaque. */

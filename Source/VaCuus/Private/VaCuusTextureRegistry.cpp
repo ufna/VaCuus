@@ -134,7 +134,12 @@ void ResolveModes(const UTexture* Texture, EVaCuusTextureEncoding& Encoding, EVa
 		Encoding = (bSamplerDecodes || bLinearFormat) ? EVaCuusTextureEncoding::EncodeFromLinear : EVaCuusTextureEncoding::Raw;
 	}
 
-	if (Alpha == EVaCuusTextureAlpha::Auto)
+	if (Encoding == EVaCuusTextureEncoding::DepthSurface)
+	{
+		// Packed depth has no source alpha. MainPS produces a premultiplied mask.
+		Alpha = EVaCuusTextureAlpha::Premultiplied;
+	}
+	else if (Alpha == EVaCuusTextureAlpha::Auto)
 	{
 		Alpha = RenderTarget ? EVaCuusTextureAlpha::Opaque : EVaCuusTextureAlpha::Straight;
 	}
@@ -142,6 +147,10 @@ void ResolveModes(const UTexture* Texture, EVaCuusTextureEncoding& Encoding, EVa
 
 const TCHAR* EncodingName(EVaCuusTextureEncoding Encoding)
 {
+	if (Encoding == EVaCuusTextureEncoding::DepthSurface)
+	{
+		return TEXT("DepthSurface");
+	}
 	return Encoding == EVaCuusTextureEncoding::EncodeFromLinear ? TEXT("EncodeFromLinear") : TEXT("Raw");
 }
 

@@ -33,7 +33,7 @@ uint bUseTexture;
  * MainCompositePS below makes for its decode -- and it is why the two modes cannot be
  * collapsed into one multiply.
  */
-uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear, 2 = MSDF
+uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear, 2 = MSDF, 3 = DepthSurface
 uint TextureAlphaMode; // 0 = Premultiplied, 1 = Opaque, 2 = Straight, 3 = SceneCapture
 
 float4 SampleUI(float2 UV)
@@ -64,10 +64,88 @@ float4 SampleUI(float2 UV)
 	return UITexture.Sample(UISampler, UV);
 }
 
+// SceneCapturePixelShader.usf:23-28,50-53 encodes 1 - DeviceZ in RGB. Both the clear and
+// the far plane encode as zero. Express height in texels, positive toward the eye.
+float SurfaceHeight(int2 P, float Range)
+{
+	float3 PackedZ = UITexture.Load(int3(P, 0)).rgb;
+	float Z = dot(PackedZ, float3(1.0f, 1.0f / 255.0f, 1.0f / 65025.0f));
+	return Z > 0.0f ? (1.0f - Z) * Range : 0.0f;
+}
+
+// Solid Holo: one visible surface. Choose the shorter difference at each
+// crease so a background sample cannot tilt the normal of a silhouette.
+float SurfaceLight(int2 P, float Range, int Step)
+{
+	float Z = SurfaceHeight(P, Range);
+	if (Z <= 0.0f)
+	{
+		return 0.0f;
+	}
+	float2 A = Z - float2(SurfaceHeight(P - int2(Step, 0), Range), SurfaceHeight(P - int2(0, Step), Range));
+	float2 B = float2(SurfaceHeight(P + int2(Step, 0), Range), SurfaceHeight(P + int2(0, Step), Range)) - Z;
+	float2 Slope = float2(abs(A.x) < abs(B.x) ? A.x : B.x, abs(A.y) < abs(B.y) ? A.y : B.y);
+	float Nz = rsqrt(1.0f + dot(Slope, Slope));
+	float Diffuse = saturate((dot(Slope, float2(0.42f, 0.72f)) + 0.5f) * Nz);
+	float Rim = 1.0f - Nz;
+	float Tone = (24.0f + 82.0f * Diffuse + 64.0f * Rim * Rim) / 255.0f;
+	float Edge = saturate(max(A.x - B.x, A.y - B.y) * 0.64f);
+	return max(Tone, Edge);
+}
+
+// Quadratic B-spline weights for the three texels around the nearest centre.
+// The footprint has constant variance as a thin rim crosses a pixel.
+float3 SurfaceWeights(float Offset)
+{
+	float2 Side = float2(0.5f - Offset, 0.5f + Offset);
+	return float3(0.5f * Side.x * Side.x, 0.75f - Offset * Offset, 0.5f * Side.y * Side.y);
+}
+
+float SurfaceGrid(float2 Pixel, float Range, int Step, int2 Phase)
+{
+	float2 Grid = (Pixel - Phase - 0.5f) / Step + 0.5f;
+	int2 P = int2(floor(Grid)) * Step + Phase;
+	float2 Offset = frac(Grid) - 0.5f;
+	float3 Wx = SurfaceWeights(Offset.x);
+	float3 Wy = SurfaceWeights(Offset.y);
+	// Reconstruct shaded coverage, never interpolate packed depth across a hull boundary.
+	float Mask = 0.0f;
+	[unroll] for (int Y = 0; Y < 3; ++Y)
+	{
+		[unroll] for (int X = 0; X < 3; ++X)
+		{
+			Mask += Wx[X] * Wy[Y] * SurfaceLight(P + int2(X - 1, Y - 1) * Step, Range, Step);
+		}
+	}
+	return Mask;
+}
+
+float SurfaceMask(float2 UV)
+{
+	uint Width, Height;
+	UITexture.GetDimensions(Width, Height);
+	float2 Pixel = UV * float2(Width, Height);
+	// SceneCaptureRendering.cpp:1214-1224 builds the orthographic projection.
+	// With near = 0 and far = 3 * OrthoWidth, the range in two-texel steps
+	// is 3 * Width / 2. Shade each phase separately before averaging coverage.
+	float Mask = 0.0f;
+	[loop] for (int I = 0; I < 4; ++I)
+	{
+		Mask += SurfaceGrid(Pixel, 1.5f * Width, 2, int2(I & 1, I >> 1));
+	}
+	return 0.25f * Mask;
+}
+
 void MainPS(
 	FVaCuusUIInterpolants In,
 	out float4 OutColor : SV_Target0)
 {
+	[branch] if (TextureEncoding == 3u)
+	{
+		OutColor = In.Color * SurfaceMask(In.UV);
+		return;
+	}
+
 	float4 Tex = bUseTexture ? SampleUI(In.UV) : float4(1.0f, 1.0f, 1.0f, 1.0f);
 
 	if (TextureEncoding == 2u)

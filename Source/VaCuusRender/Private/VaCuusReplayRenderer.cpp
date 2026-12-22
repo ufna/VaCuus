@@ -1165,7 +1165,8 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 							{
 								TextureRHI = Binding.Texture;
 								bUseTexture = 1;
-								TextureEncoding = Binding.Encoding == EVaCuusTextureEncoding::EncodeFromLinear ? 1u : 0u;
+								TextureEncoding = Binding.Encoding == EVaCuusTextureEncoding::DepthSurface
+									? 3u : Binding.Encoding == EVaCuusTextureEncoding::EncodeFromLinear ? 1u : 0u;
 								TextureAlphaMode = Binding.Alpha == EVaCuusTextureAlpha::Opaque
 									? 1u
 									: Binding.Alpha == EVaCuusTextureAlpha::SceneCapture ? 3u
