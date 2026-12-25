@@ -1483,7 +1483,7 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 
 	Preview->BindPreviewImage(View, 42, TEXT("inspect"));
 	// The external texture gate coalesces all UI pulses within one game frame
-	// (VaCuusRecordingRenderInterface.cpp:1820-1849). Drain the rebind separately.
+	// (VaCuusRecordingRenderInterface.cpp:1879-1883). Drain the rebind separately.
 	++GFrameCounter;
 	Tick(.05f);
 	TestTrue(TEXT("Drain image bind"), RunFrames(*Thread, 3));

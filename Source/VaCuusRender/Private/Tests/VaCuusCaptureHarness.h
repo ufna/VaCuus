@@ -66,7 +66,7 @@ inline bool RunFrames(FVaCuusUIThread& UIThread, int32 NumFrames)
 	return true;
 }
 
-inline TArray<FColor> Draw(const FCaptureSink& Sink, int32 Samples, FIntPoint Size)
+inline TArray<FColor> Draw(const FCaptureSink& Sink, int32 Samples, FIntPoint Size, bool bStartAsyncUploads = false)
 {
 	IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("vacuus.ViewSampleCount"));
 	const int32 Saved = CVar->GetInt();
@@ -74,9 +74,17 @@ inline TArray<FColor> Draw(const FCaptureSink& Sink, int32 Samples, FIntPoint Si
 
 	TArray<FColor> Pixels;
 	ENQUEUE_RENDER_COMMAND(VaCuusLayerReadback)
-	([&Pixels, &Sink, Size](FRHICommandListImmediate& RHICmdList)
+	([&Pixels, &Sink, Size, bStartAsyncUploads](FRHICommandListImmediate& RHICmdList)
 		{
 			FVaCuusReplayRenderer Replayer;
+			// Async upload consumes the payload. Most captures need to replay the same sink.
+			if (bStartAsyncUploads)
+			{
+				for (const TUniquePtr<FVaCuusCommandBuffer>& Buffer : Sink.Buffers)
+				{
+					Replayer.BeginAsyncTextureUploads(RHICmdList, *Buffer);
+				}
+			}
 			// A backlogged Slate sink skips the original shadow draw. The next
 			// published frame references the cached textures by handle alone.
 			for (int32 Index = 0; Index + 1 < Sink.Buffers.Num(); ++Index)

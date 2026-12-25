@@ -62,6 +62,21 @@ The default name is `atlas`. Use a unique lowercase kebab-case name per sheet. I
 
 Give SVGs a numeric or `px` width and height, or a `viewBox`. The result is a fixed-resolution sprite. Keep the [SVG file](vector-assets.md) for graphics that need to stay sharp across a large scale range.
 
+## Load a one-color image as a mask
+
+An icon or silhouette that takes its color from `image-color` needs only its alpha channel. Put `mask://` in front of the path to store one byte per pixel on the GPU in Unreal instead of four. The source file and the initial RGBA decode stay the same size.
+
+```html
+<img src="mask://HUD/icons/skull.png" style="width: 48dp; height: 48dp; image-color: #68dcff;"/>
+```
+
+- Start the path at DevUI, even in a nested document or stylesheet. Use forward slashes and omit any leading slash, `.` or `..` segments.
+- VaCuus ignores the file's own colors and draws white through its alpha channel. A JPEG has no alpha and fills its whole rectangle.
+- `image()` decorators and `@spritesheet` sources accept the same prefix.
+- Pass the full source to `vacuus.releaseTexture`, including `mask://`. The same file with and without the prefix is two textures.
+
+Standalone Preview renders the same tint and opacity using an RGBA texture. Measure GPU memory in Unreal.
+
 ## Optimize SVG files
 
 ```sh

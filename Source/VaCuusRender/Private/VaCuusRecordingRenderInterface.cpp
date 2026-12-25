@@ -3,6 +3,7 @@
 #include "VaCuusRecordingRenderInterface.h"
 
 #include "VaCuusDefines.h"
+#include "VaCuusImageSource.h"
 #include "VaCuusMaterialDraw.h" // IsEnabled/IsForcedRepublishEnabled: the M5 material tier's switches at CompileShader and the idle gate
 #include "VaCuusTextureRegistry.h" // the unreal:// scheme resolves against this, and its dirty counters drive the gate
 #include "VaCuusStyleSet.h"		// FVaCuusStyleRegistry::GetInstalledSnapshot: the shader(<stylekey>) resolution table
@@ -128,6 +129,9 @@ struct FVaCuusDecodeWork
 	FIntPoint ProbedSize = FIntPoint::ZeroValue;
 
 	EImageFormat Format = EImageFormat::Invalid;
+
+	/** A `mask://` source: keep the alpha channel alone, one byte per texel. */
+	bool bAlphaMask = false;
 };
 
 /**
@@ -140,7 +144,7 @@ struct FVaCuusDecodeWork
  */
 [[maybe_unused]] void VaCuusAssertDecodeWorkFieldCount(const FVaCuusDecodeWork& Work)
 {
-	const auto& [Sink, Wrapper, Bytes, Source, Handle, ProbedSize, Format] = Work;
+	const auto& [Sink, Wrapper, Bytes, Source, Handle, ProbedSize, Format, bAlphaMask] = Work;
 	(void)Sink;
 	(void)Wrapper;
 	(void)Bytes;
@@ -148,6 +152,7 @@ struct FVaCuusDecodeWork
 	(void)Handle;
 	(void)ProbedSize;
 	(void)Format;
+	(void)bAlphaMask;
 }
 } // namespace
 
@@ -374,7 +379,8 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 	}
 
 	Rml::String FileData;
-	if (!FileInterface->LoadFile(Source, FileData) || FileData.empty())
+	bool bAlphaMask = false;
+	if (!VaCuusImageSource::Load(*FileInterface, Source, FileData, bAlphaMask) || FileData.empty())
 	{
 		// UTF8_TO_TCHAR, not %hs: Source is a UTF-8 byte string (Config.h:108 aliases
 		// Rml::String to std::string) and %hs treats it as narrow-ANSI, so any
@@ -678,6 +684,7 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 	Work.Handle = Handle;
 	Work.ProbedSize = Size;
 	Work.Format = Format;
+	Work.bAlphaMask = bAlphaMask;
 
 	// Tracked from the moment the handle exists, and seeded as drawn NOW: a texture loads
 	// because something is about to draw it, and starting its idle clock at zero would make
@@ -685,7 +692,7 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 	FFileTexture& Tracked = FileTextures.Add(Handle);
 	Tracked.Source = Work.Source;
 	Tracked.LastDrawnFrame = RecordedFrames;
-	Tracked.Bytes = uint64(Size.X) * uint64(Size.Y) * 4ull;
+	Tracked.Bytes = uint64(Size.X) * uint64(Size.Y) * (bAlphaMask ? 1ull : 4ull);
 
 	UE::Tasks::FTask DecodeTask = UE::Tasks::Launch(UE_SOURCE_LOCATION,
 		[Work = MoveTemp(Work)]() mutable
@@ -765,12 +772,9 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 				}
 				else
 				{
-					// Alpha is premultiplied here at the decode boundary so ALL recorded
-					// texture payloads share one contract: RGBA memory order,
-					// premultiplied alpha. GenerateTexture (fonts) already arrives
-					// premultiplied per the Rml ColourbPremultiplied contract, and the
-					// replayer blends with One/InverseSourceAlpha, which assumes
-					// premultiplied sources.
+					// The replayer blends with One/InverseSourceAlpha. Premultiply color
+					// images here, just as RmlUi does for generated textures. A mask
+					// needs only the alpha byte because the shader replicates it to RGBA.
 					uint8* const Begin = RawRGBA.GetData();
 					uint8* const End = Begin + RawRGBA.Num();
 
@@ -822,7 +826,7 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 							Pixel[3] = 255;
 						}
 					}
-					else
+					else if (!Work.bAlphaMask)
 					{
 						for (uint8* Pixel = Begin; Pixel < End; Pixel += 4)
 						{
@@ -839,6 +843,20 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 								Pixel[2] = uint8((Pixel[2] * Alpha + 127u) / 255u);
 							}
 						}
+					}
+
+					if (Work.bAlphaMask)
+					{
+						// In place: texel N is written at byte N and read at 4N+3, so the write
+						// never overtakes the read. SetNum then gives the other three quarters
+						// back before the payload queues for upload.
+						const int32 NumTexels = RawRGBA.Num() / 4;
+						for (int32 Texel = 0; Texel < NumTexels; ++Texel)
+						{
+							Begin[Texel] = Begin[Texel * 4 + 3];
+						}
+						RawRGBA.SetNum(NumTexels, EAllowShrinking::Yes);
+						Result.Data.bAlphaMask = true;
 					}
 
 					Result.Data.Size = DecodedSize;
