@@ -130,6 +130,28 @@ To reduce jagged edges, give the image more source pixels than its screen size. 
 
 The camera uses `SCS_SceneColorHDR`. VaCuus converts inverse opacity to coverage and encodes the linear color when it samples the texture. A custom capture can use the same path with `EVaCuusTextureEncoding::EncodeFromLinear` and `EVaCuusTextureAlpha::SceneCapture`. For translucent particles, test the actual material and rendering path on your target platform. An additive emitter can contribute light without changing coverage.
 
+## Tint a silhouette from device depth
+
+For a single-color inventory preview, use a custom **Scene Capture 2D**. VaCuus shades the visible surface from depth differences, keeps empty pixels transparent and applies the image tint and opacity. The built-in Scene Preview component continues to capture scene color.
+
+1. Choose **Orthographic** and `SCS_DeviceDepth`. Leave the near plane at zero and set **Max View Distance Override** to three times **Ortho Width**. For a width of 200 Unreal units, enter 600.
+2. Use a linear RGBA8 render target with sRGB disabled and a black clear color. Keep the model between the clipping planes. Both ends of the packed depth range encode as black.
+3. On **Register Texture**, expand the advanced pins and set **Encoding** to **Depth Surface**. All alpha modes use the shaded mask. The capture's alpha channel is ignored.
+4. Use the same key in the document. For a static preview, capture once and leave **Live** off. Call **Mark Texture Dirty** after each subsequent capture. Unregister the key when the preview closes.
+
+```cpp
+// Subsystem is the game instance's UVaCuusSubsystem. Target holds the completed capture.
+const bool bRegistered = Subsystem->RegisterTexture(TEXT("scanner"), Target, false,
+    EVaCuusTextureEncoding::DepthSurface);
+```
+
+```html
+<img src="unreal://scanner" alt="Scanned item"
+     style="display:block;width:256px;height:256px;image-color:#68dcff;opacity:0.8;"/>
+```
+
+The filter samples outside the image rectangle. In an atlas, leave at least five empty source texels between the rectangle and neighboring content on each side. The shader uses the full texture width to scale slopes. For tiles copied from separate captures at native resolution, use `3 * OrthoWidth * tileWidth / atlasWidth` for the far distance, with both pixel widths measured before UI scaling.
+
 ## Limit work for many world panels
 
 On a **VaCuus World Panel**, enable **Update Policy → Enabled**. Blueprint can call **Set Panel Update Policy** at runtime. The default policy is disabled, so existing panels retain their original cadence.
@@ -163,4 +185,4 @@ A panel retains its last image and resources while paused. The model queue, JS t
 
 ## Verification
 
-Run the `VaCuus.Scene` Unreal automation group. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. **Character** samples a walk clip on the engine tutorial mesh and checks a hand bone, its attached prop, playback controls and the camera. **Basecamp** exercises the packaged scout data, pose changes and inventory events. On a rendering RHI it checks that the jacket changes color in the UI itself and the reduced silhouette has partial coverage along its edges. A NullRHI run omits pixel assertions.
+Run the `VaCuus.Scene` Unreal automation group. **DepthSurface** checks a live orthographic capture, its half-opacity tint, transparent corners and the next ordinary draw. Run `VaCuus.Render.ExternalTexture.DepthSurface` for alpha modes, slopes, thin features and atlas padding. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. **Character** samples a walk clip on the engine tutorial mesh and checks a hand bone, its attached prop, playback controls and the camera. **Basecamp** exercises the packaged scout data, pose changes and inventory events. On a rendering RHI it checks that the jacket changes color in the UI itself and the reduced silhouette has partial coverage along its edges. A NullRHI run omits pixel assertions.

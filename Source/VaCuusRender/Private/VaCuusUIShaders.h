@@ -54,6 +54,10 @@ public:
 class FVaCuusUIPS : public FGlobalShader
 {
 public:
+	// Keep the depth reconstruction loop and its register demand out of normal UI draws.
+	class FDepthSurface : SHADER_PERMUTATION_BOOL("VACUUS_DEPTH_SURFACE");
+	using FPermutationDomain = TShaderPermutationDomain<FDepthSurface>;
+
 	DECLARE_GLOBAL_SHADER(FVaCuusUIPS);
 	SHADER_USE_PARAMETER_STRUCT(FVaCuusUIPS, FGlobalShader);
 	using FParameters = FVaCuusUIShaderParameters;

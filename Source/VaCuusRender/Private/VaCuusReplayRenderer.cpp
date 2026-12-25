@@ -961,6 +961,10 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 		return;
 	}
 
+	// Only depth draws need this permutation. Resolve it on first use so
+	// ordinary replays and the null RHI never request it.
+	TShaderRef<FVaCuusUIPS> DepthShader;
+
 	FVaCuusLayerPasses::FSurface Root;
 	FTextureRHIRef Stencil;
 	if (Capture)
@@ -1018,6 +1022,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 		{
 			None,
 			UI,
+			DepthSurface,
 			Gradient,
 			Material
 		};
@@ -1040,7 +1045,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 		int64 BoundStencilRef = -1;
 
 		const auto BindPipeline = [&RHICmdList, &GraphicsPSOInit, &BoundPS, &BoundDS, &BoundStencilRef, &PixelShader,
-									  &GradientShader, &MaterialPassState](EBoundPS WantedPS, EBoundDS WantedDS, uint32 WantedRef)
+									  ShaderMap, &DepthShader, &GradientShader, &MaterialPassState](EBoundPS WantedPS, EBoundDS WantedDS, uint32 WantedRef)
 		{
 			check(WantedPS != EBoundPS::Material); // material pipelines bind in DrawMaterial_RenderThread
 			check(WantedDS != EBoundDS::None);
@@ -1049,8 +1054,21 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 			{
 				BoundPS = WantedPS;
 				BoundDS = WantedDS;
-				GraphicsPSOInit.BoundShaderState.PixelShaderRHI =
-					(WantedPS == EBoundPS::Gradient) ? GradientShader.GetPixelShader() : PixelShader.GetPixelShader();
+				if (WantedPS == EBoundPS::DepthSurface)
+				{
+					if (!DepthShader.IsValid())
+					{
+						FVaCuusUIPS::FPermutationDomain Permutation;
+						Permutation.Set<FVaCuusUIPS::FDepthSurface>(true);
+						DepthShader = TShaderMapRef<FVaCuusUIPS>(ShaderMap, Permutation);
+					}
+					GraphicsPSOInit.BoundShaderState.PixelShaderRHI = DepthShader.GetPixelShader();
+				}
+				else
+				{
+					GraphicsPSOInit.BoundShaderState.PixelShaderRHI =
+						(WantedPS == EBoundPS::Gradient) ? GradientShader.GetPixelShader() : PixelShader.GetPixelShader();
+				}
 
 				GraphicsPSOInit.DepthStencilState = VaCuusReplayPrivate::DepthStencilStateFor(WantedDS);
 
@@ -1114,8 +1132,6 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 						break; // Empty/degenerate geometry: nothing to draw.
 					}
 
-					BindPipeline(EBoundPS::UI, ContentDS(), ContentRef());
-
 					// Row-vector composition, left to right = application order:
 					// translate (pixels) -> Rml transform -> pixel-to-clip ortho.
 					// Matches RmlUi backends, which compute
@@ -1139,6 +1155,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 					// PF_R8G8B8A8 with no sRGB flag, MakeUITextureDesc) and premultiplied
 					// alpha (the RmlUi contract, FVaCuusTextureData). So every ordinary
 					// draw pays nothing for the engine-texture path -- two uniforms at 0.
+					bool bDepthSurface = false;
 					uint32 TextureEncoding = 0; // 0 = Raw
 					uint32 TextureAlphaMode = 0; // 0 = Premultiplied
 
@@ -1165,6 +1182,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 							{
 								TextureRHI = Binding.Texture;
 								bUseTexture = 1;
+								bDepthSurface = Binding.Encoding == EVaCuusTextureEncoding::DepthSurface;
 								TextureEncoding = Binding.Encoding == EVaCuusTextureEncoding::EncodeFromLinear ? 1u : 0u;
 								TextureAlphaMode = Binding.Alpha == EVaCuusTextureAlpha::Opaque
 									? 1u
@@ -1199,6 +1217,7 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 							ensureMsgf(false, TEXT("Draw references unknown texture handle %llu"), Command.Texture);
 						}
 					}
+					BindPipeline(bDepthSurface ? EBoundPS::DepthSurface : EBoundPS::UI, ContentDS(), ContentRef());
 					Parameters.UITexture = TextureRHI;
 					Parameters.UISampler = TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
 					Parameters.bUseTexture = bUseTexture;
@@ -1216,8 +1235,9 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 					}
 					{
 						FRHIBatchedShaderParameters& BatchedParameters = RHICmdList.GetScratchShaderParameters();
-						SetShaderParameters(BatchedParameters, PixelShader, Parameters);
-						RHICmdList.SetBatchedShaderParameters(PixelShader.GetPixelShader(), BatchedParameters);
+						const TShaderRef<FVaCuusUIPS>& DrawShader = bDepthSurface ? DepthShader : PixelShader;
+						SetShaderParameters(BatchedParameters, DrawShader, Parameters);
+						RHICmdList.SetBatchedShaderParameters(DrawShader.GetPixelShader(), BatchedParameters);
 					}
 
 					RHICmdList.SetStreamSource(0, Geo->VB, 0);
