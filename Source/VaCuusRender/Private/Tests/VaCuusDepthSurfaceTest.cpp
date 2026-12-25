@@ -4,7 +4,9 @@
 #include "VaCuusTextureRegistry.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Misc/App.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -31,49 +33,6 @@ static TUniquePtr<FVaCuusCommandBuffer> Quad(FIntPoint Source, FIntPoint Size)
 	Draw.Texture = 1;
 	return Buffer;
 }
-
-// Optional GPU timestamps around warmed replays only. Excludes texture setup, capture and CPU readback.
-static void Measure(FAutomationTestBase& Test, FIntPoint Source)
-{
-	if (!GSupportsTimestampRenderQueries)
-	{
-		return;
-	}
-
-	const FIntPoint Size = Source / 2;
-	auto Buffer = Quad(Size, Size);
-	uint64 Elapsed = 0;
-	ENQUEUE_RENDER_COMMAND(VaCuusDepthTiming)([&Buffer, &Elapsed](FRHICommandListImmediate& Commands)
-	{
-		FVaCuusReplayRenderer Renderer;
-		Renderer.Replay(Commands, *Buffer);
-		Buffer->NewGeometry.Reset();
-		Buffer->NewExternalTextures.Reset();
-		FRenderQueryRHIRef Start = RHICreateRenderQuery(RQT_AbsoluteTime);
-		FRenderQueryRHIRef End = RHICreateRenderQuery(RQT_AbsoluteTime);
-		Commands.EndRenderQuery(Start);
-		for (int32 Index = 0; Index < 16; ++Index)
-		{
-			++Buffer->Generation;
-			Renderer.Replay(Commands, *Buffer);
-		}
-		Commands.EndRenderQuery(End);
-		Commands.SubmitAndBlockUntilGPUIdle();
-		uint64 A = 0;
-		uint64 B = 0;
-		if (RHIGetRenderQueryResult(Start, A, true) && RHIGetRenderQueryResult(End, B, true) && B > A)
-		{
-			Elapsed = B - A;
-		}
-		Renderer.ReleaseResources();
-	});
-	FlushRenderingCommands();
-	if (Elapsed)
-	{
-		Test.AddInfo(FString::Printf(TEXT("DepthSurface %dx%d to %dx%d, mean of 16 GPU replays: %.3f ms"),
-			Source.X, Source.Y, Size.X, Size.Y, Elapsed / 16000.0));
-	}
-}
 } // namespace VaCuusDepthSurfaceTest
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusDepthSurfaceTest, "VaCuus.Render.ExternalTexture.DepthSurface",
@@ -82,12 +41,6 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusDepthSurfaceTest, "VaCuus.Render.Externa
 bool FVaCuusDepthSurfaceTest::RunTest(const FString& Parameters)
 {
 	using namespace VaCuusDepthSurfaceTest;
-	if (GUsingNullRHI)
-	{
-		AddInfo(TEXT("Skipped under -nullrhi: DepthSurface requires GPU readback."));
-		return true;
-	}
-
 	ON_SCOPE_EXIT { FVaCuusTextureRegistry::UnregisterTexture(Key); };
 	auto* Target = NewObject<UTextureRenderTarget2D>();
 	Target->InitCustomFormat(8, 8, PF_B8G8R8A8, true);
@@ -95,7 +48,11 @@ bool FVaCuusDepthSurfaceTest::RunTest(const FString& Parameters)
 	for (auto Alpha : {EVaCuusTextureAlpha::Auto, EVaCuusTextureAlpha::Opaque, EVaCuusTextureAlpha::Premultiplied,
 		EVaCuusTextureAlpha::Straight, EVaCuusTextureAlpha::SceneCapture})
 	{
-		FVaCuusTextureRegistry::RegisterTexture(Key, Target, true, EVaCuusTextureEncoding::DepthSurface, Alpha);
+		if (!TestTrue(TEXT("Register depth target"), FVaCuusTextureRegistry::RegisterTexture(Key, Target, true,
+			EVaCuusTextureEncoding::DepthSurface, Alpha)))
+		{
+			return false;
+		}
 		bool bMask = false;
 		ENQUEUE_RENDER_COMMAND(VaCuusDepthBinding)([&bMask](FRHICommandListImmediate&)
 		{
@@ -105,6 +62,12 @@ bool FVaCuusDepthSurfaceTest::RunTest(const FString& Parameters)
 		});
 		FlushRenderingCommands();
 		TestTrue(TEXT("Render target resolves to premultiplied surface coverage for every alpha setting"), bMask);
+	}
+
+	if (GUsingNullRHI || !FApp::CanEverRender())
+	{
+		AddInfo(TEXT("Checked the binding modes. Pixel readback requires a rendering RHI."));
+		return true;
 	}
 
 	const FIntPoint View(64, 64);
@@ -123,6 +86,18 @@ bool FVaCuusDepthSurfaceTest::RunTest(const FString& Parameters)
 				{
 					Depth[Y * Size.X + X] = FColor::Black;
 				}
+			}
+		}
+
+		// A unit slope towards the light. Increment packed depth in base 255
+		// so a decoder that only reads red cannot pass the lighting check.
+		const int32 Delta = FMath::RoundToInt(65025.f / (3.f * Size.X));
+		for (int32 Y = 6; Y < 20; ++Y)
+		{
+			for (int32 X = 0; X < View.X; ++X)
+			{
+				const int32 Z = 32512 - X * Delta;
+				Depth[Y * Size.X + X] = FColor(Z / 255, Z % 255, 0, 0);
 			}
 		}
 
@@ -156,10 +131,10 @@ bool FVaCuusDepthSurfaceTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Premultiplied white"), Row[24].R, Row[24].A);
 		TestTrue(TEXT("Adjacent unpadded line bleeds into rect"), Row[39].A > 0);
 		TestEqual(TEXT("Guard band isolates the empty rect"), static_cast<int32>(Row[50].A), 0);
-		if (Size.X == 1792)
-		{
-			Measure(*this, Size);
-		}
+		TestTrue(TEXT("Unit slope shades to 83/255"), FMath::Abs(int32(Pixels[12 * View.X + 32].A) - 83) <= 1);
+		// With black padding, the first two columns are lit edges. At x=0
+		// their combined weight is 10/16 and the flat interior contributes 1/16.
+		TestEqual(TEXT("Texture edge uses transparent padding"), float(Row[0].A), (10.f * 255.f + 65.f) / 16.f, 1.f);
 	}
 	return true;
 }

@@ -1288,6 +1288,92 @@ bool FVaCuusPanelSuspensionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusDepthCaptureTest, "VaCuus.Scene.DepthSurface",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusDepthCaptureTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusWorldComponentTest;
+	using namespace VaCuusWorldMipsGPU;
+	if (!SuiteViable(*this) || !FApp::CanEverRender() || GUsingNullRHI)
+	{
+		AddInfo(TEXT("A live device-depth capture requires a rendering RHI."));
+		return true;
+	}
+
+	FVaCuusModule& Module = FVaCuusModule::Get();
+	FVaCuusUIThread* Thread = Module.GetOrStartUIThread();
+	if (!TestNotNull(TEXT("UI thread"), Thread)) return false;
+	ON_SCOPE_EXIT { Module.StopUIThread(); };
+	FWorldFixture Fixture;
+	if (!Fixture.Init(*this)) return false;
+	UWorld* World = Fixture.GetWorld();
+	AActor* Owner = World->SpawnActor<AActor>();
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (!TestNotNull(TEXT("Engine fixture mesh"), Cube)) return false;
+#if WITH_EDITOR
+	if (Cube->IsCompiling()) FStaticMeshCompilingManager::Get().FinishCompilation({Cube});
+#endif
+	auto* Item = NewObject<UStaticMeshComponent>(Owner);
+	Item->SetStaticMesh(Cube);
+	Item->RegisterComponentWithWorld(World);
+
+	// Capture a flat face in the middle half of the image. Real SCS_DeviceDepth
+	// writes opaque alpha even in the corners (UE 5.9 SceneCapturePixelShader.usf:51-54).
+	auto* Target = NewObject<UTextureRenderTarget2D>(Owner);
+	Target->ClearColor = FLinearColor::Black;
+	Target->InitCustomFormat(64, 64, PF_B8G8R8A8, true);
+	Target->UpdateResourceImmediate(true);
+	auto* Camera = NewObject<USceneCaptureComponent2D>(Owner);
+	Camera->SetWorldLocation(FVector(-200, 0, 0));
+	Camera->ProjectionType = ECameraProjectionMode::Orthographic;
+	Camera->OrthoWidth = 200.f;
+	Camera->MaxViewDistanceOverride = 3.f * Camera->OrthoWidth;
+	Camera->CaptureSource = SCS_DeviceDepth;
+	Camera->TextureTarget = Target;
+	Camera->bCaptureEveryFrame = false;
+	Camera->bCaptureOnMovement = false;
+	Camera->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
+	Camera->ShowOnlyComponent(Item);
+	Camera->RegisterComponentWithWorld(World);
+	Camera->CaptureScene();
+
+	const FString Key(TEXT("depth-cube"));
+	if (!TestTrue(TEXT("Register device depth"), FVaCuusTextureRegistry::RegisterTexture(Key, Target, false,
+		EVaCuusTextureEncoding::DepthSurface))) return false;
+	ON_SCOPE_EXIT { FVaCuusTextureRegistry::UnregisterTexture(Key); };
+	auto* Panel = NewObject<UVaCuusWorldComponent>(World->SpawnActor<AActor>());
+	Panel->DrawSize = FIntPoint(64, 64);
+	Panel->bGenerateMips = false;
+	Panel->RegisterComponentWithWorld(World);
+	ON_SCOPE_EXIT { Panel->UnregisterComponent(); };
+	UVaCuusView* View = Panel->GetView();
+	if (!TestNotNull(TEXT("Panel view"), View)) return false;
+	View->LoadDocumentFromMemory(
+		TEXT("<rml><head><style>body{display:block;width:100%;height:100%;}")
+		TEXT("img{display:block;width:64px;height:64px;image-color:#00ff00;opacity:0.5;}")
+		TEXT("div{display:block;position:absolute;left:0;top:0;width:8px;height:8px;background-color:white;}")
+		TEXT("</style></head><body><img src=\"unreal://depth-cube\"/><div/></body></rml>"));
+	if (!TestTrue(TEXT("Render depth and ordinary geometry"), RunFrames(*Thread, 3))) return false;
+	FMipReadback Pixels;
+	auto* Resource = Panel->GetRenderTarget()->GameThread_GetRenderTargetResource();
+	ENQUEUE_RENDER_COMMAND(VaCuusDepthCaptureReadback)([&Pixels, Resource](FRHICommandListImmediate& RHICmdList)
+	{
+		if (Resource && Resource->GetRenderTargetTexture())
+		{
+			Pixels = ReadMip(RHICmdList, Resource->GetRenderTargetTexture(), 0);
+		}
+	});
+	FlushRenderingCommands();
+	if (!TestTrue(TEXT("Panel pixels"), Pixels.bRead && Pixels.Size == Panel->DrawSize)) return false;
+	const FColor Face = Pixels.At(32, 32);
+	TestTrue(TEXT("Half-opacity green face"), FMath::Abs(int32(Face.A) - 32) <= 1 &&
+		Face.G == Face.A && Face.R == 0 && Face.B == 0);
+	TestEqual(TEXT("Empty depth stays clear"), Pixels.At(60, 60), FColor::Transparent);
+	TestEqual(TEXT("Ordinary geometry after depth"), Pixels.At(4, 4), FColor::White);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusItemPreviewTest, "VaCuus.Scene.ItemPreview",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

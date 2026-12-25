@@ -43,6 +43,8 @@ enum class EVaCuusTextureEncoding : uint8
 	 * Auto and Opaque, resolve to Premultiplied. The stored A channel is unused.
 	 * Filtering reads outside an image rect. Keep at least five empty source
 	 * texels between the rect and neighboring content on each side of an atlas.
+	 * For a tile copied at native resolution, multiply the far distance above
+	 * by the ratio of tile width to atlas width. Slopes use the full texture width.
 	 */
 	DepthSurface
 };
