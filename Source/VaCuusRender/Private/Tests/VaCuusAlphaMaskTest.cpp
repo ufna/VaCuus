@@ -1,14 +1,12 @@
 // Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 
+#include "VaCuusBundleMount.h"
 #include "VaCuusCaptureHarness.h"
 #include "VaCuusRecordingRenderInterface.h"
 
-#include "HAL/FileManager.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
 #include "Misc/AutomationTest.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
 #include "Modules/ModuleManager.h"
 
@@ -20,7 +18,7 @@
 namespace VaCuusAlphaMaskTest
 {
 /** A PNG whose alpha differs in every neighbouring texel and whose colour must not survive the decode. */
-static bool SavePng(const FString& Path, FIntPoint Size, TArray<uint8>& OutCoverage)
+static bool MountPng(FIntPoint Size, TArray<uint8>& OutCoverage)
 {
 	TArray<uint8> Pixels;
 	for (int32 Index = 0; Index < Size.X * Size.Y; ++Index)
@@ -31,8 +29,16 @@ static bool SavePng(const FString& Path, FIntPoint Size, TArray<uint8>& OutCover
 
 	const TSharedPtr<IImageWrapper> Encoder =
 		FModuleManager::LoadModuleChecked<IImageWrapperModule>("ImageWrapper").CreateImageWrapper(EImageFormat::PNG);
-	return Encoder.IsValid() && Encoder->SetRaw(Pixels.GetData(), Pixels.Num(), Size.X, Size.Y, ERGBFormat::RGBA, 8) &&
-		FFileHelper::SaveArrayToFile(Encoder->GetCompressed(), *Path);
+	if (!Encoder.IsValid() || !Encoder->SetRaw(Pixels.GetData(), Pixels.Num(), Size.X, Size.Y, ERGBFormat::RGBA, 8))
+	{
+		return false;
+	}
+	TArray64<uint8> Payload = Encoder->GetCompressed();
+	VaCuusBundleFormat::FCookedIndex Index;
+	Index.PayloadSize = Payload.Num();
+	Index.Entries.Add({TEXT("mask-test/icon.png"), 0, Payload.Num()});
+	return !Payload.IsEmpty() && FVaCuusBundleMountTable::MountTransient(TEXT("AlphaMaskTest"),
+		TEXT("in-memory mask fixture"), MoveTemp(Index), MoveTemp(Payload));
 }
 } // namespace VaCuusAlphaMaskTest
 
@@ -59,26 +65,24 @@ bool FVaCuusAlphaMaskTest::RunTest(const FString& Parameters)
 
 	const FIntPoint Size(17, 8);
 	const int32 NumTexels = Size.X * Size.Y;
-	const FString Path = FPaths::CreateTempFilename(
-		*FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()), TEXT("VaCuusMask"), TEXT(".png"));
-	ON_SCOPE_EXIT { IFileManager::Get().Delete(*Path); };
 	TArray<uint8> Coverage;
-	if (!TestTrue(TEXT("Saved the PNG"), VaCuusAlphaMaskTest::SavePng(Path, Size, Coverage)))
+	if (!TestTrue(TEXT("Mounted the PNG in a bundle"), VaCuusAlphaMaskTest::MountPng(Size, Coverage)))
 	{
 		return false;
 	}
+	ON_SCOPE_EXIT { FVaCuusBundleMountTable::UnmountBundle(TEXT("AlphaMaskTest")); };
 
 	// The document directory must not be joined in front of the scheme.
 	Rml::String Joined;
-	Rml::GetSystemInterface()->JoinPath(Joined, "HUD/panel.rml", "mask://HUD/icon.png");
-	TestTrue(TEXT("mask:// reaches the recorder verbatim"), Joined == "mask://HUD/icon.png");
+	Rml::GetSystemInterface()->JoinPath(Joined, "HUD/panel.rml", "mask://mask-test/icon.png");
+	TestTrue(TEXT("mask:// reaches the recorder verbatim"), Joined == "mask://mask-test/icon.png");
 
 	FVaCuusRecordingRenderInterface Recorder;
 	Recorder.BeginFrame(Size);
 	Rml::Vector2i MaskDimensions(0, 0);
 	Rml::Vector2i ColorDimensions(0, 0);
-	const Rml::TextureHandle Mask = Recorder.LoadTexture(MaskDimensions, Rml::String(TCHAR_TO_UTF8(*(TEXT("mask://") + Path))));
-	const Rml::TextureHandle Color = Recorder.LoadTexture(ColorDimensions, Rml::String(TCHAR_TO_UTF8(*Path)));
+	const Rml::TextureHandle Mask = Recorder.LoadTexture(MaskDimensions, Joined);
+	const Rml::TextureHandle Color = Recorder.LoadTexture(ColorDimensions, "mask-test/icon.png");
 	Recorder.EndFrameAndPublish();
 	if (!TestTrue(TEXT("Both sources loaded"), Mask != 0 && Color != 0 && Mask != Color) ||
 		!TestTrue(TEXT("Decodes completed"), Recorder.WaitForTextureDecodes(FTimespan::FromSeconds(30.0))))
@@ -132,9 +136,9 @@ bool FVaCuusAlphaMaskTest::RunTest(const FString& Parameters)
 	{
 		IConsoleVariable* Threshold = IConsoleManager::Get().FindConsoleVariable(TEXT("vacuus.AsyncTextureUploadBytes"));
 		const int32 Saved = Threshold->GetInt();
-		Threshold->Set(1, ECVF_SetByCode);
-		ON_SCOPE_EXIT { Threshold->Set(Saved, ECVF_SetByCode); };
-		Async = VaCuusCaptureHarness::Draw(Sink, 1, Size);
+		Threshold->SetWithCurrentPriority(1);
+		ON_SCOPE_EXIT { Threshold->SetWithCurrentPriority(Saved); };
+		Async = VaCuusCaptureHarness::Draw(Sink, 1, Size, /*bStartAsyncUploads=*/true);
 	}
 	TestEqual(TEXT("The second draw moved the payload to the async upload"), MaskData.RGBA.Num(), 0);
 

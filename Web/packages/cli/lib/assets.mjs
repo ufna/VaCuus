@@ -464,7 +464,7 @@ const runtime = /\.(rcss|css|ttf|otf)$/i;
 const tests = /(^|\/)tests\//i;
 const unquote = text => text.trim().replace(/^(["'])(.*)\1$/, '$2');
 const imageTypes = /\.(png|jpe?g)$/i;
-const roles = { image: imageTypes, 'lottie-image': imageTypes, font: /\.(ttf|otf)$/i, svg: /\.svg$/i,
+const roles = { image: imageTypes, 'svg-image': imageTypes, 'lottie-image': imageTypes, font: /\.(ttf|otf)$/i, svg: /\.svg$/i,
 	lottie: /\.json$/i, script: /\.m?js$/i, link: /\.(rcss|css|rml)$/i };
 
 function inventory(root, options, fail) {
@@ -525,8 +525,14 @@ export function audit(input, options, report) {
 			}
 			// SystemInterface.cpp:52-83 handles a leading slash as a DevUI path.
 			let src = path.replaceAll('\\', '/');
-			// JoinPath leaves mask:// alone and the image loader strips it, so the rest is a DevUI path too.
-			if (kind === 'image') src = src.replace(/^mask:\/\//, '/');
+			// Match VaCuusImageSource.h even for paths that posix.normalize would silently repair.
+			if (kind === 'image' && path.startsWith('mask://')) {
+				const key = path.slice('mask://'.length);
+				if (key.includes('\\') || key.split('/').some(part => !part || part === '.' || part === '..')) {
+					return fail('asset.path', owner, `Invalid mask path ${path}`);
+				}
+				src = '/' + key;
+			}
 			const target = src.startsWith('/') ? posix.normalize(src.slice(1)) : posix.join(posix.dirname(base), src);
 			report.dependencies.push({ doc, owner, kind, path, target });
 			if (/^(?:\/|\.\.(?:\/|$))|[:\0]/.test(target) || (kind === 'lottie-image' && /^(?:\/|\.\.(?:\/|$))/.test(posix.normalize(src)))) {
@@ -587,7 +593,7 @@ export function audit(input, options, report) {
 				}
 				if (tag === 'image') {
 					const href = attrs.href ?? attrs['xlink:href'];
-					if (href && !/^data:image\//i.test(href)) visit(href, 'image', path);
+					if (href && !/^data:image\//i.test(href)) visit(href, 'svg-image', path);
 				}
 			}
 		}

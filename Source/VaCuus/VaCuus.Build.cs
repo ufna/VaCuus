@@ -96,7 +96,7 @@ public class VaCuus : ModuleRules
 		// bypasses the cooker, so sweeping a whole content directory is how a .uasset ends up
 		// staged raw and unusable. Listing the loose formats VaCuus actually reads keeps that
 		// impossible by construction. The image list is exactly what the recorder accepts
-		// (VaCuusRecordingRenderInterface.cpp:486 -- PNG, JPEG and UEJPEG; every other format
+		// (VaCuusRecordingRenderInterface.cpp:475 -- PNG, JPEG and UEJPEG; every other format
 		// is refused at the probe), and the font list is what RmlUi's FreeType interface
 		// loads.
 		//
@@ -155,7 +155,7 @@ public class VaCuus : ModuleRules
 	 * MUST TRACK VaCuusBundleFormat::GetPackedExtensions() and the live-reload watcher's
 	 * whitelist, for the reason the block above records: these are the formats the VFS
 	 * actually reads. The image list is exactly what the recorder accepts
-	 * (VaCuusRecordingRenderInterface.cpp:299 -- PNG, JPEG and UEJPEG; every other format is
+	 * (VaCuusRecordingRenderInterface.cpp:475 -- PNG, JPEG and UEJPEG; every other format is
 	 * refused at the probe), and the font list is what RmlUi's FreeType interface loads.
 	 */
 	private static readonly string[] DevUIStagedPatterns = new string[] {

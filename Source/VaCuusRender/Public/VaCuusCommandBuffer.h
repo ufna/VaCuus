@@ -225,17 +225,10 @@ struct FVaCuusGeometryData
 };
 
 /**
- * Raw RGBA8 pixels, RmlUi byte order, ALWAYS premultiplied alpha: generated
- * textures (fonts) per the Rml contract, loaded images premultiplied at decode
- * by the recorder. Upload as PF_R8G8B8A8 and blend One/InverseSourceAlpha.
- *
- * THE ONE EXCEPTION IS bAlphaMask, a `mask://` image: one coverage byte per texel, uploaded
- * as PF_R8 and read by the shader as premultiplied white. BytesPerPixel() is what every
- * size and row pitch must use.
- *
- * The recorder ENFORCES the alpha half of this contract rather than assuming it —
- * formats whose decoder leaves the A byte undefined (JPEG) are stamped opaque at the
- * decode boundary. See FVaCuusRecordingRenderInterface::LoadTexture.
+ * Color images and generated textures use RGBA8 in RmlUi byte order with premultiplied
+ * alpha. MSDF atlases store raw distances. A mask:// image stores one coverage byte
+ * per texel, uploaded as PF_R8 and sampled as premultiplied white. Use BytesPerPixel()
+ * for payload sizes and row pitches.
  *
  * A 1x1 (0,0,0,0) payload is the async-load placeholder: LoadTexture returns the
  * real dimensions immediately but the decode runs on a worker, so the handle
@@ -675,7 +668,7 @@ static_assert(sizeof(FVaCuusCommandHashImage) ==
  * third channel into the replayer.
  *
  * The recorder holds up its end of it: CompileGeometry mints a strictly increasing handle and
- * ReleaseGeometry never recycles one (VaCuusRecordingRenderInterface.cpp:237, :173-181), so a
+ * ReleaseGeometry never recycles one (VaCuusRecordingRenderInterface.cpp:238, :290-298), so a
  * re-compile also changes the Geometry field of every command that draws with it and this
  * hash sees the change on its own. Double-covered; either leg alone would suffice.
  *

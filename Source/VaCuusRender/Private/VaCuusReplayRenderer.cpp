@@ -233,9 +233,9 @@ FMatrix44f MakePixelToClipMatrix(FIntPoint ViewSize)
  * The create desc for a recorded UI texture, in ONE place because two paths now issue it and a
  * disagreement between them would be a format bug visible only on whichever path a given image
  * happened to take. PF_R8G8B8A8: the payload is RmlUi RGBA memory order (premultiplied alpha)
- * for both generated and loaded textures -- see FVaCuusTextureData. An alpha mask is PF_R8, which
- * every RHI maps to a plain R8 UNORM (D3D12RHI.cpp:201, VulkanDevice.cpp:804, MetalRHI.cpp:1019,
- * OpenGLDevice.cpp:1029), so there is no RGBA8 fallback to keep in step.
+ * for both generated and loaded textures -- see FVaCuusTextureData. The shader reads coverage
+ * from red because PF_R8 maps to R8 UNORM on UE 5.9 (D3D12State.cpp:936, VulkanDevice.cpp:805,
+ * MetalRHI.cpp:1012, OpenGLDevice.cpp:1030).
  */
 static FRHITextureCreateDesc MakeUITextureDesc(const FVaCuusTextureData& Data)
 {

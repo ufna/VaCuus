@@ -38,16 +38,18 @@ function fixture(t) {
 		assert.equal(report.ok, expected === 0);
 		return report;
 	}
-	return { write, stage, run };
+	return { root, write, stage, run };
 }
 
 test('loose files require every transitive dependency at the right path, with the original bytes', t => {
-	const { write, run } = fixture(t);
+	const { root, write, run } = fixture(t);
 	for (const path of ['HUD/panel.rml', 'HUD/theme.rcss']) write('stage/' + prefix + path, files[path]);
 	const failure = run([], 1);
 	assert.ok(failure.checks.some(c => c.code === 'stage.missing' && c.path === 'fonts/Test.ttf'));
 	write('stage/' + prefix + 'fonts/test.ttf', 'test-face');
 	assert.ok(run([], 1).checks.some(c => c.code === 'stage.case'));
+	// Overwriting a file on a case-insensitive volume preserves its original spelling.
+	rmSync(join(root, 'stage', prefix, 'fonts/test.ttf'));
 	write('stage/' + prefix + 'fonts/Test.ttf', 'test-fake');
 	assert.ok(run([], 1).checks.some(c => c.code === 'stage.stale'));
 	write('stage/' + prefix + 'fonts/Test.ttf', 'test-face');
@@ -55,6 +57,18 @@ test('loose files require every transitive dependency at the right path, with th
 	assert.equal(report.stage.evidence, 'loose-bytes');
 	assert.equal(report.stage.files.length, 3);
 	assert.equal(report.dependencies.filter(d => d.runtime).length, 1);
+});
+
+test('a mask and a color texture share one staged file under DevUI', t => {
+	const { write, run } = fixture(t);
+	const panel = '<rml><head/><body><img src="mask://art/a.png"/><img src="/art/a.png"/></body></rml>';
+	const icon = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAG0lEQVR4nGP4z8DwHwwZ/gNJIGAAspTO3H0HAKYNDa/5qwGGAAAAAElFTkSuQmCC', 'base64');
+	write(doc, panel);
+	write('stage/Demo/' + doc, panel);
+	write('Content/DevUI/art/a.png', icon);
+	assert.ok(run([], 1).checks.some(c => c.code === 'stage.missing' && c.path === 'art/a.png'));
+	write('stage/' + prefix + 'art/a.png', icon);
+	assert.equal(run().stage.files.length, 2);
 });
 
 test('project files cannot replace plugin dependencies and runtime paths can be requested explicitly', t => {

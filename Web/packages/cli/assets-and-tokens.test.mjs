@@ -193,7 +193,33 @@ test('audit resolves mask:// from DevUI and only for images', t => {
 	};
 	assert.equal(check('<img src="mask://icon.png"/>'), 'asset.missing');
 	assert.equal(check('<img src="mask://../icon.png"/>'), 'asset.path');
+	assert.equal(check('<img src="mask:///HUD/icon.png"/>'), 'asset.path');
+	assert.equal(check('<img src="mask://HUD/../HUD/icon.png"/>'), 'asset.path');
+	assert.equal(check('<img src="mask://C:/HUD/icon.png"/>'), 'asset.path');
 	assert.equal(check('<svg src="mask://HUD/badge.svg"/>'), 'asset.path');
+	write('DevUI/HUD/badge.svg', '<svg width="4" height="4"><image href="mask://HUD/icon.png"/></svg>');
+	assert.equal(check('<svg src="badge.svg"/>'), 'asset.path');
+});
+
+test('mask:// renders the alpha of a DevUI image alongside the original color texture', needsPreview, t => {
+	const { capture, file, run, write } = workspace(t);
+	// The same six alpha values, once on different colors and once on white.
+	write('DevUI/art/color.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAHklEQVR4nGP4z8DwHwgVQBSDBAuDAw+DxAI2wRMPAV5gBv3ydkaJAAAAAElFTkSuQmCC', 'base64'));
+	write('DevUI/art/white.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAGElEQVR4nGP4DwEKQMzAACQcgHgBED8EABChFM98mInDAAAAAElFTkSuQmCC', 'base64'));
+	const doc = src => `<rml><head><title>Coverage</title><style>
+		@spritesheet atlas { src: ${src}; icon: 0px 0px 3px 2px; }
+		img, div { position: absolute; width: 30px; height: 20px; image-color: #68dcffaa; }
+		div { left: 40px; top: 24px; decorator: image(${src}); }
+	</style></head><body style="margin:0; background-color:#0c1123;">
+	<img src="${src}"/><img src="/art/color.png" style="left:40px;"/>
+	<img sprite="icon" style="top:24px;"/><div/></body></rml>`;
+	write('DevUI/HUD/reference.rml', doc('/art/white.png'));
+	write('DevUI/HUD/panel.rml', doc('mask://art/color.png'));
+	run(['assets', 'audit', 'DevUI']);
+	capture('DevUI/HUD/reference.rml', 'white');
+	const frame = capture('DevUI/HUD/panel.rml', 'mask', ['--baseline', file('white.png'), '--max-changed', '0']);
+	assert.ok(frame.dependencies.some(path => path.endsWith('color.png')));
+	assert.ok(!frame.dependencies.some(path => path.endsWith('white.png')));
 });
 
 test('audit detects case-folded bundle collisions, plugin shadowing and the demo exclusion switch', t => {

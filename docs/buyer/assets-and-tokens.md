@@ -64,18 +64,18 @@ Give SVGs a numeric or `px` width and height, or a `viewBox`. The result is a fi
 
 ## Load a one-color image as a mask
 
-An icon or silhouette that takes its color from `image-color` needs only its alpha channel. Put `mask://` in front of the path to keep one byte per pixel on the GPU instead of four.
+An icon or silhouette that takes its color from `image-color` needs only its alpha channel. Put `mask://` in front of the path to store one byte per pixel on the GPU in Unreal instead of four. The source file and the initial RGBA decode stay the same size.
 
 ```html
 <img src="mask://HUD/icons/skull.png" style="width: 48dp; height: 48dp; image-color: #68dcff;"/>
 ```
 
-- The path starts at DevUI, even when the document or stylesheet is in a subfolder.
+- Start the path at DevUI, even in a nested document or stylesheet. Use forward slashes and omit any leading slash, `.` or `..` segments.
 - VaCuus ignores the file's own colors and draws white through its alpha channel. A JPEG has no alpha and fills its whole rectangle.
 - `image()` decorators and `@spritesheet` sources accept the same prefix.
 - Pass the full source to `vacuus.releaseTexture`, including `mask://`. The same file with and without the prefix is two textures.
 
-Check these images in Unreal. Standalone Preview does not load `mask://` sources.
+Standalone Preview renders the same tint and opacity using an RGBA texture. Measure GPU memory in Unreal.
 
 ## Optimize SVG files
 

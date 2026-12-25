@@ -3,6 +3,7 @@
 #include "VaCuusRecordingRenderInterface.h"
 
 #include "VaCuusDefines.h"
+#include "VaCuusImageSource.h"
 #include "VaCuusMaterialDraw.h" // IsEnabled/IsForcedRepublishEnabled: the M5 material tier's switches at CompileShader and the idle gate
 #include "VaCuusTextureRegistry.h" // the unreal:// scheme resolves against this, and its dirty counters drive the gate
 #include "VaCuusStyleSet.h"		// FVaCuusStyleRegistry::GetInstalledSnapshot: the shader(<stylekey>) resolution table
@@ -377,21 +378,9 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 		return Rml::TextureHandle(0);
 	}
 
-	// THE MASK SCHEME. `mask://<path>` loads the file `<path>` and keeps only its alpha channel,
-	// as premultiplied white. The element's image-color already multiplies the sampled texel
-	// (ElementImage.cpp:180), so a single-colour image draws the same pixels from a quarter of
-	// the memory. The scheme passes JoinPath verbatim for the reason given for unreal:// above
-	// -- here the colon is at 4 and the first slash at 5 -- so <path> starts at the DevUI root
-	// rather than at the document.
-	//
-	// ONLY LoadFile SEES THE BARE PATH. Source keeps the scheme because it is RmlUi's cache key,
-	// which releaseTexture() and the eviction sweep hand back, and because `a.png` and
-	// `mask://a.png` in one view are two different textures.
-	static const Rml::String MaskScheme = "mask://";
-	const bool bAlphaMask = Source.rfind(MaskScheme, 0) == 0;
-
 	Rml::String FileData;
-	if (!FileInterface->LoadFile(bAlphaMask ? Source.substr(MaskScheme.size()) : Source, FileData) || FileData.empty())
+	bool bAlphaMask = false;
+	if (!VaCuusImageSource::Load(*FileInterface, Source, FileData, bAlphaMask) || FileData.empty())
 	{
 		// UTF8_TO_TCHAR, not %hs: Source is a UTF-8 byte string (Config.h:108 aliases
 		// Rml::String to std::string) and %hs treats it as narrow-ANSI, so any
@@ -783,12 +772,9 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 				}
 				else
 				{
-					// Alpha is premultiplied here at the decode boundary so ALL recorded
-					// texture payloads share one contract: RGBA memory order,
-					// premultiplied alpha. GenerateTexture (fonts) already arrives
-					// premultiplied per the Rml ColourbPremultiplied contract, and the
-					// replayer blends with One/InverseSourceAlpha, which assumes
-					// premultiplied sources.
+					// The replayer blends with One/InverseSourceAlpha. Premultiply color
+					// images here, just as RmlUi does for generated textures. A mask
+					// needs only the alpha byte because the shader replicates it to RGBA.
 					uint8* const Begin = RawRGBA.GetData();
 					uint8* const End = Begin + RawRGBA.Num();
 
@@ -869,7 +855,7 @@ Rml::TextureHandle FVaCuusRecordingRenderInterface::LoadTexture(Rml::Vector2i& O
 						{
 							Begin[Texel] = Begin[Texel * 4 + 3];
 						}
-						RawRGBA.SetNum(NumTexels);
+						RawRGBA.SetNum(NumTexels, EAllowShrinking::Yes);
 						Result.Data.bAlphaMask = true;
 					}
 

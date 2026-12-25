@@ -1,6 +1,7 @@
 // Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 #include "model.h"
 #include "materials.h"
+#include "VaCuusImageSource.h"
 #include "VaCuusMaterialBoxDecorator.h"
 #include "VaCuusMaterialFilter.h"
 #include "script.h"
@@ -176,7 +177,8 @@ class Images final : public PreviewMaterials
             if (texture) models.emplace(texture,std::move(model));
             return texture;
         }
-        if (!Rml::GetFileInterface()->LoadFile(path, bytes) || bytes.size() > INT_MAX) return {};
+        bool alphaMask = false;
+        if (!VaCuusImageSource::Load(*Rml::GetFileInterface(), path, bytes, alphaMask) || bytes.size() > INT_MAX) return {};
         using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_FreeSurface)>;
         Surface source(IMG_Load_RW(SDL_RWFromConstMem(bytes.data(), int(bytes.size())), 1), SDL_FreeSurface);
         if (!source) return {};
@@ -186,7 +188,8 @@ class Images final : public PreviewMaterials
         auto* pixel = static_cast<Rml::byte*>(rgba->pixels);
         size_t count = size_t(rgba->w) * rgba->h * 4;
         for (size_t i = 0; i < count; i += 4)
-            for (int c = 0; c < 3; ++c) pixel[i+c] = Rml::byte((pixel[i+c] * pixel[i+3] + 127) / 255);
+            for (int c = 0; c < 3; ++c)
+                pixel[i+c] = alphaMask ? pixel[i+3] : Rml::byte((pixel[i+c] * pixel[i+3] + 127) / 255);
         return GenerateTexture({pixel, count}, size);
     }
 };
