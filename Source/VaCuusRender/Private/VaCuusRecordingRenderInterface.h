@@ -452,7 +452,7 @@ private:
 		 *  clock would evict a screen nobody is touching, which is exactly backwards. */
 		uint64 LastDrawnFrame = 0;
 
-		/** W*H*4 from the synchronous probe, so a sweep can meet a byte budget without waiting
+		/** W*H*4 from the synchronous probe (W*H for a mask), so a sweep can meet a byte budget without waiting
 		 *  for the decode or asking the render thread. */
 		uint64 Bytes = 0;
 	};

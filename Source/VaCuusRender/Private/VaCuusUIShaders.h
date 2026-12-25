@@ -28,9 +28,9 @@ BEGIN_SHADER_PARAMETER_STRUCT(FVaCuusUIShaderParameters, )
 
 	/**
 	 * ENGINE-TEXTURE READ MODES (spec 2026-08-22 §4). Both are 0 for every draw of a
-	 * VaCuus-owned texture, which is what makes the ordinary path free.
+	 * VaCuus-owned color texture, which is what makes the ordinary path free.
 	 *
-	 * TextureEncoding: 2 = glyph MSDF, 0 = Raw (the sampler already yields display-encoded values, which is
+	 * TextureEncoding: 3 = R8 alpha mask, 2 = glyph MSDF, 0 = Raw (the sampler already yields display-encoded values, which is
 	 * true of our own PF_R8G8B8A8-without-sRGB uploads), 1 = EncodeFromLinear (the sampler
 	 * decoded an _SRGB format, or the format is float and the content is linear -- either
 	 * way the pipeline's sRGB-encoded RT contract needs the curve re-applied).

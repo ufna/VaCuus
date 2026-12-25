@@ -524,7 +524,9 @@ export function audit(input, options, report) {
 				return;
 			}
 			// SystemInterface.cpp:52-83 handles a leading slash as a DevUI path.
-			const src = path.replaceAll('\\', '/');
+			let src = path.replaceAll('\\', '/');
+			// JoinPath leaves mask:// alone and the image loader strips it, so the rest is a DevUI path too.
+			if (kind === 'image') src = src.replace(/^mask:\/\//, '/');
 			const target = src.startsWith('/') ? posix.normalize(src.slice(1)) : posix.join(posix.dirname(base), src);
 			report.dependencies.push({ doc, owner, kind, path, target });
 			if (/^(?:\/|\.\.(?:\/|$))|[:\0]/.test(target) || (kind === 'lottie-image' && /^(?:\/|\.\.(?:\/|$))/.test(posix.normalize(src)))) {

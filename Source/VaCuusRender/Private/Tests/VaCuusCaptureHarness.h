@@ -77,6 +77,13 @@ inline TArray<FColor> Draw(const FCaptureSink& Sink, int32 Samples, FIntPoint Si
 	([&Pixels, &Sink, Size](FRHICommandListImmediate& RHICmdList)
 		{
 			FVaCuusReplayRenderer Replayer;
+			// Production starts the large uploads of every queued buffer before the replay
+			// pass consumes any of them. A payload under vacuus.AsyncTextureUploadBytes
+			// stays in its buffer, so a caller can draw the same sink twice.
+			for (const TUniquePtr<FVaCuusCommandBuffer>& Buffer : Sink.Buffers)
+			{
+				Replayer.BeginAsyncTextureUploads(RHICmdList, *Buffer);
+			}
 			// A backlogged Slate sink skips the original shadow draw. The next
 			// published frame references the cached textures by handle alone.
 			for (int32 Index = 0; Index + 1 < Sink.Buffers.Num(); ++Index)

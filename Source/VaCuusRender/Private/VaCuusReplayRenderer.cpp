@@ -233,19 +233,22 @@ FMatrix44f MakePixelToClipMatrix(FIntPoint ViewSize)
  * The create desc for a recorded UI texture, in ONE place because two paths now issue it and a
  * disagreement between them would be a format bug visible only on whichever path a given image
  * happened to take. PF_R8G8B8A8: the payload is RmlUi RGBA memory order (premultiplied alpha)
- * for both generated and loaded textures -- see FVaCuusTextureData.
+ * for both generated and loaded textures -- see FVaCuusTextureData. An alpha mask is PF_R8, which
+ * every RHI maps to a plain R8 UNORM (D3D12RHI.cpp:201, VulkanDevice.cpp:804, MetalRHI.cpp:1019,
+ * OpenGLDevice.cpp:1029), so there is no RGBA8 fallback to keep in step.
  */
-static FRHITextureCreateDesc MakeUITextureDesc(FIntPoint Size)
+static FRHITextureCreateDesc MakeUITextureDesc(const FVaCuusTextureData& Data)
 {
-	return FRHITextureCreateDesc::Create2D(TEXT("VaCuusUITexture"), Size, PF_R8G8B8A8)
+	return FRHITextureCreateDesc::Create2D(TEXT("VaCuusUITexture"), Data.Size, Data.bAlphaMask ? PF_R8 : PF_R8G8B8A8)
 		.SetFlags(ETextureCreateFlags::ShaderResource)
 		.SetInitialState(ERHIAccess::SRVMask);
 }
 
-/** Does this payload describe exactly Size.X * Size.Y RGBA8 texels? Both upload paths refuse anything else. */
+/** Does this payload describe exactly Size.X * Size.Y texels of its format? Both upload paths refuse anything else. */
 static bool IsWellFormedPayload(const FVaCuusTextureData& Data)
 {
-	return Data.Size.X > 0 && Data.Size.Y > 0 && int64(Data.RGBA.Num()) == int64(Data.Size.X) * int64(Data.Size.Y) * 4;
+	return Data.Size.X > 0 && Data.Size.Y > 0 &&
+		int64(Data.RGBA.Num()) == int64(Data.Size.X) * int64(Data.Size.Y) * Data.BytesPerPixel();
 }
 } // namespace VaCuusReplay
 
@@ -706,7 +709,7 @@ void FVaCuusReplayRenderer::BeginAsyncTextureUploads(FRHICommandListImmediate& R
 		// before the pass is built. It is also the cheap half -- VaCuus.Render.Upload.Cost
 		// measures CreateTexture at 0.248 ms for the 137 MB case against 42.674 ms for the
 		// UpdateTexture2D that follows it, i.e. under 1% of the cost this bead is about.
-		FTextureRHIRef Texture = RHICmdList.CreateTexture(VaCuusReplay::MakeUITextureDesc(Data.Size));
+		FTextureRHIRef Texture = RHICmdList.CreateTexture(VaCuusReplay::MakeUITextureDesc(Data));
 
 		// Queued BEFORE the task is launched, deliberately: the queue is what fixes this list's
 		// POSITION in the immediate stream, and it must be taken while the render thread is still
@@ -732,7 +735,7 @@ void FVaCuusReplayRenderer::BeginAsyncTextureUploads(FRHICommandListImmediate& R
 		// the list is finished before this line returns.
 		UE::Tasks::Launch(
 			UE_SOURCE_LOCATION,
-			[UploadCmdList, Texture, Payload = MoveTemp(Data.RGBA), Size = Data.Size]() mutable
+			[UploadCmdList, Texture, Payload = MoveTemp(Data.RGBA), Size = Data.Size, BytesPerPixel = Data.BytesPerPixel()]() mutable
 			{
 				TRACE_CPUPROFILER_EVENT_SCOPE(VaCuusTextureUpload);
 
@@ -741,7 +744,7 @@ void FVaCuusReplayRenderer::BeginAsyncTextureUploads(FRHICommandListImmediate& R
 				// copy (VulkanTexture.cpp:1664-1696); the enqueued half rides the command list
 				// below. Payload is moved in, so it outlives the command buffer that carried it.
 				const FUpdateTextureRegion2D Region(0, 0, 0, 0, uint32(Size.X), uint32(Size.Y));
-				UploadCmdList->UpdateTexture2D(Texture, 0, Region, uint32(Size.X) * 4u, Payload.GetData());
+				UploadCmdList->UpdateTexture2D(Texture, 0, Region, uint32(Size.X) * BytesPerPixel, Payload.GetData());
 
 				// Last statement, and the RHI thread is blocked until it runs: "Must be called as
 				// the last command in a parallel rendering task. It is not safe to continue using
@@ -826,10 +829,10 @@ void FVaCuusReplayRenderer::UploadNewResources(FRHICommandList& RHICmdList, cons
 			continue;
 		}
 
-		FTextureRHIRef Texture = RHICmdList.CreateTexture(VaCuusReplay::MakeUITextureDesc(Data.Size));
+		FTextureRHIRef Texture = RHICmdList.CreateTexture(VaCuusReplay::MakeUITextureDesc(Data));
 
 		const FUpdateTextureRegion2D Region(0, 0, 0, 0, uint32(Data.Size.X), uint32(Data.Size.Y));
-		RHICmdList.UpdateTexture2D(Texture, 0, Region, uint32(Data.Size.X) * 4u, Data.RGBA.GetData());
+		RHICmdList.UpdateTexture2D(Texture, 0, Region, uint32(Data.Size.X) * Data.BytesPerPixel(), Data.RGBA.GetData());
 
 		InstallTexture(MoveTemp(Texture));
 		NumSyncTextureUploads.fetch_add(1, std::memory_order_release);
@@ -1165,7 +1168,10 @@ void FVaCuusReplayRenderer::ReplayCommands(FRHICommandList& RHICmdList, const FV
 						{
 							TextureRHI = *Found;
 							bUseTexture = 1;
-							TextureEncoding = MsdfTextures.Contains(Command.Texture) ? 2u : 0u;
+							// Only an alpha mask is ever created PF_R8 (MakeUITextureDesc), so the
+							// format is the flag and needs no set beside the map to keep in step.
+							TextureEncoding = TextureRHI->GetFormat() == PF_R8 ? 3u
+								: MsdfTextures.Contains(Command.Texture) ? 2u : 0u;
 						}
 						else if (const uint64* StableId = ExternalTextures.Find(Command.Texture))
 						{

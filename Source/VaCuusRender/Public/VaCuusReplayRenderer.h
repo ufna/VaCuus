@@ -345,7 +345,7 @@ public:
 	 * command, an automation test and at most a once-per-window log line, never a draw.
 	 *
 	 * BYTES ARE THE LOGICAL FOOTPRINT AND SAY SO. This reads each texture's own extent and
-	 * GPixelFormats rather than assuming the 4 that MakeUITextureDesc's PF_R8G8B8A8 implies
+	 * GPixelFormats rather than assuming 4: MakeUITextureDesc creates an alpha mask as PF_R8
 	 * (the same reason GetClipMaskStencilBytes above reads it), but the RHI may still pad row
 	 * pitch and this cannot see that. It is what the payload occupies, not what the driver
 	 * allocated, and the console command prints that caveat next to the number.

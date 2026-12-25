@@ -24,8 +24,8 @@ SamplerState UISampler;
 uint bUseTexture;
 
 /**
- * ENGINE-TEXTURE READ MODES (spec 2026-08-22 §4). Both are 0 for every VaCuus-owned
- * texture, so the branches below are uniform and fold away on the ordinary path.
+ * ENGINE-TEXTURE READ MODES (spec 2026-08-22 §4). Both are 0 for every color texture
+ * VaCuus owns, so the branches below are uniform and fold away on the ordinary path.
  *
  * WHY THE ORDER IS UN-PREMULTIPLY -> ENCODE -> RE-PREMULTIPLY, and not encode in place:
  * the sRGB transfer curve applies to the STRAIGHT colour, and LinearToSrgb(a*c) is not
@@ -33,7 +33,7 @@ uint bUseTexture;
  * MainCompositePS below makes for its decode -- and it is why the two modes cannot be
  * collapsed into one multiply.
  */
-uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear, 2 = MSDF
+uint TextureEncoding;  // 0 = Raw, 1 = EncodeFromLinear, 2 = MSDF, 3 = R8 alpha mask
 uint TextureAlphaMode; // 0 = Premultiplied, 1 = Opaque, 2 = Straight, 3 = SceneCapture
 
 float4 SampleUI(float2 UV)
@@ -163,6 +163,12 @@ void MainPS(
 		float ScreenRange = max(1.0f, 2.0f * (ScreenTexels.x + ScreenTexels.y));
 		float SignedDistance = max(min(Tex.r, Tex.g), min(max(Tex.r, Tex.g), Tex.b)) - 0.5f;
 		Tex = saturate(SignedDistance * ScreenRange + 0.5f).xxxx;
+	}
+	else if (TextureEncoding == 3u)
+	{
+		// The texture stores coverage alone. All four channels of premultiplied
+		// white equal it, and In.Color below supplies the tint.
+		Tex = Tex.rrrr;
 	}
 	else if (bUseTexture && (TextureEncoding != 0 || TextureAlphaMode != 0))
 	{
