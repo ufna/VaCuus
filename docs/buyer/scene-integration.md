@@ -132,7 +132,7 @@ The camera uses `SCS_SceneColorHDR`. VaCuus converts inverse opacity to coverage
 
 ## Tint a silhouette from device depth
 
-> **Only on master** since [#45](https://github.com/ufna/VaCuus/pull/45). The **Depth Surface** option requires an Unreal build from source. In 2.5.0 use the [full-color preview](#try-a-rotating-item) or a pre-rendered silhouette.
+> **New in 2.5.1** ([#45](https://github.com/ufna/VaCuus/pull/45)). **Depth Surface** requires Unreal. On 2.5.0, use the [full-color preview](#try-a-rotating-item) or a pre-rendered silhouette.
 
 For a single-color inventory preview, use a custom **Scene Capture 2D**. VaCuus shades the visible surface from depth differences, keeps empty pixels transparent and applies the image tint and opacity. The built-in Scene Preview component continues to capture scene color.
 

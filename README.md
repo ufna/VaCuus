@@ -52,8 +52,8 @@ document can be a full-screen HUD or a panel on a quad in the world.
 
 > **Free for commercial use under [MIT](LICENSE.md).**
 >
-> **VaCuus 2.5.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.5.0)
+> **VaCuus 2.5.1 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.5.1)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
 > development and test environment. The release notes list verification for each engine version.
 > [Supported platforms](https://vacuus.ufna.dev/#platforms) include Windows, macOS, Linux,
@@ -61,7 +61,13 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-## New in 2.5.0 — Native Unreal materials in CSS
+## New in 2.5.1
+
+- [Build JavaScript arguments in Blueprint](docs/buyer/setup.md#call-a-javascript-function-from-blueprint) with **Make JS String**, **Number**, **Bool** and **Null**. Connect them to **Make Array** and pass the result to **Call Js**.
+- [Create a TSX screen in your game](docs/buyer/project-tools.md#create-a-tsx-screen-in-your-game). The template now links the local Preact adapter and runs in Preview. [Trace a click or inspect RCSS](docs/buyer/development-and-debugging.md) while you edit.
+- Use [one-byte alpha masks](docs/buyer/assets-and-tokens.md#load-a-one-color-image-as-a-mask) for tinted icons and [device depth](docs/buyer/scene-integration.md#tint-a-silhouette-from-device-depth) for shaded silhouettes.
+
+## Native Unreal materials in CSS (2.5.0)
 
 Drive a shield from health, animate a hologram or apply one spectral filter to a whole panel.
 Register a **User Interface** material under a key and reference it in RCSS.
@@ -116,7 +122,7 @@ Run `vacuus.Feature expedition` in a development game. [Northbound Expedition](d
 
 Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
 Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour at 60 fps](https://vacuus.ufna.dev/northbound/basecamp.mp4?v=60fps).
-Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-MVVM.zip) integrations separately.
+Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.5.1/VaCuus-2.5.1-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.5.1/VaCuus-2.5.1-MVVM.zip) integrations separately.
 
 | Task | Start here |
 | --- | --- |
@@ -165,14 +171,14 @@ emoji or accented characters. Players can skip the animation or turn on instant 
 The accessibility snapshot includes the full line from the start.
 
 **Give your agent a [desktop preview](docs/buyer/preview.md).**
-Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-Preview-macOS-arm64.zip),
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.5.1/VaCuus-2.5.1-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.5.1/VaCuus-2.5.1-Preview-macOS-arm64.zip),
 or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
 `--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
 without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
 or compare against a baseline in CI.
 
 **Keep your [CommonUI stack](docs/buyer/common-ui.md).**
-The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.5.0/VaCuus-2.5.0-CommonUI.zip) lets a VaCuus screen share the stack
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.5.1/VaCuus-2.5.1-CommonUI.zip) lets a VaCuus screen share the stack
 with native widgets. Open a confirmation dialog, press Back and return to the same
 document. Install the companion alongside VaCuus in a C++ project.
 

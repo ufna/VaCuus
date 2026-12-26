@@ -42,7 +42,7 @@ The samples expect `Power` from 0 to 1 and `Tint` in linear RGBA. Prism uses `fi
 The repository's sample assets were saved in Unreal Engine 5.9. **The UE 5.6–5.8 GitHub archives include the source for the graphs.** Generate them with the same version of Unreal Editor as your project. The UE 5.9 archive includes ready-made graphs. Use the oldest editor you support when sharing the assets across projects. The generator is an editor tool. Your game does not need Python at runtime.
 
 1. Enable VaCuus in a project with a writable plugin directory and build its editor target. Close the editor.
-2. Use `Plugins/VaCuus/docs/buyer/author_material_lab.py` from the UE 5.6–5.8 ZIP or [Tools/author_material_lab.py from the release source](https://github.com/ufna/VaCuus/blob/v2.5.0/Tools/author_material_lab.py).
+2. Use `Plugins/VaCuus/docs/buyer/author_material_lab.py` from the UE 5.6–5.8 ZIP or [Tools/author_material_lab.py from the release source](https://github.com/ufna/VaCuus/blob/v2.5.1/Tools/author_material_lab.py).
 3. If you already have samples to replace, **move the seven `M_Lab_*.uasset` files out of the plugin's `Content/Materials` directory** and keep them as a backup outside the content tree. Preserve your edits separately. The script skips existing files.
 4. Run the commandlet with absolute paths to your project and script. Use your engine's `UnrealEditor-Cmd` executable, or `UnrealEditor-Cmd.exe` on Windows.
 
@@ -59,7 +59,7 @@ Look for seven `Authored` or `Keeping` messages in the project log. Open the edi
 
 ## Check the controls from the command line
 
-Install [Preview](preview.md) 2.5.0 and run from the plugin root. The [scenario](../../Content/DevUI/MaterialLab/check.json) waits for the automatic color transition, stops and starts the tour from the keyboard, changes cards rapidly, adjusts the gauge and toggles Prism three times.
+Install [Preview](preview.md) 2.5.1 and run from the plugin root. The [scenario](../../Content/DevUI/MaterialLab/check.json) waits for the automatic color transition, stops and starts the tour from the keyboard, changes cards rapidly, adjusts the gauge and toggles Prism three times.
 
 ```sh
 Intermediate/Preview/vacuus preview Content/DevUI/MaterialLab/lab.rml \

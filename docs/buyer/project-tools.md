@@ -1,6 +1,6 @@
 # Project bindings and Doctor
 
-> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.5.0) with Git LFS enabled.
+> **Requires VaCuus 2.1 or later.** Use the matching version of Preview. For examples and build tools, use the [release source](https://github.com/ufna/VaCuus/tree/v2.5.1) with Git LFS enabled.
 
 Use `vacuus types` to catch a misspelled field or event before launching the game. Use `vacuus doctor` to check which plugin the project can load, which files its documents use, and whether the JavaScript on disk matches the app.
 
@@ -21,7 +21,7 @@ npm install --prefix Plugins/VaCuus/Web
 node "$CLI" create myhud --apps-dir Web/apps --devui-dir Content/DevUI
 ```
 
-**On master**, the generated app points to the plugin's local Preact adapter. Run `npm install --prefix Web/apps/myhud`.
+**In 2.5.1 and later**, the generated app points to the plugin's local Preact adapter. Run `npm install --prefix Web/apps/myhud`.
 
 **On 2.5.0**, install the adapter explicitly with `npm install --prefix Web/apps/myhud --save-exact preact@11.0.1 ./Plugins/VaCuus/Web/packages/preact-vacuus`. In `Web/apps/myhud/src/hud.tsx`, delete the `useEffect` block that calls `vacuus.log`. Standalone Preview lacks that method. Add `id="bump"` to the `<button>` for the click check below.
 
