@@ -10,8 +10,9 @@ go to `rcss-matrix.md`.
 **1. Your first document collapses into one line.**
 Cause: RmlUi ships NO user-agent stylesheet — `div` defaults to `display: inline`,
 margins are 0 (`Content/DevUI/M5Hud/vacuus-base.rcss:4-8` documents this exactly).
-Do: link `vacuus-base.rcss` FIRST in every document (the CLI template ships it:
-`Web/packages/cli/template/vacuus-base.rcss`), then your own sheets after it.
+Link `/M5Hud/vacuus-base.rcss` before your own styles, as in the
+[Setup example](setup.md#send-text-between-javascript-and-blueprints).
+The CLI links its own local copy as `vacuus-base.rcss`.
 
 **2. A static `box-shadow` renders, but a transition on it produces a warning.**
 RmlUi rejects shadow values in transitions and keyframes
@@ -44,12 +45,12 @@ for valid units and the supported curves.
 **4. `position: absolute` lands somewhere unexpected.**
 Cause: it resolves against the nearest ancestor with `position: relative|absolute` —
 there is no browser-style default-positioned root chain past the document
-(`vacuus-base.rcss:29-31`).
+(`vacuus-base.rcss:15-17`).
 Do: put `position: relative` on the container you mean to anchor to.
 
 **5. Text renders nothing; the log repeats "No font face defined" — and your own
 `@font-face` `src` resolves against the wrong directory.**
-Cause: there is no default font (`vacuus-base.rcss:32-36`), and the message repeats per
+Cause: there is no default font (`vacuus-base.rcss:18-22`), and the message repeats per
 layout pass. The plugin loads LatoLatin for you and nothing else.
 
 **And LatoLatin is Latin-only.** Measured coverage: `U+0020–007E`, `U+00A0–017F`, plus

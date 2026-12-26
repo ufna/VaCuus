@@ -43,8 +43,7 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
    authority, not your training data and not this page. Check a property there *before*
    you write it. If it is not in that file, it does not exist.
 3. **Documents are plain text on disk.** `.rml` is the markup, `.rcss` the styles. There is
-   no editor asset to open, no graph to wire. This is the property that makes the whole
-   thing agent-friendly — and it keeps every correction reproducible from source.
+   no editor asset for the document. Connect it to game logic in Blueprint or C++.
 4. **The UI runs on its own thread.** You never touch it directly. Everything goes through
    `UVaCuusView` from the game thread; the plugin marshals it. If you find yourself wanting
    to call into the UI from a worker thread, stop — that is not an API you are missing, it
@@ -53,7 +52,7 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
    library you remember. Navigation is the host calling `LoadDocument`; layout includes grid, flexbox
    and absolute positioning; data comes from bound `UPROPERTY`s.
 
-## 2. Read these first, in this order
+## 2. Choose a guide by task
 
 | When | Read |
 | --- | --- |
@@ -64,29 +63,43 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
 | Before adding vector assets | [`vector-assets.md`](vector-assets.md) — SVG/Lottie markup, bundles and rasterization cost |
 | Before the second language | [`localization.md`](localization.md) — the table, the two readers' different timing, and the Latin-only shipped font |
 
-`gotchas.md` is the highest-value page for an agent and it is worth reading in full once.
+### Implementation and verification
+
+| Task | Start here | Check |
+| --- | --- | --- |
+| Send text from a widget and show the reply | [RML, JS and Blueprint example](setup.md#send-text-between-javascript-and-blueprints) | Use `OnJsEvent` for `vacuus.emit`, `OnModelWrite` for binding writes and `CallJs` to invoke a JS function. |
+| Look up a JS method, event or payload | [Host declarations](../../Web/packages/cli/types/vacuus.d.ts) | Check the file in the installed plugin for your version. |
+| Create a TSX screen in a game | [Project setup](project-tools.md#create-a-tsx-screen-in-your-game) | Build into the game's `Content/DevUI` and click the counter in Preview. |
+| Check project-specific types or find a stale bundle | [Project bindings and Doctor](project-tools.md) | Export the schema in Unreal, then run `types --check` and `doctor --strict`. |
+| Connect a ViewModel or the Gameplay Ability System | [Model integrations](model-integrations.md) | Bind the model before loading the document. |
+| Import a Widget Blueprint or Figma design | [Import guide](import-ui.md) | Review the conversion report and check the rendered result. |
+| Record a session and turn it into a test | [Capture](capture.md) and [agent QA](agent-qa.md) | Replay with a fixture, then verify game callbacks in Unreal. |
+| Preserve state across reloads | [Runtime iteration](runtime-iteration.md) | Give controls stable IDs and test a reload. |
+| Add feedback or a loading screen | [Feedback and loading](feedback-loading.md) | Test the transition in the running game. |
+| Route input for split screen, touch or VR | [Multiplayer input](multiplayer-input.md) | Check each local player's view in Unreal. |
+| Verify packaged UI files | [Staged assets](assets-and-tokens.md#verify-a-cooked-or-staged-game) | Run `verify-stage` against the actual staged build. |
+
+[Preview with `--debug`](preview.md#scope-of-a-capture) records emitted event names.
+To check payloads and delivery, observe the receiving handler in Unreal.
+
+Read `gotchas.md` in full once.
 The entries most likely to bite a model working from web habits:
 
 - **#1** — your first document collapses into one line. There is no user-agent stylesheet;
-  link `vacuus-base.rcss` first or nothing has `display: block`.
+  link `/M5Hud/vacuus-base.rcss` first or use the local copy from `vacuus create`.
 - **#2 / #2b** — use static `box-shadow` values and alpha in `mask-image`.
   [Layer examples](layers.md) cover nesting and GPU costs.
 - **#3 / #3b** — use `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out` or an RCSS
   tween. Duration and delay accept `s`, `ms` and [calculations](layout.md#transforms-and-transitions).
-- **#5** — `@font-face src` is **root-relative**, the opposite of every other path.
+- **#5** — `@font-face src` starts at the DevUI root. Ordinary `<link>` and `<script>` paths are document-relative.
 - **#9** — bind data models **before** `LoadDocument`, or the model binds to nothing.
 - **#13** — check [supported Grid syntax](layout.md) before choosing tracks.
 
 ## 3. Where files go
 
-Relative paths resolve against two ordered roots, **plugin first**:
-
-1. `<Plugin>/Content/DevUI` — ships the demos; do not put your work here.
-2. `<Project>/Content/DevUI` — **yours**.
-
-It is an extension point, not an override point: a project file **cannot shadow** a
-same-named plugin file. If your document mysteriously renders someone else's content,
-you picked a name the plugin already uses.
+Write to `<Project>/Content/DevUI`. The game checks VaCuus first, then other enabled
+plugins in name order, then your project. A project file **cannot shadow** a
+same-named plugin file. See [Setup](setup.md) for the full lookup order.
 
 So a screen is `<Project>/Content/DevUI/MyHud/myhud.rml` plus `myhud.rcss`, and the host
 refers to it as `MyHud/myhud.rml`.

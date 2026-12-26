@@ -5,6 +5,10 @@ loop, then wire the one asset that ships your UI. The shipping section is the pa
 that is NOT like other plugins — read the mount predicate table and the
 cook-inclusion rule before your first packaged build.
 
+Already installed? Try the [two-file Blueprint example](#send-text-between-javascript-and-blueprints),
+[create a TSX screen](project-tools.md#create-a-tsx-screen-in-your-game) or
+[find a guide by task](ai-guide.md#implementation-and-verification).
+
 ## 0. What is in the box — read this before you install
 
 The [MIT license](https://github.com/ufna/VaCuus/blob/master/LICENSE.md) covers the GitHub release, including commercial games. Keep the copyright and permission notice in your distribution and include the applicable [third-party notices](https://github.com/ufna/VaCuus/blob/master/THIRD-PARTY-NOTICES.md). Fab downloads follow the store terms.
@@ -224,22 +228,22 @@ Omit `alpine` to see the current level behind those panels.
 
 ## 2. First document
 
-UI files live as loose files during development. The VFS resolves relative paths
-against two ordered roots, **plugin first** (`Source/VaCuus/Public/VaCuusContentPaths.h`
-— the order is a decision, documented there):
+During development, the game searches loose files in this
+[order](../../Source/VaCuus/Public/VaCuusContentPaths.h).
 
-1. `<Plugin>/Content/DevUI` — canonical, ships the demos; the live-reload watcher
-   watches it.
-2. `<Project>/Content/DevUI` — YOUR documents. An extension point, not an override
-   point: a project file cannot shadow a same-named plugin file.
+1. `<VaCuus>/Content/DevUI` contains the plugin's examples and shared styles.
+2. Each other enabled plugin with a `Content/DevUI` directory comes next, sorted by plugin name.
+3. Put your documents in `<Project>/Content/DevUI`. Pick unique names because plugin files take precedence.
 
-Make `Content/DevUI/MyHud/myhud.rml` + `.rcss` in your project, link
-`vacuus-base.rcss` first (gotchas.md #1 — there is no UA stylesheet), then pick a host.
-**Two classes host a document, and each works from Blueprint and from C++:**
+Start with [the text example below](#send-text-between-javascript-and-blueprints) or create
+`Content/DevUI/MyHud/myhud.rml` and `myhud.rcss`. Link `/M5Hud/vacuus-base.rcss`
+before your own styles. A CLI-generated app already links a local copy.
+
+Both host classes work from Blueprint and C++.
 
 - **`UVaCuusWidget`** — "VaCuus View" in the palette, `VaCuusUMGWidget.h`. Screen space.
-  Drop it into any UMG tree and set its `Document` to `MyHud/myhud.rml`
-  (`bAutoLoadDocument` loads it when the widget is built).
+  For a static screen set **Document** to `MyHud/myhud.rml` and leave **Auto Load Document** on.
+  For bound data, turn auto-load off before the widget is built.
 - **`UVaCuusWorldComponent`** — "VaCuus World Panel", `VaCuusWorldComponent.h`. A `DrawSize`
   pixel panel on a quad in the world with the same `Document` and `bAutoLoadDocument` properties.
   See [world panels after tonemapping](world-tonemap.md) for depth-tested UI that bypasses scene exposure.
@@ -247,6 +251,77 @@ Make `Content/DevUI/MyHud/myhud.rml` + `.rcss` in your project, link
 Either way you get a `UVaCuusView*` from `GetView()`, and that is what you feed and drive:
 `LoadDocument`, `Close`, the data-model bindings, the input and status surface. **Bind data
 models BEFORE LoadDocument** (gotchas.md #9).
+
+### Send text between JavaScript and Blueprints
+
+Type `Hello`, click **Send** and show `Received Hello` in the same widget. This uses a
+regular UMG **VaCuus View**. JavaScript sends a request and the game owns the reply.
+
+Save these two files together under your game's `Content/DevUI/MyHud/`.
+In `echo.rml`, the leading slash finds the plugin's base sheet at the DevUI root.
+The script path is relative to the document.
+
+```html
+<rml>
+<head>
+    <title>Text echo</title>
+    <link type="text/rcss" href="/M5Hud/vacuus-base.rcss"/>
+    <style>
+        body { background-color: #111827; }
+        input, div { display: block; width: 240dp; padding: 8dp; margin: 8dp; }
+        input { tab-index: auto; background-color: #273449; }
+        #send { background-color: #155e75; text-align: center; }
+    </style>
+    <script src="echo.js"></script>
+</head>
+<body data-model="ui">
+    <input id="msg" type="text" aria-label="Message"/>
+    <div id="send" vacuus-interactive>Send</div>
+    <div id="reply">{{Reply}}</div>
+</body>
+</rml>
+```
+
+In `echo.js`, read the input's current `value` attribute. The `vacuus-interactive`
+marker lets the div take presses from the game when the listener is attached in JS.
+
+```js
+const input = document.getElementById('msg');
+document.getElementById('send').addEventListener('click', () => {
+    vacuus.emit('send', { text: input.getAttribute('value') || '' });
+});
+```
+
+**Wire the Widget Blueprint once per view.**
+
+1. Create a Blueprint Structure `ST_Echo` with a **String** field `Reply`. Add a variable
+   `State` of that type to your Widget Blueprint. Add a **VaCuus View** to the layout,
+   enable **Is Variable**, disable **Auto Load Document** and leave **Takes Keyboard Focus** on.
+2. In **Event Construct**, call **Get View** on the widget. Use that returned view
+   as the target for the following nodes. Call **Create Model From Struct** with
+   Model Name `ui` and Struct `State`. On success, call **Update Whole Model** with
+   those same inputs to set the initial text.
+3. **Bind Event to On Js Event** (`OnJsEvent`) on the view, then call **Load Document**
+   with **Vfs Path** set to `MyHud/echo.rml`. The model must exist when the document loads.
+4. In the bound event, check that **Name** is `send`. Run **For Each Loop** on
+   **Payload**. Split the entry into **Key** and **Value**. For key `text`, split
+   **Value**, check **Kind** is `String` and read its **String** pin.
+5. Append that string to `Received ` and set `State.Reply`. Call **Update Whole Model**
+   with `ui` and the changed `State`. The binding `{{Reply}}` refreshes on the next UI update.
+
+Add the widget to the viewport and set **Input Mode Game And UI** on the local
+player controller. Enable **Show Mouse Cursor** for mouse input.
+In Play In Editor, type `Hello` and click **Send** twice. A breakpoint in the
+event should fire twice. Change the text and send again to verify that the reply changes.
+[Preview](preview.md#scope-of-a-capture) can check the field, click and emitted name
+with `--debug`. Only the running game can confirm delivery to Blueprint.
+
+`vacuus.emit` carries a flat object of strings, numbers and booleans. See the
+[JS API](../../Web/packages/cli/types/vacuus.d.ts) for the full contract.
+**On Model Write** (`OnModelWrite`) handles writes from bindings such as
+`data-event-click`. See rule 4 below for repeated writes. To invoke a named JS function
+from Blueprint or C++, use **Call Js** ([`CallJs`](gotchas.md#data-binding-and-js)).
+**Execute Script** (`ExecuteScript`) evaluates source code. Keep user input in data arguments.
 
 ### Set the first values before loading
 
@@ -333,13 +408,18 @@ plain `SWidget`, so it drops into a raw Slate tree or straight onto the viewport
 UGameViewportClient* Viewport = GameInstance->GetGameViewportClient();
 
 UVaCuusWidget* Hud = NewObject<UVaCuusWidget>(GameInstance);
-Hud->DocumentPath = TEXT("MyHud/myhud.rml");
+Hud->bAutoLoadDocument = false;
 
-// TakeWidget() is what creates the view and queues the load.
+// Create the view before binding data. Auto-load would queue the document too early.
 TSharedRef<SWidget> SlateWidget = Hud->TakeWidget();
 Viewport->AddViewportWidgetContent(SlateWidget, /*ZOrder=*/100);
 
-UVaCuusView* View = Hud->GetView();   // bind models, read status, drive it
+if (UVaCuusView* View = Hud->GetView())
+{
+    // For a data-driven screen, bind the model, update its initial values
+    // and subscribe to events here, before the first load.
+    View->LoadDocument(TEXT("MyHud/myhud.rml"));
+}
 
 // Teardown, in this order: out of the tree first, then release.
 // ReleaseSlateResources() is the call that drops mouse capture, hands Slate's
@@ -356,8 +436,8 @@ into an existing UMG tree inherits whatever input mode the game already set and 
 nothing.
 
 Keep a reference to the `UVaCuusWidget` (a `UPROPERTY`, or `TStrongObjectPtr` if it lives
-outside a widget tree) — nothing else roots it. The plugin ships this exact sequence as a
-runnable reference: `vacuus.UMGDemo` (`Source/VaCuusRender/Private/VaCuusUMGWidget.cpp`,
+outside a widget tree) — nothing else roots it. For a static screen with auto-load, run
+`vacuus.UMGDemo` (`Source/VaCuusRender/Private/VaCuusUMGWidget.cpp`,
 namespace `VaCuusUMGDemo`).
 
 ### What is and is not a C++ entry point

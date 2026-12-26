@@ -58,6 +58,9 @@ run completes.
 | Question | Page |
 | --- | --- |
 | How do I install it, host a document, ship it? | [`docs/buyer/setup.md`](docs/buyer/setup.md) |
+| How do I send text to Blueprint and display a reply? | [Two-file example and Blueprint nodes](docs/buyer/setup.md#send-text-between-javascript-and-blueprints) |
+| Which JS methods and payloads exist? | [Host declarations](Web/packages/cli/types/vacuus.d.ts) |
+| How do I create a TSX app, generate project types or diagnose a build? | [Project tools](docs/buyer/project-tools.md) |
 | Is this style supported? | [`docs/buyer/rcss-matrix.md`](docs/buyer/rcss-matrix.md) |
 | Why is this behaving strangely? | [`docs/buyer/gotchas.md`](docs/buyer/gotchas.md) — 27 numbered findings |
 | What does it cost, and what is the budget? | [`docs/buyer/perf-guide.md`](docs/buyer/perf-guide.md) |

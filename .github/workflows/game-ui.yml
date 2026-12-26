@@ -8,9 +8,9 @@ on:
         default: false
   push:
     branches: [master, ci/vacuus-ui-automation]
-    paths: ['.github/workflows/game-ui.yml', 'Source/**', 'Config/**', 'Shaders/**', 'Content/DevUI/**', 'Web/**', 'Tools/Preview/**', 'Tools/ci_unreal.sh', 'Tools/Benchmark/**', 'VaCuus.uplugin']
+    paths: ['.github/workflows/game-ui.yml', 'Source/**', 'Config/**', 'Shaders/**', 'Content/DevUI/**', 'Web/**', 'Tools/Preview/**', 'Tools/ci_unreal.sh', 'Tools/Benchmark/**', 'VaCuus.uplugin', 'docs/buyer/setup.md']
   pull_request:
-    paths: ['.github/workflows/game-ui.yml', 'Source/**', 'Content/DevUI/**', 'Web/**', 'Tools/Preview/**']
+    paths: ['.github/workflows/game-ui.yml', 'Source/**', 'Content/DevUI/**', 'Web/**', 'Tools/Preview/**', 'docs/buyer/setup.md']
 
 permissions:
   contents: read

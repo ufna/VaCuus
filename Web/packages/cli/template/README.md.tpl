@@ -6,10 +6,11 @@ the VaCuus DOM facade, rendered fully off the game thread.
 ## Workflow
 
 ```bash
-# From the app directory (npm install once, in the Web/ workspace root):
-node ../../packages/cli/bin/vacuus.mjs dev --app .    # watch + rebuild into Content/DevUI/__APP_DIR__/
-node ../../packages/cli/bin/vacuus.mjs build --app .  # one-shot build + provenance
-node ../../packages/cli/bin/vacuus.mjs lint src/*.tsx *.rcss
+# Run from this app directory.
+__INSTALL__
+node "__CLI__" build --app . --devui-dir "__DEVUI__"
+node "__CLI__" lint src/hud.tsx "__DEVUI__/__APP_DIR__/__APP_NAME__.rcss"
+node "__CLI__" dev --app . --devui-dir "__DEVUI__"
 ```
 
 With the editor running, `vacuus dev` + the M2 live-reload watcher give you

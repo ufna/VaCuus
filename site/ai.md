@@ -13,6 +13,8 @@ renders them on Windows, macOS and Linux without opening the editor. Test
 [device prompts](/docs/game-components#check-the-radio-demo) with `--input-device`
 to capture the same action for keyboard, gamepad and touch.
 
+Give your agent the [task guide](/docs/ai-guide#implementation-and-verification) or start with [a text field that sends a message to Blueprint and displays the reply](/docs/setup#send-text-between-javascript-and-blueprints).
+
 [Replay three design briefs](/#agent) to see the source, preview command and report for each screen.
 
 ## Northbound Expedition

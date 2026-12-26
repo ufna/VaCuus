@@ -44,7 +44,7 @@ Both file types use this parser. [See CSS compatibility and rounded shapes](rend
 | `border-bottom-right-radius` | `0px` | no | no | length_percent; calc |  |
 | `border-bottom-left-radius` | `0px` | no | no | length_percent; calc |  |
 | `display` | `inline` | no | yes | keyword: none, block, inline, inline-block, flow-root, flex, inline-flex, table, inline-table, table-row, table-row-group, table-column, table-column-group, table-cell, grid, inline-grid | For `grid` and `inline-grid`, see [Grid and calc()](layout.md). |
-| `position` | `static` | no | yes | keyword: static, relative, absolute, fixed | absolute resolves against the nearest positioned ancestor; there is no browser-style default-positioned root chain past the document (Content/DevUI/M5Hud/vacuus-base.rcss:29-31). |
+| `position` | `static` | no | yes | keyword: static, relative, absolute, fixed | absolute resolves against the nearest positioned ancestor; there is no browser-style default-positioned root chain past the document (Content/DevUI/M5Hud/vacuus-base.rcss:15-17). |
 | `top` | `auto` | no | no | keyword: auto; length_percent; calc |  |
 | `right` | `auto` | no | no | keyword: auto; length_percent; calc |  |
 | `bottom` | `auto` | no | no | keyword: auto; length_percent; calc |  |

@@ -40,6 +40,8 @@ Configure your client for a stdio server. Substitute absolute paths to your proj
 }
 ```
 
+The example uses the plugin's demo files. For game documents, set `--root` to `/project/Content/DevUI`.
+
 Omit `--project` and `--session` for Preview only. Omit `--root` for game access only. The CLI uses [MCP tools over stdio](https://modelcontextprotocol.io/specification/2025-11-25/server/tools). Screenshots arrive as PNG image blocks. Other results are JSON in text blocks.
 
 | Tool | Arguments | Result |
@@ -54,6 +56,8 @@ Omit `--project` and `--session` for Preview only. Omit `--root` for game access
 | `vacuus_drag` | `from` and `to` | Mouse movement from the centre of one ID to the other |
 | `vacuus_key`, `vacuus_text`, `vacuus_device` | `value` | Named key, text for the focused control or prompt device |
 | `vacuus_screenshot` | None | Game viewport with UI |
+| `vacuus_capture` | Optional `view` | [Model fixture](capture.md) for Preview |
+| `vacuus_record_start`, `vacuus_record_stop` | Optional `view`, optional `state` on start | Initial fixture on start, [scenario and skipped count](capture.md) on stop |
 
 Give each view operation a numeric `view` when multiple views are live. A pointer action requires the centre to hit the intended target or its descendant. Check focus, text or a new screenshot after an action. Animation and game callbacks may take additional frames.
 

@@ -21,6 +21,8 @@ violation, not a style choice.
 
 ## Setup and daily use
 
+To create a screen in **your game**, follow [the project setup](../docs/buyer/project-tools.md#create-a-tsx-screen-in-your-game). The commands below work inside the plugin's own workspace.
+
 ```bash
 cd Web && npm install          # once per checkout (preact 11.0.1 + esbuild 0.28.2, exact pins)
 

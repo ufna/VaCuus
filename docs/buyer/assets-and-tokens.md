@@ -64,6 +64,8 @@ Give SVGs a numeric or `px` width and height, or a `viewBox`. The result is a fi
 
 ## Load a one-color image as a mask
 
+> **Only on master** since [#46](https://github.com/ufna/VaCuus/pull/46). Use the plugin, Web CLI and Preview from the same checkout. In 2.5.0 use a white RGBA image with the shape in its alpha channel and tint it with `image-color` using an ordinary image path.
+
 An icon or silhouette that takes its color from `image-color` needs only its alpha channel. Put `mask://` in front of the path to store one byte per pixel on the GPU in Unreal instead of four. The source file and the initial RGBA decode stay the same size.
 
 ```html

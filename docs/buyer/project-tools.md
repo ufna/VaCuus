@@ -11,6 +11,32 @@ CLI=Plugins/VaCuus/Web/packages/cli/bin/vacuus.mjs
 node "$CLI" doctor --project Game.uproject --engine "$UE_ROOT"
 ```
 
+## Create a TSX screen in your game
+
+For plain RML and JavaScript, skip Node and use the [Blueprint text example](setup.md#send-text-between-javascript-and-blueprints). For TSX, start beside your `.uproject` with Node.js 22.18 or newer. These commands assume the plugin is in `Plugins/VaCuus`. Keep both output paths explicit so the source and rendered files belong to your game.
+
+```sh
+CLI=Plugins/VaCuus/Web/packages/cli/bin/vacuus.mjs
+npm install --prefix Plugins/VaCuus/Web
+node "$CLI" create myhud --apps-dir Web/apps --devui-dir Content/DevUI
+```
+
+**On master**, the generated app points to the plugin's local Preact adapter. Run `npm install --prefix Web/apps/myhud`.
+
+**On 2.5.0**, install the adapter explicitly with `npm install --prefix Web/apps/myhud --save-exact preact@11.0.1 ./Plugins/VaCuus/Web/packages/preact-vacuus`. In `Web/apps/myhud/src/hud.tsx`, delete the `useEffect` block that calls `vacuus.log`. Standalone Preview lacks that method. Add `id="bump"` to the `<button>` for the click check below.
+
+Build the app. For the last two commands, install or build [matching Preview tools](preview.md) in the plugin's `Intermediate/Preview` directory.
+
+```sh
+node "$CLI" build --app Web/apps/myhud --devui-dir Content/DevUI
+node "$CLI" preview Content/DevUI/myhud/myhud.rml --strict --expect app-root --out Saved/Preview/myhud.png
+node "$CLI" preview Content/DevUI/myhud/myhud.rml --strict --click bump --out Saved/Preview/click.png
+```
+
+Look for `myhud ready` and `Clicks: 0` in the first report, then `Clicks: 1` in the second.
+
+In Unreal, load `myhud/myhud.rml` on a [VaCuus View](setup.md). While editing `src/hud.tsx`, run `node "$CLI" dev --app Web/apps/myhud --devui-dir Content/DevUI` from the game directory. Check the terminal after each save. A failed build leaves the last successful bundle on screen.
+
 ## Generate bindings from Unreal
 
 Create `Config/VaCuusBindings.json` in the game project. Start with a struct that ships with VaCuus.
@@ -53,11 +79,13 @@ const count = hud.get('Markers.size') ?? 0;
 const id = count > 0 ? hud.get('Markers[0].Id') : null;
 if (id !== null) {
   const queued = ui.emit('select-marker', { id, index: 0, center: true });
-  if (!queued) console.warn('Selection dropped');
+  if (queued === false) console.warn('Selection dropped');
 }
 const stop = ui.onModelChange('hud', () => console.log(hud.get('Width')));
 // Call stop() when this component unmounts.
 ```
+
+In Unreal, `true` means the request was queued. Verify delivery at `OnJsEvent`. [Preview](preview.md#scope-of-a-capture) can return `undefined`, so check for `false` explicitly before reporting a dropped request.
 
 The type-only import adds no JavaScript. Keep the existing `vacuus.d.ts` for globals and other host methods. The generated module also exports `ProjectStructs`, `ProjectModels`, `ProjectModel<'hud'>` and `ProjectEvents`. Run your TypeScript checker with strict null checks. The bundler alone does not type-check.
 

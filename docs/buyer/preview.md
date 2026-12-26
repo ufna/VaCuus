@@ -197,4 +197,6 @@ Parse stdout as JSON Lines. Accept a capture only when `ok` is true. Read `repor
 
 The tool compiles the plugin's RmlUi layout, vector adapter and QuickJS sources. A small preview DOM adapter supports bundled scripts, timers and read-only model fixtures. Bundle module imports first. The clock drives timers and animation frames. Game callbacks, live game state, localization tables and native IME are unavailable. Use trusted UI sources only.
 
+For a [JS event](setup.md#send-text-between-javascript-and-blueprints), `--debug` records the event name without its payload. Preview's `vacuus.emit` can return `undefined`. Check the payload and game response at `OnJsEvent` in Unreal.
+
 Offscreen GL renders into a transparent surface. Unreal materials, scene sampling, world depth, engine font atlases and final Slate composition require engine validation. MSDF text uses the available preview font path. A clean capture alone cannot certify pixel equivalence to the engine. Check [runtime accessibility](accessibility.md), [layer effects](layers.md), [typography](typography.md) and [world panels](world-tonemap.md) in the target build.

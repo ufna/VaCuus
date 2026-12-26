@@ -101,7 +101,7 @@ ANNOTATIONS = {
     "vacuus.DragDemo + gotchas.md #24; proven by VaCuus.Js.DragDrop.",
     "position": "absolute resolves against the nearest positioned ancestor; there is no "
     "browser-style default-positioned root chain past the document "
-    "(Content/DevUI/M5Hud/vacuus-base.rcss:29-31).",
+    "(Content/DevUI/M5Hud/vacuus-base.rcss:15-17).",
 }
 
 

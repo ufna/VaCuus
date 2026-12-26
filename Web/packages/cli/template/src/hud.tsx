@@ -9,14 +9,10 @@
  * get adopted and re-propped by preact's excess-children scan.
  */
 
-import { h, Fragment, render, useState, useEffect } from '@vacuus/preact';
+import { h, render, useState } from '@vacuus/preact';
 
 function App() {
 	const [count, setCount] = useState(0);
-
-	useEffect(() => {
-		vacuus.log('__APP_NAME__ mounted into view', vacuus.view.id);
-	}, []);
 
 	return (
 		<div id="app-root">
@@ -27,6 +23,7 @@ function App() {
 			    (UVaCuusSubsystem::SetTranslationTable), translated after. */}
 			<h1>{vacuus.translate('__APP_NAME__ ready')}</h1>
 			<button
+				id="bump"
 				class="bump"
 				onClick={() => {
 					setCount((v) => v + 1);
