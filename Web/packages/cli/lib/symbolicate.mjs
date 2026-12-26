@@ -85,17 +85,23 @@ export function mapPosition({ map, lines }, line, col) {
 	return `${source}:${best.srcLine + 1}:${best.srcCol + 1}${name}`;
 }
 
-/**
- * Annotates every stack line that names a .js position. QuickJS backtraces look
- * like "    at funcName (vfs://M5Hud/hud_bundle.js:12:34)" — column optional.
- */
+// A trace can mix bundle, host and other document scripts. QuickJS can report
+// just a filename, a DevUI path or the same path under the engine's vfs:// root.
+function scriptPath(path) {
+	return path.replaceAll('\\', '/').replace(/^vfs:\/\//, '').replace(/^(?:.*\/)?DevUI\//, '').replace(/^\.\//, '');
+}
+
+/** Apply the selected map only to frames naming that bundle. */
 export function symbolicateStack(bundlePath, stackText) {
 	const decoded = loadInlineMap(bundlePath);
+	const bundle = scriptPath(bundlePath);
 	return stackText
 		.split('\n')
 		.map((line) => {
 			const m = line.match(/([^\s()]+\.js):(\d+)(?::(\d+))?/);
 			if (!m) return line;
+			const script = scriptPath(m[1]);
+			if (bundle !== script && !bundle.endsWith('/' + script) && !script.endsWith('/' + bundle)) return line;
 			const mapped = mapPosition(decoded, Number(m[2]), m[3] !== undefined ? Number(m[3]) : undefined);
 			return mapped ? `${line}  -> ${mapped}` : line;
 		})

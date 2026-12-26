@@ -53,6 +53,8 @@ For [TSX](project-tools.md#create-a-tsx-screen-in-your-game), run `vacuus dev` i
 node Plugins/VaCuus/Web/packages/cli/bin/vacuus.mjs symbolicate --bundle Content/DevUI/myhud/myhud_bundle.js --stack Saved/Preview/trace.txt
 ```
 
+Look for the arrow from `myhud_bundle.js` to `src/hud.tsx`. In 2.5.0, copy only frames from the selected bundle into the trace file. That version also applies the bundle's source map to unrelated frames such as `preview.js`. The CLI on master checks the script path first.
+
 ## Verify in Unreal
 
 1. Open **Output Log** in the editor. Filter by `LogVaCuusJS` for `console.log`, `console.warn`, `console.error` and script errors. Use `LogVaCuus` for document, style and model diagnostics. The `console.trace` helper above is specific to Preview.

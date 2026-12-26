@@ -127,9 +127,14 @@ try {
 		}
 		check('symbolicate: a generated position maps into src/hud.tsx', mapped !== null);
 		if (mapped) {
-			const annotated = symbolicateStack(bundlePath, `    at App (vfs://smoketest/smoketest_bundle.js:${line}:1)`);
-			check('symbolicate: stack lines get annotated', annotated.includes('-> ') && annotated.includes('hud.tsx'),
-				annotated);
+			const frames = ['vfs://smoketest/smoketest_bundle.js', 'smoketest/smoketest_bundle.js',
+				'smoketest_bundle.js', 'preview.js', 'other/smoketest_bundle.js', 'other_bundle.js']
+				.map(path => `    at App (${path}:${line}:1)`);
+			const annotated = symbolicateStack(bundlePath, frames.join('\n')).split('\n');
+			check('symbolicate: map engine, Preview and bare bundle paths',
+				annotated.slice(0, 3).every(frame => frame.includes('-> ') && frame.includes('hud.tsx')), annotated);
+			check('symbolicate: leave unrelated scripts untouched',
+				frames.slice(3).every((frame, i) => annotated[i + 3] === frame), annotated.slice(3));
 		}
 	}
 } finally {
