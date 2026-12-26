@@ -68,6 +68,8 @@ Plugins/VaCuus/docs/buyer/rcss-matrix.md.
 | Task | Start here | Check |
 | --- | --- | --- |
 | Send text from a widget and show the reply | [RML, JS and Blueprint example](setup.md#send-text-between-javascript-and-blueprints) | Use `OnJsEvent` for `vacuus.emit`, `OnModelWrite` for binding writes and `CallJs` to invoke a JS function. |
+| Pass Blueprint values to a JS function | [Call Js and typed arguments](setup.md#call-a-javascript-function-from-blueprint) | Check the plugin version before using the Make JS nodes. |
+| Debug a style or click handler | [Development and debugging](development-and-debugging.md) | Inspect `--styles` and `--debug` in Preview, then check the handler in Unreal. |
 | Look up a JS method, event or payload | [Host declarations](../../Web/packages/cli/types/vacuus.d.ts) | Check the file in the installed plugin for your version. |
 | Create a TSX screen in a game | [Project setup](project-tools.md#create-a-tsx-screen-in-your-game) | Build into the game's `Content/DevUI` and click the counter in Preview. |
 | Check project-specific types or find a stale bundle | [Project bindings and Doctor](project-tools.md) | Export the schema in Unreal, then run `types --check` and `doctor --strict`. |

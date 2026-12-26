@@ -59,6 +59,7 @@ run completes.
 | --- | --- |
 | How do I install it, host a document, ship it? | [`docs/buyer/setup.md`](docs/buyer/setup.md) |
 | How do I send text to Blueprint and display a reply? | [Two-file example and Blueprint nodes](docs/buyer/setup.md#send-text-between-javascript-and-blueprints) |
+| How do I trace a style or a JS event? | [Development and debugging](docs/buyer/development-and-debugging.md) |
 | Which JS methods and payloads exist? | [Host declarations](Web/packages/cli/types/vacuus.d.ts) |
 | How do I create a TSX app, generate project types or diagnose a build? | [Project tools](docs/buyer/project-tools.md) |
 | Is this style supported? | [`docs/buyer/rcss-matrix.md`](docs/buyer/rcss-matrix.md) |

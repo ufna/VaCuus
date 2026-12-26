@@ -145,6 +145,7 @@ Connect [Enhanced Input profiles](docs/buyer/game-input.md) and
 [Grid and calc()](docs/buyer/layout.md) support named areas, automatic tracks and nested arithmetic.
 
 Get the [matching Preview tools](docs/buyer/preview.md#choose-a-desktop-build) for your platform.
+[Debug styles and JavaScript](docs/buyer/development-and-debugging.md) with a live example in Preview and Unreal.
 An agent can [replay inputs](docs/buyer/preview.md#replay-a-scenario), inspect styles,
 find clipping or low contrast and [compare a capture with Unreal](docs/buyer/preview.md#compare-with-unreal).
 

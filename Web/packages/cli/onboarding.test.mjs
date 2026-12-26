@@ -73,8 +73,9 @@ test('a fresh app renders its heading and increments the counter in strict Previ
 	assert.ok(text(capture(doc, '--click', 'bump')).includes('Clicks: 1'));
 });
 
-test('the Setup text example accepts two sends and displays a fixture reply', needsPreview, t => {
-	const { file, capture } = project(t);
+function echoExample(t) {
+	const app = project(t);
+	const { file } = app;
 	const setup = readFileSync(join(PLUGIN_ROOT, 'docs/buyer/setup.md'), 'utf8');
 	const section = setup.split('### Send text between JavaScript and Blueprints')[1]?.split('\n### ')[0];
 	assert.ok(section, 'Setup must contain the Blueprint example');
@@ -84,6 +85,11 @@ test('the Setup text example accepts two sends and displays a fixture reply', ne
 	mkdirSync(file('Content/DevUI/MyHud'), { recursive: true });
 	writeFileSync(file('Content/DevUI/MyHud/echo.rml'), rml);
 	writeFileSync(file('Content/DevUI/MyHud/echo.js'), script);
+	return { ...app, script };
+}
+
+test('the Setup text example accepts two sends and displays a fixture reply', needsPreview, t => {
+	const { file, capture } = echoExample(t);
 	writeFileSync(file('model.json'), JSON.stringify({ ui: { Reply: 'Fixture reply' } }));
 	writeFileSync(file('steps.json'), JSON.stringify([
 		{ focus: 'msg' }, { text: 'Hello' }, { expect: { id: 'msg', value: 'Hello' } },
@@ -91,4 +97,23 @@ test('the Setup text example accepts two sends and displays a fixture reply', ne
 	]));
 	const frame = capture('Content/DevUI/MyHud/echo.rml', '--scenario', 'steps.json', '--data', 'model.json');
 	assert.deepEqual(frame.debug.filter(e => e.kind === 'emit').map(e => e.message), ['send', 'send']);
+});
+
+test('the debugging guide traces a click back to the handler and the winning style', needsPreview, t => {
+	const { file, capture, script } = echoExample(t);
+	const guide = readFileSync(join(PLUGIN_ROOT, 'docs/buyer/development-and-debugging.md'), 'utf8');
+	const [model, steps, trace] = [...guide.matchAll(/```(?:json|js)\r?\n([\s\S]*?)```/g)].map(match => match[1]);
+	writeFileSync(file('model.json'), model);
+	writeFileSync(file('steps.json'), steps);
+	writeFileSync(file('Content/DevUI/MyHud/echo.js'), script.replace('vacuus.emit', trace + 'vacuus.emit'));
+	const frame = capture('Content/DevUI/MyHud/echo.rml', '--data', 'model.json', '--scenario', 'steps.json',
+		'--styles', '--layout');
+	const send = frame.elements.find(e => e.id === 'send');
+	const background = send.styles.find(s => s.property === 'background-color');
+	assert.equal(background.selector, '#send');
+	assert.match(background.source, /echo\.rml$/);
+	assert.ok(background.line > 0);
+	assert.ok(frame.debug.some(e => e.kind === 'log' && e.message === 'Sending Hello'));
+	assert.ok(frame.debug.some(e => e.kind === 'trace' && e.message.includes('echo.js')));
+	assert.ok(frame.debug.some(e => e.kind === 'emit' && e.message === 'send'));
 });

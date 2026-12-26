@@ -2,6 +2,8 @@
 
 VaCuus Preview renders a document on Windows x64, macOS on Apple Silicon or Linux without launching Unreal. Each capture gives your agent a PNG and a JSON report.
 
+For a first debugging session, [watch a text field, trace a click and inspect its styles](development-and-debugging.md).
+
 You can [capture model data and record actions](capture.md) or [audit a screen with evidence for each finding](visual-audit.md). Use a matching CLI and plugin when running these commands.
 
 For the persistent renderer, MCP, layout jitter, profiling and translation checks see [agent tools](agent-tools.md).

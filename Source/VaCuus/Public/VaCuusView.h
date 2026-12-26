@@ -257,6 +257,9 @@ public:
 	 * `vacuus.onFreeze` -- with Args. Fire and forget like ExecuteScript above, and the same
 	 * ordering: enqueued after a LoadDocument*, it runs against that document.
 	 *
+	 * In Blueprint, connect Make JS String, Make JS Number, Make JS Bool or Make JS Null
+	 * to Make Array and connect the array to Args in function parameter order.
+	 *
 	 * PREFER THIS TO ExecuteScript FOR CALLING INTO THE UI. ExecuteScript takes SOURCE, so
 	 * passing a value through it means interpolating that value INTO source, and a string
 	 * carrying a quote then stops being an argument and becomes code -- in your own

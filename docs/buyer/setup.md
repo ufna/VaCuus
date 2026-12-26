@@ -319,11 +319,36 @@ with `--debug`. Only the running game can confirm delivery to Blueprint.
 `vacuus.emit` carries a flat object of strings, numbers and booleans. See the
 [JS API](../../Web/packages/cli/types/vacuus.d.ts) for the full contract.
 **On Model Write** (`OnModelWrite`) handles writes from bindings such as
-`data-event-click`. See rule 4 below for repeated writes. To invoke a named JS function
-from Blueprint or C++, use **Call Js** ([`CallJs`](gotchas.md#data-binding-and-js)).
-**Execute Script** (`ExecuteScript`) evaluates source code. Keep user input in data arguments.
+`data-event-click`. See rule 4 below for repeated writes.
+
+### Call a JavaScript function from Blueprint
+
+> **New on master.** Build the plugin from [source](https://github.com/ufna/VaCuus/tree/master) for the four **Make JS** nodes. In 2.5.0, **Call Js** can receive existing values, but Blueprint cannot construct new typed arguments. For text on screen, use the [model example above](#send-text-between-javascript-and-blueprints) in either version.
+
+For a one-time action, append this function to `echo.js`. It logs the arguments so you can check their order and types in Unreal.
+
+```js
+vacuus.receive = (...args) => console.log('BP arguments', JSON.stringify(args));
+```
+
+1. On the view returned by **Get View**, add **Call Js** (`CallJs`) after **Load Document**. Set **Function Path** to `vacuus.receive` without parentheses.
+2. Drag from **Args** and choose **Make Array**. Add pins until the array has four elements.
+3. Connect the following pure nodes in order. Each node sets the value and its type together.
+
+| Array index | Blueprint node | Value |
+| --- | --- | --- |
+| 0 | **Make JS String** | `O'Brien` |
+| 1 | **Make JS Number** | `42.5` |
+| 2 | **Make JS Bool** | Checked |
+| 3 | **Make JS Null** | No input |
+
+In **Output Log**, filter by `LogVaCuusJS` and look for `BP arguments ["O'Brien",42.5,true,null]`. For a function that takes one string, keep just the first element. **Call Js** passes each argument as data and returns immediately. To send a result back, use `vacuus.emit` and **On Js Event**.
+
+**Execute Script** (`ExecuteScript`) evaluates source code. Keep user input in [`CallJs` arguments](gotchas.md#data-binding-and-js). For JS traces and Blueprint breakpoints, see [Development and debugging](development-and-debugging.md).
 
 ### Set the first values before loading
+
+Use the same spelling, for example `ui`, on both **Model Name** pins. **Create Model From Struct** takes a String (`FString`) so the name keeps its exact case for RmlUi’s `data-model` match, even in a packaged game. **Update Whole Model** takes a Name (`FName`) because it looks up the existing model in Unreal’s case-insensitive map.
 
 In VaCuus 2.4.1 and later, bind the model, call `UpdateModel`, then call
 `LoadDocument` or `LoadDocumentFromMemory` in the same game tick. A full
@@ -707,6 +732,7 @@ reproduce the pipeline cannot check any claim in `perf-guide.md` against their o
 
 ## 5. What to read next
 
+- [Development and debugging](development-and-debugging.md) covers live reload, style inspection and JS traces.
 - [Materials, focus and measured layout](ui-recipes.md) — scalable material frames,
   script focus, wrapped label sizes and independent touch gestures, introduced in 1.4.
 - `gotchas.md` — before your first authoring day; every entry is a recorded finding.

@@ -40,6 +40,7 @@ public class VaCuusEditor : ModuleRules
 			"Slate",
 			"SlateCore",
 			"Json",
+			"KismetCompiler", // K2Node_MakeArray.h uses the compiler types in K2Node_MakeContainer.h.
 			"UMG",
 			"UMGEditor",
 			"UnrealEd"

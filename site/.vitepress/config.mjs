@@ -139,6 +139,7 @@ export default defineConfig({
           text: 'Documentation',
           items: [
             { text: 'Setup', link: '/docs/setup' },
+            { text: 'Development and debugging', link: '/docs/development-and-debugging' },
             { text: 'Gotchas', link: '/docs/gotchas' },
             { text: 'RCSS Matrix', link: '/docs/rcss-matrix' },
             { text: 'Performance Guide', link: '/docs/perf-guide' },

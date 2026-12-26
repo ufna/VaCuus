@@ -22,6 +22,7 @@ const outDir = path.join(siteRoot, 'docs')
 // README pages (it is the page ai-guide.md sends you to before the second language).
 const PAGES = [
   'setup.md',
+  'development-and-debugging.md',
   'gotchas.md',
   'rcss-matrix.md',
   'perf-guide.md',
