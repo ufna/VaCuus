@@ -18,6 +18,8 @@ INTEGRATIONS = ("CommonUI", "GAS", "MVVM")
 LAB = ("Plasma", "Holo", "Frost", "Shield", "Loot", "Liquid", "Prism")
 GENERATOR = ROOT / "Tools/author_material_lab.py"
 RECIPE = "docs/buyer/author_material_lab.py"
+REFRACTION = ROOT / "Tools/author_preview_refraction.py"
+REFRACTION_RECIPE = "docs/buyer/" + REFRACTION.name
 
 
 def source_archives(directory, base):
@@ -34,6 +36,7 @@ def source_archives(directory, base):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work) / "VaCuus"
             shutil.copytree(base, folder)
+            shutil.copyfile(REFRACTION, folder / REFRACTION_RECIPE)
             options = []
             if minor != 9:
                 for effect in LAB:
@@ -49,15 +52,16 @@ def source_archives(directory, base):
                     if "Wasm" in platforms:
                         platforms.remove("Wasm")
                 plugin.write_text(json.dumps(desc, indent="\t", ensure_ascii=False) + "\n")
-                manifest = folder / "PACKAGE-MANIFEST.txt"
-                count = sum(p.is_file() for p in folder.rglob("*"))
-                manifest.write_text(
-                    f"VaCuus GitHub source package\ncommit:        {commit}\n"
-                    f"engine:        Unreal Engine 5.{minor}.0\n"
-                    f"mode:          UE 5.9 BuildPlugin source filter, target descriptor\n"
-                    f"Material Lab:  run {RECIPE} with the target editor\nfiles:         {count}\n"
-                )
                 options = ["--github-source"]
+            manifest = folder / "PACKAGE-MANIFEST.txt"
+            count = sum(p.is_file() for p in folder.rglob("*"))
+            lab = "seven native graphs" if minor == 9 else f"run {RECIPE} with the target editor"
+            manifest.write_text(
+                f"VaCuus GitHub source package\ncommit:        {commit}\n"
+                f"engine:        Unreal Engine 5.{minor}.0\n"
+                f"mode:          UE 5.9 BuildPlugin source filter, target descriptor\n"
+                f"Material Lab:  {lab}\nRefraction:    {REFRACTION_RECIPE}\nfiles:         {count}\n"
+            )
             subprocess.run(["bash", ROOT / "Tools/fab_scan.sh", folder], check=True)
             subprocess.run(["bash", ROOT / "Tools/fab_inventory.sh", *options, folder], check=True)
             path = directory / f"{PREFIX}UE5.{minor}.zip"
@@ -108,6 +112,13 @@ def check(directory):
                 descriptor = json.loads(archive.read("VaCuus/VaCuus.uplugin"))
                 if descriptor["VersionName"] != VERSION or descriptor["EngineVersion"] != kind[2:] + ".0":
                     raise ValueError(f"Incorrect version in {path}")
+                if archive.read("VaCuus/" + REFRACTION_RECIPE) != REFRACTION.read_bytes():
+                    raise ValueError(f"Incorrect refraction generator in {path}")
+                for item in ("Content/DevUI/Features/vault.rml", "Content/DevUI/Features/vault.mesh.json",
+                             "Shaders/Public/VaCuusRefraction.ush", "Shaders/Private/VaCuusVault.ush",
+                             "Shaders/Private/VaCuusVaultSurface.ush", "Shaders/Private/VaCuusFjord.ush"):
+                    if not archive.getinfo("VaCuus/" + item).file_size:
+                        raise ValueError(f"Empty {item} in {path}")
                 recipe = "VaCuus/" + RECIPE
                 lab_files = {name for name in archive.namelist() if name.startswith("VaCuus/Content/Materials/M_Lab_")}
                 expected = {f"VaCuus/Content/Materials/M_Lab_{effect}.uasset" for effect in LAB}

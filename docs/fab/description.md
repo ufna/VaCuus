@@ -2,7 +2,7 @@
 
 [Listing](https://www.fab.com/listings/570382ba-6641-43b1-ada9-8fb0259f9a57) / [Short link](https://fab.com/s/6571fd1716eb)
 
-## Publisher settings for 2.5.1
+## Publisher settings for 2.6.0
 
 Use [the Material Lab card](gallery/card-materials.png) immediately after the main HUD image and [the Prism capture](../../site/public/features/prism.webp) beside the glass example. [Material Lab video](https://vacuus.ufna.dev/northbound/lab.mp4) runs for 30 seconds and has no audio.
 
@@ -38,6 +38,8 @@ The original VaCuus code is available under MIT, including commercial use. Fab d
 - [Documentation](https://vacuus.ufna.dev/docs/setup) / [Playable demo](https://vacuus.ufna.dev/play/) / [Issues](https://github.com/ufna/VaCuus/issues)
 
 ## Changelog
+
+2.6.0 adds independently lit 3D previews and Niagara refraction across the model, UI and game world. Try Aurora Vault in the UE 5.9 editor. Active previews now follow the game frame rate by default. Set Max Frames Per Second for a lower capture rate.
 
 2.5.1 adds Blueprint constructors for JavaScript arguments, one-channel image masks and depth-based silhouettes. It fixes TSX project setup and source mapping for mixed JavaScript traces.
 

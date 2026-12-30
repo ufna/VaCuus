@@ -4,6 +4,8 @@ Use **VaCuus Scene Preview** to render an animated character, an inventory item 
 
 ## Open a reward chest
 
+[Watch Aurora Vault](https://vacuus.ufna.dev/northbound/aurora-vault.mp4) or install the [VaCuus 2.6.0 source package for UE 5.9](https://github.com/ufna/VaCuus/releases/download/v2.6.0/VaCuus-2.6.0-UE5.9.zip). Enable Niagara in your Unreal project. The interactive demo uses the editor to build its materials. Standalone Preview cannot render an Unreal scene.
+
 Run `vacuus.Feature vault` in PIE or launch your uncooked project with UnrealEditor, `-game` and `-ExecCmds="vacuus.Feature vault"`. Run the console command again to remove the screen. Activating a button by mouse or keyboard highlights it in green for 680 ms. Its label shows the resulting state or the next available action.
 
 1. Try **Light** on the closed chest. Studio, Amber and Frost move and tint the key light over 0.72 seconds. Watch the brass catch the light as you rotate the chest. The preview has its own lights and reflections. Moving a light in the game level leaves the chest unchanged.
@@ -190,10 +192,10 @@ The sprite can refract two things independently. Unreal's **2D Offset** input be
 
 #### Generate a pair of materials
 
-In a project with VaCuus enabled, close the editor and run the [material generator](../../Tools/author_preview_refraction.py) from the source checkout. Use absolute paths.
+Close the editor and run the material generator in a project with VaCuus enabled. Use absolute paths. The GitHub release ZIP includes the script in `docs/buyer/`. In a source checkout, use [Tools/author_preview_refraction.py](../../Tools/author_preview_refraction.py).
 
 ```sh
-UnrealEditor-Cmd /path/to/Game.uproject -run=pythonscript -EnablePlugins=PythonScriptPlugin     -script=/path/to/VaCuus/Tools/author_preview_refraction.py -unattended -nullrhi
+UnrealEditor-Cmd /path/to/Game.uproject -run=pythonscript -EnablePlugins=PythonScriptPlugin -script=/path/to/VaCuus/docs/buyer/author_preview_refraction.py -unattended -nullrhi
 ```
 
 Open `/Game/VaCuusRefraction`. The generator keeps existing assets. Assign **M_VaCuusPulse** to the sprite renderer of a local-space Niagara emitter. Start with one camera-facing sprite, size 120 × 120 Unreal units, lifetime one second, white particle colour and alpha 1. Its expanding ring uses particle age, size, colour and alpha. Adjust **Strength** on a material instance. Use **M_VaCuusRefract** for the UI filter. Reference both materials and the Niagara system from cooked assets.

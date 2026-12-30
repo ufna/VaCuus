@@ -22,7 +22,7 @@ const chapters = [
         <h2 id="vault-title">3D loot and<br><em>Niagara in UI</em></h2>
         <p class="lede">Open a chest over a moving HUD. One Niagara wave bends the wood on the lid, the reward icons and the mountains behind them.</p>
         <p class="lede">Light the chest in its own studio while day turns to night in the game.</p>
-        <a class="text-btn" href="/docs/scene-integration#open-a-reward-chest">Try it from source <Icon name="arrow" :size="18"/></a>
+        <a class="text-btn" href="/docs/scene-integration#open-a-reward-chest">Try it in VaCuus 2.6 <Icon name="arrow" :size="18"/></a>
       </div>
       <div class="player">
         <button type="button" class="vault-film" aria-label="Watch Aurora Vault from the start, 37 seconds" @click="open('vault')">
