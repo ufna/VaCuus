@@ -1,0 +1,104 @@
+name: Game UI
+on:
+  workflow_dispatch:
+    inputs:
+      run_unreal:
+        description: Run Unreal on the configured private runner
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
+concurrency:
+  group: game-ui-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-access:
+    runs-on: hgdev-build
+    steps:
+      - name: Require an approved revision and platform runner
+        env:
+          APPROVED: ${{ vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: |
+          test "$APPROVED" = true || { echo 'Platform jobs are disabled for this revision.'; exit 1; }
+  preview:
+    needs: release-access
+    if: "${{ vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}"
+    runs-on: ${{ 'hgdev-release-ubuntu-24.04' }}
+    name: Linux Preview and gameplay
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      VACUUS_TEST_ARTIFACTS: ${{ github.workspace }}/Saved/Reports
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check the bundle and API manifest
+        run: |
+          npm install --prefix Web --no-package-lock --no-fund --no-audit
+          npm --prefix Web run smoke
+          node Web/packages/cli/bin/vacuus.mjs manifest --check
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config libsdl2-dev libsdl2-image-dev \
+            libpng-dev libfreetype-dev libjson-c-dev libharfbuzz-dev libicu-dev libegl1 libgl1-mesa-dri ffmpeg
+      - name: Build and test the headless renderer
+        run: |
+          cmake -S Tools/Preview -B Intermediate/Preview -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build Intermediate/Preview --parallel 3
+          cargo fmt --manifest-path Tools/Preview/Cargo.toml --check
+          ctest --test-dir Intermediate/Preview --output-on-failure
+      - name: Check project tools, game components and playable examples
+        run: node --test Web/packages/cli/*.test.mjs Web/packages/preact-vacuus/*.test.mjs Web/apps/*/*.test.mjs
+      - name: Check gameplay, markers and input across screen sizes
+        run: Intermediate/Preview/vacuus batch Tools/Preview/screens.json --columns 4 --out Saved/Reports/screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-ui-reports
+          path: Saved/Reports/
+          if-no-files-found: ignore
+
+  unreal:
+    needs: release-access
+    if: "${{ vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' && inputs.run_unreal && github.ref == 'refs/heads/master' && vars.VACUUS_UNREAL_CI == '1') }}"
+    runs-on: ${{ 'hgdev-release-self-hosted-linux-x64-vacuus-ue' }}
+    name: Unreal Editor, Game and automation
+    timeout-minutes: 120
+    env:
+      UE_PROJECT: ${{ github.workspace }}/Host/UiBench.uproject
+      UE_ROOT: ${{ vars.VACUUS_UE_ROOT }}
+      UE_VULKAN: ${{ vars.VACUUS_UE_VULKAN }}
+    defaults:
+      run:
+        working-directory: Host/Plugins/VaCuus
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Host/Plugins/VaCuus
+          persist-credentials: false
+          lfs: true
+      - name: Install the test host
+        run: |
+          cp -rf Tools/Benchmark/{UiBench.uproject,Source,Config} ../../
+          if [[ "$UE_VULKAN" == 1 ]]; then
+            cmake -S Tools/Preview -B Intermediate/Preview -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build Intermediate/Preview --parallel 4
+          fi
+      - name: Compile Editor and Game, run automation and compare renderers
+        run: Tools/ci_unreal.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unreal-ui-reports
+          path: |
+            Host/Plugins/VaCuus/Saved/UnrealCI/**/comparison.json
+            Host/Plugins/VaCuus/Saved/UnrealCI/**/*.png
+          if-no-files-found: ignore
