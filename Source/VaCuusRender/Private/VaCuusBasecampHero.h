@@ -18,6 +18,11 @@ struct FVaCuusScoutOutfit
 	int32 Light = INDEX_NONE;
 };
 
+namespace VaCuusBasecamp
+{
+bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out);
+}
+
 /** A development sample of articulated subjects made from ordinary rigid equipment slots. */
 UCLASS()
 class UVaCuusBasecampHero final : public UVaCuusScenePreviewComponent

@@ -1,0 +1,67 @@
+<rml>
+<head>
+    <title>Northbound / The Aurora Vault</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <style>
+#night { decorator:radial-gradient(circle at 68% 46%,#158493 0%,#124c73 20%,#112445 38%,#090f23 67%,#090b1c 99%); }
+#dawn { display:none; decorator:radial-gradient(circle at 69% 45%,#fffdef 0%,#ffdca4 24%,#ca7996 41%,#30284a 65%,#110f29 85%); }
+#grid { display:none; left:660px; top:0; width:940px; height:900px; background-color:#cdd4db; }
+#grid div { position:relative; height:50px; width:940px; decorator:repeating-linear-gradient(90deg,#a4acb5 0px,#a4acb5 50px,#cdd4db 50px,#cdd4db 100px); }
+#grid div:nth-child(even) { decorator:repeating-linear-gradient(90deg,#cdd4db 0px,#cdd4db 50px,#a4acb5 50px,#a4acb5 100px); }
+#mark { left:86px; top:64px; width:90px; height:64px; }
+#brand { left:197px; top:82px; font-size:21px; color:#c4def7; }
+#chapter { left:96px; top:197px; color:#ffcb6e; font-size:21px; }
+#title { left:85px; top:227px; font-size:128px; line-height:112px; }
+#story { left:98px; top:500px; font-family:LatoLatin; font-weight:400; font-size:27px; line-height:39px; color:#c0d0e7; }
+#reward { left:98px; top:494px; color:#86fcff; font-size:52px; display:none; }
+#rarity { left:100px; top:565px; color:#ffce73; font-size:18px; display:none; }
+#ring { left:760px; top:35px; width:680px; height:680px; opacity:.3; }
+#shadow { left:770px; top:579px; width:660px; height:132px; decorator:radial-gradient(ellipse,#050721cf 0%,#07142b00 68%); }
+#subject, #drag { left:660px; top:-25px; width:880px; height:880px; }
+@keyframes arrive { from { opacity:0; } 20% { opacity:0; } to { opacity:1; } }
+#subject { animation:.5s linear-in-out arrive; }
+#drag { background-color:#ffffff00; tab-index:none; }
+#help { left:915px; top:714px; width:370px; text-align:center; font-size:18px; color:#d5ecff; }
+button { text-align:center; border-radius:12px; }
+#open { left:98px; top:641px; width:491px; height:88px; padding-top:16px; font-size:40px;
+    background-color:#ffbf54; color:#15112b; border-bottom:6px #ce692e; }
+#open:hover, #open:focus { background-color:#ffe594; }
+.tool { height:58px; padding-top:14px; background-color:#101d39; border:2px #415478; color:#cfdefa; font-size:23px; }
+.tool:hover, .tool:focus { background-color:#224463; border-color:#76edff; color:#a0faff; }
+#fx { left:98px; top:767px; width:177px; color:#81faff; }
+#inspect { left:287px; top:767px; width:145px; }
+#reset { left:444px; top:767px; width:145px; }
+#spin { left:770px; top:767px; width:177px; }
+#front { left:960px; top:767px; width:139px; }
+#background { left:1112px; top:767px; width:315px; }
+    </style>
+    <script src="stage.js"></script>
+    <script src="vault.js"></script>
+</head>
+<body>
+<div id="stage">
+    <div id="night" class="fill"/>
+    <div id="dawn" class="fill"/>
+    <div id="grid"><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/></div>
+    <svg id="mark" src="crest.svg"/>
+    <div id="brand" class="label">NORTHBOUND    /    EXPEDITION</div>
+    <div id="chapter" class="label">SUMMIT REWARD    /    01</div>
+    <div id="title">AURORA<br/>VAULT</div>
+    <div id="story">A cache sealed in the glacier.<br/>Break the seal to reveal your relic.</div>
+    <div id="reward">FROST SHARD</div>
+    <div id="rarity" class="label">LEGENDARY    /    RELIC</div>
+    <svg id="ring" src="orbit.svg"/>
+    <div id="shadow"/>
+    <img id="subject" vacuus-measure="47" src="unreal://vacuus-vault" alt="Treasure chest"/>
+    <button id="drag" aria-label="Drag to rotate the chest"/>
+    <div id="help" class="label">DRAG TO ROTATE</div>
+    <button id="open">OPEN CHEST</button>
+    <button id="fx" class="tool">NIAGARA</button>
+    <button id="inspect" class="tool">INSPECT FX</button>
+    <button id="reset" class="tool">CLOSE CHEST</button>
+    <button id="spin" class="tool">AUTO ROTATE</button>
+    <button id="front" class="tool">RESET VIEW</button>
+    <button id="background" class="tool">BACKGROUND    /    NIGHT</button>
+</div>
+</body>
+</rml>

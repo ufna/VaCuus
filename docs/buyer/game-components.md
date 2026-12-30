@@ -312,6 +312,7 @@ Build the current source in a C++ project and open a game viewport. Use a statio
 | `vacuus.Feature lab` | [Material Lab](material-lab.md) cycles through six animated UI materials with Power and Tint controls. |
 | `vacuus.Feature prism` | Compare an [Unreal material filter](native-materials.md) on a UI group and on the live world behind the panel. |
 | `vacuus.Feature materials` | Compare the changing power bar with the fixed frames. Both use the same nine-slice Unreal material. |
+| `vacuus.Feature vault` | [Open a reward chest](scene-integration.md#open-a-reward-chest), freeze its Niagara burst and switch backgrounds. |
 | `vacuus.Feature scene` | Drag the crystal in the [live scene](scene-integration.md), then restart automatic rotation. |
 | `vacuus.Feature camp` | [Equip the scout](basecamp.md), answer a call and open the summit cache. |
 | `vacuus.Feature ops` | Set a waypoint, split supplies, browse 10,000 survey sites and unlock skills. |

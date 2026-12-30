@@ -12,6 +12,7 @@
 #include "VaCuusSubsystem.h"
 #include "VaCuusTextureRegistry.h"
 #include "VaCuusUIThread.h"
+#include "VaCuusVaultPreview.h"
 #include "VaCuusView.h"
 #include "VaCuusWorldComponent.h"
 #include "VaCuusWorldSink.h"
@@ -1490,8 +1491,12 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 	const uint64 Before = View->GetFramesPublished();
 	++GFrameCounter;
 	Preview->RotatePreview(31, -15);
+	Tick(1.f / 144.f);
+	TestEqual(TEXT("An active preview follows high refresh ticks by default"), Preview->GetCaptureCount(), int64(3));
+	Preview->MaxFramesPerSecond = 30;
+	Preview->RefreshPreview();
 	Tick(.001f);
-	TestEqual(TEXT("Short ticks respect the capture cap"), Preview->GetCaptureCount(), int64(2));
+	TestEqual(TEXT("Short ticks respect an explicit capture cap"), Preview->GetCaptureCount(), int64(3));
 	Tick(.05f);
 	TestTrue(TEXT("Manual rotation reaches the model"), Item->GetRelativeRotation().Equals(FRotator(-15, 31, 0)));
 	TestTrue(TEXT("Paint changed item"), RunFrames(*Thread, 3));
@@ -1680,6 +1685,128 @@ bool FVaCuusSceneCharacterTest::RunTest(const FString& Parameters)
 #endif
 
 #if !UE_BUILD_SHIPPING
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusVaultTest, "VaCuus.Scene.Vault",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusVaultTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusWorldComponentTest;
+	if (!SuiteViable(*this)) return true;
+	FVaCuusModule& Module = FVaCuusModule::Get();
+	auto* Thread = Module.GetOrStartUIThread();
+	if (!TestNotNull(TEXT("UI thread"), Thread)) return false;
+	ON_SCOPE_EXIT { Module.StopUIThread(); };
+	FWorldFixture Fixture;
+	if (!Fixture.Init(*this)) return false;
+	UWorld* World = Fixture.GetWorld();
+	auto* Panel = NewObject<UVaCuusWorldComponent>(World->SpawnActor<AActor>());
+	Panel->DrawSize = FIntPoint(800, 450);
+	Panel->bGenerateMips = false;
+	Panel->RegisterComponentWithWorld(World);
+	UVaCuusView* View = Panel->GetView();
+	if (!TestNotNull(TEXT("View"), View)) return false;
+	AActor* Owner = UVaCuusVaultPreview::Spawn(World, View);
+	if (!TestNotNull(TEXT("Built the chest from the shipped model data"), Owner)) return false;
+	ON_SCOPE_EXIT
+	{
+		Owner->Destroy();
+		Panel->UnregisterComponent();
+		RunFrames(*Thread, 2);
+		FlushRenderingCommands();
+	};
+	auto* Vault = Owner->FindComponentByClass<UVaCuusVaultPreview>();
+	auto* Camera = Owner->FindComponentByClass<USceneCaptureComponent2D>();
+	if (!TestNotNull(TEXT("Live vault"), Vault) || !TestNotNull(TEXT("One capture"), Camera)) return false;
+	auto* Lid = Vault->GetPreviewEquipment(TEXT("lid"));
+	auto* Prize = Vault->GetPreviewEquipment(TEXT("prize"));
+	auto* Glass = Vault->GetPreviewEquipment(TEXT("glass"));
+	if (!TestNotNull(TEXT("Hinged lid"), Lid) || !TestNotNull(TEXT("Relic"), Prize) ||
+		!TestNotNull(TEXT("Glass shell"), Glass)) return false;
+	const bool bRender = FApp::CanEverRender() && !GUsingNullRHI;
+	if (bRender)
+	{
+		Lid->GetMaterial(0)->EnsureIsComplete();
+		Glass->GetMaterial(0)->EnsureIsComplete();
+	}
+	View->LoadDocument(TEXT("Features/vault.rml"));
+	if (!TestTrue(TEXT("Reward screen layout"), RunFrames(*Thread, 3))) return false;
+	View->PollStatus();
+	const auto Tick = [&](float Seconds)
+	{
+		++GFrameCounter;
+		if (Vault->IsComponentTickEnabled()) Vault->TickComponent(Seconds, LEVELTICK_All, &Vault->PrimaryComponentTick);
+		return RunFrames(*Thread, 2);
+	};
+	const auto Send = [View](const FString& Key, bool bValue)
+	{
+		TArray<FVaCuusJsKeyValue> Payload;
+		auto& Field = Payload.AddDefaulted_GetRef();
+		Field.Key = Key;
+		Field.Value = FVaCuusJsValue::MakeBool(bValue);
+		View->OnJsEvent.Broadcast(TEXT("vault"), Payload);
+	};
+	Tick(.6f);
+	const int64 Rest = Vault->GetCaptureCount();
+	if (!TestTrue(TEXT("Measured preview captured"), Rest > 0)) return false;
+	Tick(.1f);
+	TestEqual(TEXT("Closed chest sleeps"), Vault->GetCaptureCount(), Rest);
+	TestFalse(TEXT("Prize initially hidden"), Prize->IsVisible());
+	Send(TEXT("inspect"), true);
+	Tick(.55f);
+	TestFalse(TEXT("Lid swings about the back edge"), Lid->GetRelativeTransform().Equals(FTransform::Identity));
+	Tick(.5f);
+	Tick(.3f);
+	TestTrue(TEXT("Prize emerges under glass"), Prize->IsVisible() && Glass->IsVisible() && Prize->GetRelativeLocation().Z > 20);
+	TInlineComponentArray<UFXSystemComponent*> Systems(Owner);
+	for (auto* System : Systems)
+	{
+		TestTrue(TEXT("Particle system only draws in the preview"), System->bVisibleInSceneCaptureOnly &&
+			Camera->ShowOnlyComponents.Contains(System));
+	}
+	const int64 Held = Vault->GetCaptureCount();
+	Tick(.25f);
+	TestEqual(TEXT("Inspection holds a single capture"), Vault->GetCaptureCount(), Held);
+	Send(TEXT("inspect"), false);
+	Tick(1.f / 144.f);
+	TestEqual(TEXT("Resume captures on the very next tick"), Vault->GetCaptureCount(), Held + 1);
+	Tick(2.1f);
+	const int64 End = Vault->GetCaptureCount();
+	Tick(.2f);
+	TestEqual(TEXT("Finished effects release the capture"), Vault->GetCaptureCount(), End);
+	for (auto* System : Systems)
+	{
+		TestFalse(TEXT("No expired effect in the capture"), Camera->ShowOnlyComponents.Contains(System));
+	}
+	Send(TEXT("fx"), false);
+	Send(TEXT("open"), true);
+	Tick(.6f);
+	Tick(.5f);
+	Tick(.3f);
+	for (auto* System : Systems)
+	{
+		TestFalse(TEXT("Replay respects disabled Niagara"), Camera->ShowOnlyComponents.Contains(System));
+	}
+	if (bRender)
+	{
+		TArray<FFloat16Color> Pixels;
+		auto* Source = Vault->GetPreviewTexture()->GameThread_GetRenderTargetResource();
+		if (!TestTrue(TEXT("Chest readback"), Source->ReadFloat16Pixels(Pixels))) return false;
+		int32 Partial = 0;
+		for (const auto& Pixel : Pixels)
+		{
+			const float Transmission = Pixel.A.GetFloat();
+			Partial += Transmission > .05f && Transmission < .95f;
+		}
+		TestTrue(TEXT("Glass has partial opacity even with the burst disabled"), Partial > 1000);
+		TestTrue(TEXT("Background remains transparent"), Pixels[0].A.GetFloat() > .99f);
+	}
+	Send(TEXT("open"), false);
+	Tick(.01f);
+	TestTrue(TEXT("Close restores the hinge and hides the prize"), Lid->GetRelativeTransform().Equals(FTransform::Identity)
+		&& !Prize->IsVisible() && !Glass->IsVisible());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusSceneScoutTest, "VaCuus.Scene.Basecamp",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

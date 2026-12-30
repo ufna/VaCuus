@@ -3,6 +3,7 @@
 #include "SVaCuusWidget.h"
 #include "VaCuusContentPaths.h"
 #include "VaCuusBasecamp.h"
+#include "VaCuusVaultPreview.h"
 #include "VaCuusExpedition.h"
 #if VACUUS_EXPEDITION_BOOT && defined(PLATFORM_WASM) && PLATFORM_WASM
 #include "WasmPageBridge.h"
@@ -78,6 +79,7 @@ AActor* SpawnSceneDemo(UWorld* World, UVaCuusView* View);
  */
 static constexpr const TCHAR* GFeatureExpedition = TEXT("Expedition/expedition.rml");
 static constexpr const TCHAR* GFeatureCamp = TEXT("Basecamp/camp.rml");
+static constexpr const TCHAR* GFeatureVault = TEXT("Features/vault.rml");
 static constexpr const TCHAR* GFeatureScene = TEXT("Features/scene.rml");
 static constexpr const TCHAR* GFeatureHud = TEXT("Features/hud.rml");
 static constexpr const TCHAR* GFeaturePrism = TEXT("Features/prism.rml");
@@ -1200,6 +1202,17 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 		Reward.PulseSeconds = 0.12f;
 		if (!GState->Feedback->BindToView(View, World->GetFirstPlayerController()))
 			GState->Feedback->BindToView(View);
+	}
+	if (FCString::Strcmp(GDocumentVfsPath, GFeatureVault) == 0)
+	{
+		if (AActor* Vault = UVaCuusVaultPreview::Spawn(World, View))
+		{
+			GState->FeaturePanels.Add(Vault);
+		}
+		else
+		{
+			UE_LOG(LogVaCuus, Warning, TEXT("vacuus.Feature vault: unable to start the preview"));
+		}
 	}
 	if (FCString::Strcmp(GDocumentVfsPath, GFeatureScene) == 0)
 	{
@@ -3088,7 +3101,7 @@ static FDelegateHandle GExpeditionLaunchHandle = FCoreUObjectDelegates::PostLoad
 
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
-	TEXT("Toggle a feature scene: hud, input, world, glass, materials, lab, prism, vectors, scene, radio, trail, ops, camp, expedition."),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, lab, prism, vectors, scene, vault, radio, trail, ops, camp, expedition."),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
 		static const TPair<const TCHAR*, const TCHAR*> Scenes[] = {
@@ -3101,6 +3114,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			{TEXT("prism"), GFeaturePrism},
 			{TEXT("vectors"), TEXT("Features/vectors.rml")},
 			{TEXT("scene"), GFeatureScene},
+			{TEXT("vault"), GFeatureVault},
 			{TEXT("radio"), TEXT("RadioLog/radio.rml")},
 			{TEXT("trail"), TEXT("TrailConsole/trail.rml")},
 			{TEXT("camp"), GFeatureCamp},
@@ -3122,7 +3136,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			}
 			return;
 		}
-		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|lab|prism|vectors|scene|radio|trail|ops|camp|expedition"));
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|lab|prism|vectors|scene|vault|radio|trail|ops|camp|expedition"));
 	}));
 
 static FAutoConsoleCommand GNorthboundCommand(

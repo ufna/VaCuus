@@ -68,7 +68,7 @@ public:
 
 	/** Maximum capture rate, including manual rotation. Zero allows every game tick. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VaCuus|Preview", meta = (ClampMin = "0", ClampMax = "240"))
-	int32 MaxFramesPerSecond = 30;
+	int32 MaxFramesPerSecond = 0;
 
 	/** Start once on a registered component. Stop before changing key or resolution. */
 	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")

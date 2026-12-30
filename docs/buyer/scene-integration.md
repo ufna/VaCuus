@@ -2,6 +2,16 @@
 
 Use **VaCuus Scene Preview** to render an animated character, an inventory item or a layer of particle effects inside a document. Use **Update Policy** on **VaCuus World Panel** to control how often documents on world geometry run layout and draw. Both features live in the `VaCuusRender` module.
 
+## Open a reward chest
+
+In PIE or a development game viewport, run `vacuus.Feature vault`. Choose **Open chest** to swing the lid back and lift the relic out of the coins. Drag across the chest or choose **Auto rotate**. Run the same command again to remove the screen.
+
+- **Inspect FX** plays the reveal and holds the moment when both bursts are visible. Switch **Background** between Night, Dawn and Grid. Look through the blue glass around the shard to check partial opacity. Watch the bright sparks over the dark sky to check additive light. **Resume** continues playback.
+- Turn **Niagara** off and choose **Replay reveal** to isolate the meshes and glass. **Close chest** resets the lid and **Reset view** restores the starting angle.
+- In an uncooked UE 5.9 project with Niagara enabled, the example loads the engine’s `SimpleExplosion` and `RadialBurst` templates on demand. If neither template is available the control reads **No Niagara**. For a packaged game, reference your own cooked systems.
+
+The [document](../../Content/DevUI/Features/vault.rml) draws one `unreal://vacuus-vault` image between background and controls. The [actor](../../Source/VaCuusRender/Private/VaCuusVaultPreview.cpp) shares a single depth buffer across the articulated chest, translucent sphere and particles. The [controls](../../Content/DevUI/Features/vault.js) send actions to the game thread. The capture stops while inspecting and after the last effect settles unless the subject is rotating. Rebuild the original mesh data with `python3 Tools/Basecamp/vault.py`.
+
 ## Try a rotating item
 
 Run `vacuus.Feature scene` in PIE or a game viewport. Drag the crystal, use **Left** and **Right**, then restart **Auto Rotate**. Run the command again to remove the demo. The [document](../../Content/DevUI/Features/scene.rml), [controls](../../Content/DevUI/Features/scene.js) and [actor setup](../../Source/VaCuusRender/Private/VaCuusSceneDemo.cpp) use the public APIs below. The development demo builds a faceted static mesh in memory and uses an engine vertex-color material. Live scene pixels require Unreal.
@@ -124,7 +134,7 @@ At zoom 1 the capture plane spans 200 Unreal units on its shorter side. In this 
 
 ### Capture cost and transparency
 
-Each active preview owns one HDR render target, one scene capture and one image key. A 512 × 512 RGBA16F target uses about 2 MiB before renderer working storage. **Max Frames Per Second** defaults to 30. Zero removes the cap. Static items capture only after changes. Visible bound effects request an update at each allowed tick, including effects whose simulation has stopped. Unbind them to return to a static preview. Use **Get Capture Count** to check your setup.
+Each active preview owns one HDR render target, one scene capture and one image key. A 512 × 512 RGBA16F target uses about 2 MiB before renderer working storage. **Max Frames Per Second** defaults to zero. A visible, animated preview can capture every game tick. Set a positive value to opt into a lower rate. Static items capture only after changes. Visible bound effects request an update at each allowed tick, including effects whose simulation has stopped. Unbind them to return to a static preview. Use **Get Capture Count** to check your setup.
 
 To reduce jagged edges, give the image more source pixels than its screen size. Basecamp uses a 1024 × 1024 target (8 MiB) for a 680 × 680 portrait. When shrinking a scene capture, the UI shader samples four locations across each destination pixel before color conversion. At native size or larger it takes one bilinear sample. This requires no extra render target or capture pass.
 
@@ -187,4 +197,4 @@ A panel retains its last image and resources while paused. The model queue, JS t
 
 ## Verification
 
-Run the `VaCuus.Scene` Unreal automation group. **DepthSurface** checks a live orthographic capture, its half-opacity tint, transparent corners and the next ordinary draw. Run `VaCuus.Render.ExternalTexture.DepthSurface` for alpha modes, slopes, thin features and atlas padding. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. **Character** samples a walk clip on the engine tutorial mesh and checks a hand bone, its attached prop, playback controls and the camera. **Basecamp** exercises the packaged scout data, pose changes and inventory events. On a rendering RHI it checks that the jacket changes color in the UI itself and the reduced silhouette has partial coverage along its edges. A NullRHI run omits pixel assertions.
+Run the `VaCuus.Scene` Unreal automation group. **DepthSurface** checks a live orthographic capture, its half-opacity tint, transparent corners and the next ordinary draw. Run `VaCuus.Render.ExternalTexture.DepthSurface` for alpha modes, slopes, thin features and atlas padding. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. **Vault** checks the lid, reward, inspection pause, effect teardown and glass transmission. **Character** samples a walk clip on the engine tutorial mesh and checks a hand bone, its attached prop, playback controls and the camera. **Basecamp** exercises the packaged scout data, pose changes and inventory events. On a rendering RHI it checks that the jacket changes color in the UI itself and the reduced silhouette has partial coverage along its edges. A NullRHI run omits pixel assertions.

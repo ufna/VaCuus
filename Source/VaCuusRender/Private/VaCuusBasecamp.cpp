@@ -143,9 +143,8 @@ static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>&
 
 // Cooked demos keep the mesh alongside the document in the mounted UI bundle.
 // Only development builds have a loose DevUI tree to fall back to.
-static bool ReadOutfit(int32 Index, FString& Source)
+static bool ReadMesh(const FString& Path, FString& Source)
 {
-	const FString Path = FString::Printf(TEXT("Basecamp/character/scout-%d.mesh.json"), Index);
 	if (const auto Lookup = FVaCuusBundleMountTable::GetLookup())
 	{
 		const FString Key = VaCuusBundleFormat::NormalizePath(Path);
@@ -172,11 +171,16 @@ static bool LoadOutfit(int32 Index, int32 Light, FVaCuusScoutOutfit& Out)
 {
 	static const TSet<FName> Joints = {TEXT("boots"), TEXT("torso"), TEXT("head"), TEXT("eyes"), TEXT("hair"),
 		TEXT("goggles"), TEXT("pack"), TEXT("left"), TEXT("right"), TEXT("scarf"), TEXT("trim")};
+	return LoadParts(FString::Printf(TEXT("Basecamp/character/scout-%d.mesh.json"), Index), Joints, Light, Out);
+}
+
+bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out)
+{
 	FString Source;
 	TSharedPtr<FJsonObject> Document;
 	const TArray<TSharedPtr<FJsonValue>>* Pieces = nullptr;
 	FString Format;
-	if (!ReadOutfit(Index, Source) || Source.Len() > 1024 * 1024 ||
+	if (!ReadMesh(Path, Source) || Source.Len() > 1024 * 1024 ||
 		!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Source), Document) || !Document ||
 		!Document->TryGetStringField(TEXT("format"), Format) || Format != TEXT("northbound-1") ||
 		!Document->TryGetArrayField(TEXT("pieces"), Pieces) || !Pieces || Pieces->Num() != Joints.Num())
