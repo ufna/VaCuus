@@ -8,7 +8,24 @@
 #stage.fjord #plasma { left:797px; width:170px; }
 #world-lens { left:780px; top:0; width:640px; height:650px; display:none; }
 #shade { display:none; decorator:linear-gradient(90deg,#050c21ec 0%,#07112bce 25%,#07122d00 52%); }
-#stage.live #underlay { display:none; }
+#stage.live #scenery, #stage.live #shadow { display:none; }
+#stage.live #track { left:618px; width:982px; background-color:#08142aae; border-color:#a6e2fc58;
+    border-top-left-radius:18px; border-bottom-left-radius:18px; animation:.32s quadratic-out strip-in; }
+#stage.live #track.leaving { opacity:0; animation:.27s quadratic-in strip-out; }
+@keyframes strip-in { from { opacity:0; transform:translateX(42px); } to { opacity:1; transform:translateX(0px); } }
+@keyframes strip-out { from { opacity:1; transform:translateX(0px); } to { opacity:0; transform:translateX(42px); } }
+#stage.live #edge { width:68px; height:100%; decorator:linear-gradient(90deg,#08142af5,#08142a00); }
+#stage.live #belt { animation:6s linear-in-out infinite conveyor; }
+#stage.live .token { background-color:#102d53e8; border-color:#60ccffbd; }
+#stage.live .token.gold { background-color:#46213cea; border-color:#ffbf59d8; }
+#stage.live .token.violet { background-color:#301e59ed; border-color:#ce94ffcd; }
+#stage.live .token.violet .unit { color:#e4bbff; }
+#stage.live .token.jade { background-color:#06393fe6; border-color:#52f0b5cd; }
+#stage.live .token.jade .unit { color:#8effd9; }
+#ribbon { display:none; top:767px; left:1208px; width:333px; }
+#stage.fjord #ribbon { width:152px; }
+#stage.live #light { width:208px; }
+#stage.live #background { left:1372px; width:169px; }
 #stage.live #shade, #stage.live #world-lens { display:block; }
 #stage.live #help { background-color:#08122fbd; border-radius:14px; padding:6px; top:708px; }
 #track { left:645px; top:401px; width:955px; height:132px; overflow:hidden; clip:always; background-color:#0a122ab8;
@@ -68,11 +85,13 @@ button { text-align:center; border-radius:12px; transition:background-color .19s
     <div id="world-lens"/>
     <div id="shade" class="fill"/>
     <div id="underlay" class="fill">
+    <div id="scenery" class="fill">
     <div id="night" class="fill"/>
     <div id="dawn" class="fill"/>
     <div id="grid"><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/></div>
     <svg id="ring" src="orbit.svg"/>
-    <div id="track"><div id="belt"/></div>
+    </div>
+    <div id="track"><div id="belt"/><div id="edge"/></div>
     <div id="shadow"/>
     </div>
     <svg id="mark" src="crest.svg"/>
@@ -96,6 +115,7 @@ button { text-align:center; border-radius:12px; transition:background-color .19s
     <button id="spin" class="tool">AUTO ROTATE</button>
     <button id="front" class="tool">RESET VIEW</button>
     <button id="light" class="tool">LIGHT    /    STUDIO</button>
+    <button id="ribbon" class="tool">UI STRIP    /    ON</button>
     <button id="background" class="tool">BACKGROUND    /    NIGHT</button>
 </div>
 </body>

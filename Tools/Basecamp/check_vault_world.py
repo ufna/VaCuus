@@ -15,19 +15,21 @@ def capture(editor, project, direct):
     commands = [
         "DisableAllScreenMessages", "r.AntiAliasingMethod 0", "r.Tonemapper.GrainQuantization 0",
         f"vacuus.GlassBackbufferSRV {int(direct)}", "vacuus.Feature vault fjord",
-        "vacuus.Click travel 1.5", "vacuus.M5Glass.Shot 2.8",
-        "vacuus.Click background 3", "vacuus.M5Glass.Shot 6.8",
-        "vacuus.Click inspect 7", "vacuus.Click fx 9.1", "vacuus.Click plasma 9.4",
-        "vacuus.M5Glass.Shot 10.6", "vacuus.Click lens 11", "vacuus.M5Glass.Shot 12.2",
-        "vacuus.Click lens 12.5", "vacuus.M5Glass.Shot 13.7",
-        "vacuus.Click layer 14", "vacuus.M5Glass.Shot 15.2",
+        "vacuus.Click travel 1.5", "vacuus.M5Glass.Shot 2.4", "vacuus.M5Glass.Shot 3.1",
+        "vacuus.Click layer 3.3", "vacuus.M5Glass.Shot 4.2", "vacuus.M5Glass.Shot 5.1",
+        "vacuus.Click layer 5.5", "vacuus.Click ribbon 5.9", "vacuus.M5Glass.Shot 8.8",
+        "vacuus.Click background 9", "vacuus.M5Glass.Shot 12.8",
+        "vacuus.Click inspect 13", "vacuus.Click fx 15.1", "vacuus.Click plasma 15.4",
+        "vacuus.M5Glass.Shot 16.6", "vacuus.Click lens 17", "vacuus.M5Glass.Shot 18.2",
+        "vacuus.Click lens 18.5", "vacuus.M5Glass.Shot 19.7",
+        "vacuus.Click layer 20", "vacuus.M5Glass.Shot 21.2",
     ]
     with tempfile.TemporaryDirectory(prefix="vault-world-") as tmp:
         log = Path(tmp) / "game.log"
         subprocess.run([
             str(editor.resolve()), str(project.resolve()), "/Engine/Maps/Entry", "-game",
             "-RenderOffscreen", "-ForceRes", "-ResX=1600", "-ResY=900", "-benchmark",
-            "-fps=60", "-benchmarkseconds=16", "-unattended", "-nosplash", "-nosound",
+            "-fps=60", "-benchmarkseconds=22", "-unattended", "-nosplash", "-nosound",
             "-nosaveconfig", "-NoAutoSave", "-NoAnalytics", "-NoP4", "-NoLiveCoding",
             "-NoAssetRegistryCacheWrite", "-SaveToUserDir", "-stdout",
             "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False",
@@ -42,8 +44,8 @@ def capture(editor, project, direct):
         if "through a bounded copy pass" not in text and not (direct and "DIRECTLY as an SRV" in text):
             raise RuntimeError("Missing or unexpected backdrop path")
         shots = sorted(Path(tmp).rglob("ScreenShot*.png"))
-        if len(shots) != 6:
-            raise RuntimeError(f"Expected six screenshots, got {len(shots)}")
+        if len(shots) != 10:
+            raise RuntimeError(f"Expected ten screenshots, got {len(shots)}")
         return [np.asarray(Image.open(p).convert("RGB"), dtype=np.int16) for p in shots]
 
 
@@ -52,7 +54,20 @@ def changed(a, b):
 
 
 def verify(frames):
-    day, night, bent, flat, restored, hidden = frames
+    first, second, exposed, later, day, night, bent, flat, restored, hidden = frames
+    # Hold the level still. The same row should scroll on both sides of the chest
+    # and become visible over the lock only while the 3D image is hidden.
+    lock = np.s_[421:513, 988:1235]
+    for side in (np.s_[421:513, 655:825], np.s_[421:513, 1395:1585]):
+        if changed(first[side], second[side]).mean() < .08:
+            raise RuntimeError("Rewards should move on both sides of the chest")
+        if changed(first[side], day[side]).mean() < .35:
+            raise RuntimeError("UI Strip should reveal the level")
+    if changed(first[lock], second[lock]).mean() > .01 or changed(first[lock], day[lock]).mean() > .01:
+        raise RuntimeError("The opaque chest must cover the moving UI")
+    if changed(exposed[lock], later[lock]).mean() < .08:
+        raise RuntimeError("Hide 3D should expose the moving UI beneath the lock")
+
     # Regions in the 1600 x 900 document. Exclude controls and their highlights.
     # The closed lid enters the frame at y=300. Compare the exposed sky above it.
     shell = np.s_[145:290, 850:1035]
@@ -81,4 +96,4 @@ if __name__ == "__main__":
     normal, fallback = [verify(capture(args.editor, args.project, mode)) for mode in (True, False)]
     if changed(normal, fallback).mean() > .02:
         raise RuntimeError("Forcing the bounded copy changed the refracted view")
-    print("Vault world lighting, refraction, layer removal and fallback passed")
+    print("Vault UI stacking, world lighting, refraction, layer removal and fallback passed")
