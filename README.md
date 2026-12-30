@@ -138,7 +138,7 @@ Use matching plugin and Preview versions. Download optional [GAS](https://github
 | [Connect an AI agent](docs/buyer/agent-tools.md) | Read the in-game UI tree, inspect styles and model fields, click controls and capture the game through MCP. |
 | [Run the same scenario twice](docs/buyer/agent-tools.md#replay-in-unreal) | Use a warm renderer while iterating, then replay JSON in Unreal. Check motion, script events, cost and translated layouts. |
 | [`vacuus.Feature ops`](docs/buyer/advanced-game-ui.md) | Plot a route, drag supplies between slots, browse 10,000 entries by gamepad and unlock skills. |
-| [`vacuus.Feature vault`](docs/buyer/scene-integration.md#open-a-reward-chest) | Open a 3D chest and freeze the Niagara burst to inspect glass and sparks over different backgrounds. |
+| [`vacuus.Feature vault`](docs/buyer/scene-integration.md#open-a-reward-chest) | Freeze a Niagara burst above a moving UI and compare the plasma shell, glass and refraction. |
 | [`vacuus.Feature scene`](docs/buyer/scene-integration.md) | Rotate a 3D item. Anchor Niagara effects to the interface and limit work on distant world panels. |
 | [CSS and rendering](docs/buyer/rendering-2.md) | Try percentage radii, antialiased rings at one sample and standard stylesheet links. |
 | [Accessibility](docs/buyer/accessibility.md#check-actual-unreal-screenreader-announcements) | Verify the words that Unreal ScreenReader sends to the speech synthesizer. |

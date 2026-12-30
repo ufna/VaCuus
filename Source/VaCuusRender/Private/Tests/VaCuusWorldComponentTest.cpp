@@ -1766,10 +1766,27 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 	const int64 Held = Vault->GetCaptureCount();
 	Tick(.25f);
 	TestEqual(TEXT("Inspection holds a single capture"), Vault->GetCaptureCount(), Held);
+	// Freeze the same Niagara simulation for a comparison instead of comparing
+	// two separately randomized bursts.
+	Send(TEXT("fx"), false);
+	Tick(.01f);
+	for (auto* System : Systems)
+	{
+		TestFalse(TEXT("Particle comparison hides the paused emitter"), System->IsVisible());
+	}
+	Send(TEXT("fx"), true);
+	Tick(.01f);
+	for (auto* System : Systems)
+	{
+		TestTrue(TEXT("Comparison restores the same emitter"), System->IsVisible());
+	}
+	const int64 Compared = Vault->GetCaptureCount();
+	Tick(.1f);
+	TestEqual(TEXT("Comparison returns to idle"), Vault->GetCaptureCount(), Compared);
 	Send(TEXT("inspect"), false);
 	Tick(1.f / 144.f);
-	TestEqual(TEXT("Resume captures on the very next tick"), Vault->GetCaptureCount(), Held + 1);
-	Tick(2.1f);
+	TestEqual(TEXT("Resume captures on the very next tick"), Vault->GetCaptureCount(), Compared + 1);
+	Tick(4.1f);
 	const int64 End = Vault->GetCaptureCount();
 	Tick(.2f);
 	TestEqual(TEXT("Finished effects release the capture"), Vault->GetCaptureCount(), End);
@@ -1778,6 +1795,7 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 		TestFalse(TEXT("No expired effect in the capture"), Camera->ShowOnlyComponents.Contains(System));
 	}
 	Send(TEXT("fx"), false);
+	Send(TEXT("plasma"), false);
 	Send(TEXT("open"), true);
 	Tick(.6f);
 	Tick(.5f);
@@ -1804,6 +1822,57 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 	Tick(.01f);
 	TestTrue(TEXT("Close restores the hinge and hides the prize"), Lid->GetRelativeTransform().Equals(FTransform::Identity)
 		&& !Prize->IsVisible() && !Glass->IsVisible());
+#if WITH_EDITOR
+	if (bRender && !Systems.IsEmpty())
+	{
+		using namespace VaCuusWorldMipsGPU;
+		// Isolate the same UI filter from the moving conveyor and foreground
+		// chest. A displaced edge must come from the RML layer itself.
+		const FString Callbacks = Thread->HasScriptHost() ? TEXT("<script>vacuus.vaultReady=function(){};"
+			"vacuus.showRelic=function(){};</script>") : TEXT("");
+		View->LoadDocumentFromMemory(FString::Printf(TEXT("<rml><head>%s<style>body{display:block;width:800px;height:450px;}"
+			"div{display:block;width:800px;height:450px;filter:material(vault-lens);"
+			"decorator:repeating-linear-gradient(90deg,#112244 0px,#112244 12px,#ffffff 12px,#ffffff 24px);}"
+			"</style></head><body><div vacuus-measure=\"47\"/></body></rml>"), *Callbacks));
+		if (!RunFrames(*Thread, 3)) return false;
+		View->PollStatus();
+		Send(TEXT("inspect"), true);
+		Tick(.6f);
+		Tick(.5f);
+		Tick(.3f);
+		auto ReadLayer = [&]()
+		{
+			Tick(.01f);
+			FMipReadback Pixels;
+			auto* Resource = Panel->GetRenderTarget()->GameThread_GetRenderTargetResource();
+			ENQUEUE_RENDER_COMMAND(VaCuusVaultLayerReadback)([&Pixels, Resource](FRHICommandListImmediate& RHICmdList)
+			{
+				Pixels = ReadMip(RHICmdList, Resource->GetRenderTargetTexture(), 0);
+			});
+			FlushRenderingCommands();
+			return Pixels;
+		};
+		const int64 Paused = Vault->GetCaptureCount();
+		const auto Bent = ReadLayer();
+		Send(TEXT("refraction"), false);
+		const auto Straight = ReadLayer();
+		if (!TestTrue(TEXT("Read both UI layers"), Bent.bRead && Straight.bRead && Bent.Size == Panel->DrawSize &&
+			Straight.Size == Panel->DrawSize)) return false;
+		int32 Changed = 0, Outside = 0;
+		for (int32 Y = 0; Y < 450; ++Y)
+		{
+			for (int32 X = 0; X < 800; ++X)
+			{
+				if (FMath::Abs(int32(Bent.At(X,Y).R) - int32(Straight.At(X,Y).R)) < 32) continue;
+				if (X < 335) ++Outside;
+				else ++Changed;
+			}
+		}
+		TestTrue(TEXT("The lens displaces the background under the shard"), Changed > 1000);
+		TestEqual(TEXT("Distant controls are untouched"), Outside, 0);
+		TestEqual(TEXT("Lens comparison does not recapture the scene"), Vault->GetCaptureCount(), Paused);
+	}
+#endif
 	return true;
 }
 

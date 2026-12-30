@@ -158,6 +158,8 @@ private:
 
 namespace VaCuusMaterialDraw
 {
+void PublishTime_GameThread();
+
 /** A synthetic view with a full-size viewport for scene-independent UI passes. */
 TUniformBufferRef<FViewUniformShaderParameters> CreateViewUniformBuffer(FIntPoint RTSize, const FMatrix44f& Projection);
 

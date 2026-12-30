@@ -24,6 +24,22 @@ private:
 	void ResetChest();
 	void StopBurst();
 	void SetHeld(bool bHeld);
+	void UpdatePlasma();
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaCuusStyleSet> LensStyle;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> Lens;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> Shell;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> Mist;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> Embers;
 
 	UFUNCTION()
 	void OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValue>& Payload);
@@ -31,10 +47,14 @@ private:
 	TWeakObjectPtr<UVaCuusView> VaultView;
 	TWeakObjectPtr<UFXSystemComponent> Burst;
 	TWeakObjectPtr<UFXSystemComponent> Sparks;
+	TWeakObjectPtr<UFXSystemComponent> Fountain;
 	FVector Hinge = FVector::ZeroVector;
 	float Age = 0.f;
 	bool bOpen = false;
 	bool bEffects = true;
 	bool bInspect = false;
+	bool bRefraction = true;
+	bool bPlasma = true;
+	bool bHideScene = false;
 	float Entrance = 0.f;
 };

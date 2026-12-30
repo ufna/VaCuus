@@ -11,15 +11,60 @@
         });
     }
     var available = false, effects = false, inspecting = false, spinning = false, backdrop = 0, drag;
+    var hidden = false, lens = true, plasma = true, hasLens = false, playing = false, opened = false;
+    var hasParticles = false;
+    function updateLens() {
+        // Release the full-screen layer whenever the underlying UI can draw directly.
+        get('underlay').style.setProperty('filter', hasLens && playing && lens && !hidden ? 'material(vault-lens)' : 'none');
+    }
+    var awards = [['120', 'CRESTS'], ['75', 'ORBS'], ['250', 'CRESTS'], ['30', 'ORBS'], ['180', 'CRESTS'], ['65', 'ORBS']];
+    var belt = awards.map(function (item, i) {
+        return '<div class="token' + (i % 2 ? '' : ' gold') + '"><svg src="' +
+            (i % 2 ? 'orb' : 'crest') + '.svg"/><div class="value">+' + item[0] +
+            '</div><div class="label unit">' + item[1] + '</div></div>';
+    }).join('');
+    get('belt').innerRML = belt + belt;
+    function setHidden(value) {
+        hidden = value;
+        updateLens();
+        vacuus.emit('vault', { hide: hidden });
+        get('layer').innerRML = hidden ? 'SHOW 3D' : 'HIDE 3D';
+        get('preview').style.setProperty('visibility', hidden ? 'hidden' : 'visible');
+        show('shadow', !hidden && backdrop !== 2);
+        show('help', !hidden);
+        show('drag', !hidden);
+    }
+    bind('layer', function () { setHidden(!hidden); });
+    bind('lens', function () {
+        lens = !lens;
+        updateLens();
+        vacuus.emit('vault', { refraction: lens });
+        get('lens').innerRML = 'REFRACTION    /    ' + (lens ? 'ON' : 'OFF');
+    });
+    bind('plasma', function () {
+        if (hidden) setHidden(false);
+        plasma = !plasma;
+        vacuus.emit('vault', { plasma: plasma });
+        get('plasma').innerRML = 'PLASMA    /    ' + (plasma ? 'ON' : 'OFF');
+        if (plasma && opened && !playing) chest(true, false);
+    });
     var backgrounds = ['NIGHT', 'DAWN', 'GRID'];
     function labelFX() {
         get('fx').innerRML = available ? 'NIAGARA    /    ' + (effects ? 'ON' : 'OFF') : 'NO NIAGARA';
     }
-    vacuus.vaultReady = function (ready) {
+    vacuus.vaultReady = function (ready, refracts) {
+        hasLens = refracts;
+        show('plasma', refracts);
+        show('lens', refracts);
         available = effects = ready;
         labelFX();
     };
     function chest(open, hold) {
+        if (hidden) setHidden(false);
+        playing = opened = open;
+        hasParticles = open && effects;
+        updateLens();
+        get('track').style.setProperty('top', open ? '157px' : '401px');
         inspecting = !!hold;
         get('inspect').innerRML = inspecting ? 'RESUME' : 'INSPECT FX';
         vacuus.emit('vault', inspecting ? { inspect: true } : { open: open });
@@ -28,6 +73,10 @@
         show('rarity', false);
         show('story', true);
     }
+    vacuus.vaultSettled = function () {
+        playing = hasParticles = false;
+        updateLens();
+    };
     vacuus.showRelic = function () {
         show('reward', true);
         show('rarity', true);
@@ -36,10 +85,12 @@
     function resume() {
         if (!inspecting) return;
         inspecting = false;
+        if (!effects) hasParticles = false;
         get('inspect').innerRML = 'INSPECT FX';
         vacuus.emit('vault', { inspect: false });
     }
     bind('inspect', function () {
+        if (hidden) setHidden(false);
         if (inspecting) return resume();
         spin(false);
         chest(true, true);
@@ -48,21 +99,24 @@
     bind('reset', function () { chest(false); });
     bind('fx', function () {
         if (!available) return;
-        resume();
+        if (hidden) setHidden(false);
         effects = !effects;
         labelFX();
         vacuus.emit('vault', { fx: effects });
+        if (!effects && !inspecting) hasParticles = false;
+        if (effects && !hasParticles && opened) chest(true, inspecting);
     });
     bind('background', function () {
         backdrop = (backdrop + 1) % backgrounds.length;
         show('dawn', backdrop === 1);
         show('grid', backdrop === 2);
         show('ring', backdrop === 0);
-        show('shadow', backdrop !== 2);
+        show('shadow', !hidden && backdrop !== 2);
         get('help').style.setProperty('color', backdrop === 0 ? '#d5ecff' : '#131a31');
         get('background').innerRML = 'BACKGROUND    /    ' + backgrounds[backdrop];
     });
     function spin(value) {
+        if (hidden) setHidden(false);
         resume();
         spinning = value;
         get('spin').innerRML = spinning ? 'PAUSE SPIN' : 'AUTO ROTATE';

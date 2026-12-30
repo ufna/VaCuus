@@ -13,6 +13,7 @@
 #include "MaterialShared.h"
 #include "Materials/MaterialRenderProxy.h"
 #include "PipelineStateCache.h"
+#include "RenderingThread.h"
 #include "RHIStaticStates.h"
 #include "RHIResourceUtils.h"
 #include "SceneView.h"
@@ -72,6 +73,26 @@ static std::atomic<int64> GUnresolvedCount{0};	 // render thread writes, anyone 
 static TSet<uint64> GLoggedUnresolvedIds;		 // render thread only, latch
 static bool bLoggedShaderMissThisPass = false;	 // render thread only, reset per pass by the UB build
 
+// Replays originate on the UI worker, outside the game thread's inherited app-time
+// context (Misc/AppTime.h:100-105). Publish the clock once after the engine updates it
+// and before ticking views (LaunchEngineLoop.cpp:5852-5856,5984-5988).
+static FGameTime GMaterialTime; // render thread only
+
+void PublishTime_GameThread()
+{
+	check(IsInGameThread());
+	const auto Styles = FVaCuusStyleRegistry::GetSnapshot_GameThread();
+	if (Styles && !Styles->KeyToId.IsEmpty())
+	{
+		const FGameTime Time = FGameTime::GetTimeSinceAppStart();
+		ENQUEUE_RENDER_COMMAND(VaCuusMaterialTime)([Time](FRHICommandListImmediate&)
+		{
+			check(IsInRenderingThread());
+			GMaterialTime = Time;
+		});
+	}
+}
+
 bool IsEnabled()
 {
 	return CVarVaCuusMaterialDecorators.GetValueOnAnyThread() != 0;
@@ -107,6 +128,7 @@ int64 GetUnresolvedCount()
  */
 TUniformBufferRef<FViewUniformShaderParameters> CreateViewUniformBuffer(FIntPoint RTSize, const FMatrix44f& Projection)
 {
+	check(IsInRenderingThread());
 	static const FEngineShowFlags DefaultShowFlags(ESFIM_Game);
 	const FIntRect ViewRect(0, 0, RTSize.X, RTSize.Y);
 
@@ -120,7 +142,7 @@ TUniformBufferRef<FViewUniformShaderParameters> CreateViewUniformBuffer(FIntPoin
 		.UnscaledViewRect = ViewRect,
 		// Real app time so Time-driven materials ANIMATE across publishes — the forced
 		// republish is what makes the publishes happen; this is what makes them differ.
-		.Time = FGameTime::GetTimeSinceAppStart(),
+		.Time = GMaterialTime,
 	};
 
 	FViewUniformShaderParameters Parameters;

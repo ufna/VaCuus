@@ -3,13 +3,28 @@
     <title>Northbound / The Aurora Vault</title>
     <link type="text/rcss" href="stage.rcss"/>
     <style>
+
+#track { left:645px; top:401px; width:955px; height:132px; overflow:hidden; clip:always; background-color:#0a122ab8;
+    border-top:2px #8cdcff60; border-bottom:2px #8cdcff60; transition:top .74s cubic-in-out; }
+#belt { top:11px; width:2500px; height:106px; animation:10s linear-in-out infinite conveyor; }
+@keyframes conveyor { from { transform:translateX(-1188px); } to { transform:translateX(0px); } }
+.token { display:inline-block; position:relative; vertical-align:top; width:186px; height:106px; margin-right:12px;
+    background-color:#213260; border:2px #4966a3; border-radius:12px; }
+.token svg { width:67px; height:65px; left:7px; top:18px; }
+.token .value { left:81px; top:9px; font-size:42px; }
+.token .unit { left:83px; top:64px; color:#94deff; font-size:16px; letter-spacing:2px; }
+.token.gold { background-color:#462944; border-color:#a66a50; }
+.token.gold .unit { color:#ffd27c; }
+#layer { left:1396px; width:145px; top:54px; }
+#plasma { left:648px; width:184px; top:54px; }
+#lens { left:1160px; width:224px; top:54px; }
 #night { decorator:radial-gradient(circle at 68% 46%,#158493 0%,#124c73 20%,#112445 38%,#090f23 67%,#090b1c 99%); }
 #dawn { display:none; decorator:radial-gradient(circle at 69% 45%,#fffdef 0%,#ffdca4 24%,#ca7996 41%,#30284a 65%,#110f29 85%); }
 #grid { display:none; left:660px; top:0; width:940px; height:900px; background-color:#cdd4db; }
 #grid div { position:relative; height:50px; width:940px; decorator:repeating-linear-gradient(90deg,#a4acb5 0px,#a4acb5 50px,#cdd4db 50px,#cdd4db 100px); }
 #grid div:nth-child(even) { decorator:repeating-linear-gradient(90deg,#cdd4db 0px,#cdd4db 50px,#a4acb5 50px,#a4acb5 100px); }
 #mark { left:86px; top:64px; width:90px; height:64px; }
-#brand { left:197px; top:82px; font-size:21px; color:#c4def7; }
+#brand { left:197px; top:82px; font-size:20px; color:#c4def7; }
 #chapter { left:96px; top:197px; color:#ffcb6e; font-size:21px; }
 #title { left:85px; top:227px; font-size:128px; line-height:112px; }
 #story { left:98px; top:500px; font-family:LatoLatin; font-weight:400; font-size:27px; line-height:39px; color:#c0d0e7; }
@@ -19,7 +34,7 @@
 #shadow { left:770px; top:579px; width:660px; height:132px; decorator:radial-gradient(ellipse,#050721cf 0%,#07142b00 68%); }
 #subject, #drag { left:660px; top:-25px; width:880px; height:880px; }
 @keyframes arrive { from { opacity:0; } 20% { opacity:0; } to { opacity:1; } }
-#subject { animation:.5s linear-in-out arrive; }
+#subject { animation:.27s linear-in-out arrive; }
 #drag { background-color:#ffffff00; tab-index:none; }
 #help { left:915px; top:714px; width:370px; text-align:center; font-size:18px; color:#d5ecff; }
 button { text-align:center; border-radius:12px; }
@@ -40,21 +55,27 @@ button { text-align:center; border-radius:12px; }
 </head>
 <body>
 <div id="stage">
+    <div id="underlay" class="fill">
     <div id="night" class="fill"/>
     <div id="dawn" class="fill"/>
     <div id="grid"><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/><div/></div>
+    <svg id="ring" src="orbit.svg"/>
+    <div id="track"><div id="belt"/></div>
+    <div id="shadow"/>
+    </div>
     <svg id="mark" src="crest.svg"/>
-    <div id="brand" class="label">NORTHBOUND    /    EXPEDITION</div>
-    <div id="chapter" class="label">SUMMIT REWARD    /    01</div>
+    <div id="brand" class="label">NORTHBOUND    /    VACUUS UI</div>
+    <div id="chapter" class="label">NIAGARA    /    REWARD DROP</div>
     <div id="title">AURORA<br/>VAULT</div>
     <div id="story">A cache sealed in the glacier.<br/>Break the seal to reveal your relic.</div>
-    <div id="reward">FROST SHARD</div>
+    <div id="reward">PLASMA SHARD</div>
     <div id="rarity" class="label">LEGENDARY    /    RELIC</div>
-    <svg id="ring" src="orbit.svg"/>
-    <div id="shadow"/>
-    <img id="subject" vacuus-measure="47" src="unreal://vacuus-vault" alt="Treasure chest"/>
+    <div id="preview" class="fill"><img id="subject" vacuus-measure="47" src="unreal://vacuus-vault" alt="Treasure chest with a plasma shard"/></div>
     <button id="drag" aria-label="Drag to rotate the chest"/>
     <div id="help" class="label">DRAG TO ROTATE</div>
+    <button id="layer" class="tool">HIDE 3D</button>
+    <button id="plasma" class="tool">PLASMA    /    ON</button>
+    <button id="lens" class="tool">REFRACTION    /    ON</button>
     <button id="open">OPEN CHEST</button>
     <button id="fx" class="tool">NIAGARA</button>
     <button id="inspect" class="tool">INSPECT FX</button>

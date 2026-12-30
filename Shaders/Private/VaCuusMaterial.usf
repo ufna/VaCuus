@@ -28,8 +28,16 @@
 
 #include "/Engine/Public/Platform.ush"
 #include "/Engine/Private/Common.ush"
-#include "/Engine/Generated/Material.ush"
 #include "/Engine/Private/GammaCorrectionCommon.ush"
+
+// Custom material nodes can sample neighbouring pixels of their own UI
+// layer. Never expose the scene or the destination being written.
+Texture2D VaCuusLayerInput;
+uint VaCuusLayerKind;
+#if PIXELSHADER
+#define VACUUS_LAYER_INPUT 1
+#endif
+#include "/Engine/Generated/Material.ush"
 
 /** Same pixel->clip matrix the recorded draws use (VaCuusReplay::MakePixelToClipMatrix). */
 float4x4 VaCuusProjection;
@@ -206,9 +214,6 @@ void MainVS(
 // 0 = brush, 1 = premultiplied UI layer, 2 = display backdrop, 3 = linear backdrop.
 // The source and destination cover the same pixels. Sampling at SV_Position
 // keeps UV customisation independent of the captured layer.
-Texture2D VaCuusLayerInput;
-uint VaCuusLayerKind;
-
 void MainPS(
 	in FVaCuusInterpolants In,
 	in float4 SvPosition : SV_Position,

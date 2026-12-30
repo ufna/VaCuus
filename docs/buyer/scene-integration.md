@@ -4,13 +4,16 @@ Use **VaCuus Scene Preview** to render an animated character, an inventory item 
 
 ## Open a reward chest
 
-In PIE or a development game viewport, run `vacuus.Feature vault`. Choose **Open chest** to swing the lid back and lift the relic out of the coins. Drag across the chest or choose **Auto rotate**. Run the same command again to remove the screen.
+Run `vacuus.Feature vault` in PIE or launch your uncooked project with UnrealEditor, `-game` and `-ExecCmds="vacuus.Feature vault"`. Run the console command again to remove the screen.
 
-- **Inspect FX** plays the reveal and holds the moment when both bursts are visible. Switch **Background** between Night, Dawn and Grid. Look through the blue glass around the shard to check partial opacity. Watch the bright sparks over the dark sky to check additive light. **Resume** continues playback.
-- Turn **Niagara** off and choose **Replay reveal** to isolate the meshes and glass. **Close chest** resets the lid and **Reset view** restores the starting angle.
-- In an uncooked UE 5.9 project with Niagara enabled, the example loads the engine’s `SimpleExplosion` and `RadialBurst` templates on demand. If neither template is available the control reads **No Niagara**. For a packaged game, reference your own cooked systems.
+1. Watch the moving reward cards pass behind the chest. **Hide 3D** exposes the full RML strip. **Show 3D** restores the same view. Drag across the model or use **Auto rotate**.
+2. Choose **Open chest** to see a plume, a burst of sparks and a stream of embers. **Inspect FX** replays the reveal and freezes the 3D simulation while the UI keeps moving. **Resume** continues from that moment.
+3. Switch **Niagara**, **Plasma** and **Refraction** independently. Niagara controls the particle systems, Plasma shades the translucent shell, and Refraction bends the actual UI pixels under the shard. Turn off Plasma to see plain tinted glass. Cycle **Background** through Night, Dawn and Grid to check opacity.
+4. Use **Replay reveal** to restart the animation, **Close chest** to seal the lid and **Reset view** to restore the starting angle.
 
-The [document](../../Content/DevUI/Features/vault.rml) draws one `unreal://vacuus-vault` image between background and controls. The [actor](../../Source/VaCuusRender/Private/VaCuusVaultPreview.cpp) shares a single depth buffer across the articulated chest, translucent sphere and particles. The [controls](../../Content/DevUI/Features/vault.js) send actions to the game thread. The capture stops while inspecting and after the last effect settles unless the subject is rotating. Rebuild the original mesh data with `python3 Tools/Basecamp/vault.py`.
+The [document](../../Content/DevUI/Features/vault.rml) draws the moving reward cards first, one `unreal://vacuus-vault` image next and the controls last. The [actor](../../Source/VaCuusRender/Private/VaCuusVaultPreview.cpp) shares a single depth buffer across the meshes and particles. The UI filter samples only the group behind that image. Its centre follows the projected 3D prize. The [controls](../../Content/DevUI/Features/vault.js) release the filter when the reveal settles, when refraction is off or when the model is hidden. Rebuild the mesh data with `python3 Tools/Basecamp/vault.py`.
+
+For the full effect use the UE 5.9 editor with Niagara enabled. The demo builds [transient materials](../../Shaders/Private/VaCuusVault.ush) for the shell, UI filter and sprite renderers on private copies of `SimpleExplosion`, `RadialBurst` and `FountainLightweight`. The engine assets stay unchanged. Without those templates the button reads **No Niagara**. Outside the editor build, the sample uses plain glass and omits the plasma and lens controls. For a packaged game, author and cook your own materials and systems.
 
 ## Try a rotating item
 

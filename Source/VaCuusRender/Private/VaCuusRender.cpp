@@ -3591,6 +3591,8 @@ static FAutoConsoleCommand GHitCommand(
 
 class FVaCuusRenderModule : public IModuleInterface
 {
+	FDelegateHandle MaterialTimeHandle;
+
 public:
 	//~ Begin IModuleInterface
 	virtual void StartupModule() override
@@ -3616,10 +3618,12 @@ public:
 		FVaCuusStyleRegistry::InstallRenderHooks(
 			&VaCuusMaterialDraw::PreWarmProxy_RenderThread,
 			[](const FString& Key) { return VaCuusBuiltinShaders::FindMode(Key) != INDEX_NONE; });
+		MaterialTimeHandle = FCoreDelegates::OnSamplingInput.AddStatic(&VaCuusMaterialDraw::PublishTime_GameThread);
 	}
 
 	virtual void ShutdownModule() override
 	{
+		FCoreDelegates::OnSamplingInput.Remove(MaterialTimeHandle);
 		// Engine shutdown with the HUD still on: drop the widget and our own
 		// references. The view itself is normally already gone (the game instance's
 		// subsystem deinitializes before modules unload), and the UI thread was
