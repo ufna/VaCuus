@@ -3,6 +3,7 @@
 #include "VaCuusVaultPreview.h"
 
 #include "VaCuus.h"
+#include "VaCuusDefines.h"
 #include "SVaCuusWidget.h"
 #include "VaCuusRmlDocumentHost.h"
 #include "VaCuusSlateElement.h"
@@ -731,7 +732,7 @@ void UVaCuusVaultPreview::UpdatePlasma()
 	const float Energy = bOpen ? FMath::SmoothStep(.35f, .9f, Age) * (1.f - FMath::SmoothStep(4.f, 5.f, Age)) : 0.f;
 	if (Shell) Shell->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(bPlasma ? Energy : 0.f, 0, Age));
 	const float Strength = bRefraction && bEffects && !bHideScene ? Energy : 0.f;
-	if (auto* Camera = GetPreviewCameraComponent()) Camera->ShowFlags.SetRefraction(Strength > 0);
+	if (auto* PreviewCamera = GetPreviewCameraComponent()) PreviewCamera->ShowFlags.SetRefraction(Strength > 0);
 	if (Ripple) Ripple->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(2, Strength, Age - VaCuusVault::WaveTime));
 	if (Mist) Mist->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(0, Strength, Age));
 	if (Embers) Embers->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(1, Strength, Age));
