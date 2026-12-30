@@ -26,7 +26,7 @@ are Epic's build of that source for your engine version.
 repository. This route goes into `<Project>/Plugins/VaCuus` and **does** compile on your
 machine, so it needs a C++ project:
 
-> Download the ZIP for your engine, such as `VaCuus-2.6.0-UE5.9.zip`.
+> Download the ZIP for your engine, such as `VaCuus-2.6.1-UE5.9.zip`.
 > Each archive contains one `VaCuus/` directory. Check it against
 > `SHA256SUMS.txt` on the same release page.
 
@@ -52,7 +52,7 @@ neither of which the engine tells you about:
   packages: `bEnabledByDefault` is cleared and `bInstalled` is set to true
   (`BuildPluginCommand.Automation.cs:434-445`). So step 2 below is not optional
   housekeeping — without it the plugin sits in your `Plugins/` folder doing nothing.
-- **It is stamped with an engine version.** The [2.6.0 release](https://github.com/ufna/VaCuus/releases/tag/v2.6.0)
+- **It is stamped with an engine version.** The [2.6.1 release](https://github.com/ufna/VaCuus/releases/tag/v2.6.1)
   ships separate source ZIPs for UE 5.6, 5.7, 5.8 and 5.9. Each uses the same plugin
   source with a matching `EngineVersion` in the descriptor. The release notes and
   `PACKAGE-MANIFEST.txt` describe how each archive was produced.
@@ -582,9 +582,9 @@ LogVaCuus: Mounted bundle '<name>': 24 entries, 461881 bytes, resident buffer (.
    a small marker. Unreal packs the current UI files into it during cooking, so
    after editing your UI just cook again. Keep the plugin's `DevUIBundle.uasset` in place.
 
-   **Upgrading from 2.6.0 or earlier?** Always pass the full package path on those
+   **Using 2.6.0 or earlier?** Always pass the full package path on those
    versions. The old default targeted the plugin's demo asset and could trigger a
-   “partially loaded” error. The current command defaults to the project path above
+   “partially loaded” error. Since 2.6.1 the command defaults to the project path above
    and leaves existing packages untouched. If you already have a bundle, skip this
    step and use its path below.
 
