@@ -1,0 +1,85 @@
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
+#pragma once
+
+float FjordHash(float2 v)
+{
+	float3 a = frac(v.xyx * float3(.1031,.1030,.0973));
+	a += dot(a,a.yzx+33.33);
+	return frac((a.x+a.y)*a.z);
+}
+
+float FjordNoise(float2 p)
+{
+	float2 q = floor(p);
+	float2 f = frac(p);
+	f = f*f*(3.-2.*f);
+	return lerp(lerp(FjordHash(q),FjordHash(q+float2(1,0)),f.x),
+		lerp(FjordHash(q+float2(0,1)),FjordHash(q+1.),f.x),f.y);
+}
+
+// Keep sky, window light and atmospheric perspective in the level material
+// so the demo never needs to modify a project's fog, sky or global exposure.
+float3 FjordSurface(float3 pos, float3 eye, float3 paint, float kind, float3 phase,
+	out float3 glow, out float gloss)
+{
+	float t = phase.x;
+	float night = phase.y;
+	float twilight = 4.*night*(1.-night);
+	float3 ray = normalize(pos-eye);
+	float3 haze = lerp(float3(.30,.57,.97),float3(.027,.11,.235),night);
+	haze = lerp(haze,float3(1.,.345,.146),twilight*.79);
+	gloss = .0;
+	if (kind > 3.5)
+	{
+		glow = float3(.71,.041,.016);
+		return 0;
+	}
+	if (kind > 2.5)
+	{
+		float2 p = ray.yz;
+		float h = smoothstep(.025,.425,p.y);
+		float3 top = lerp(float3(.014,.205,.65),float3(.002,.003,.031),night);
+		glow = lerp(haze,top,h);
+		float2 tex = p*float2(7.,23.)+float2(t*.026,.0);
+		float cloud = FjordNoise(tex)*.59+FjordNoise(tex*2.7)*.29+FjordNoise(tex*6.)*.12;
+		glow = lerp(glow, float3(1.35,1.55,1.55),smoothstep(.59,.76,cloud)*.69*(1.-night));
+		float2 stars = p*172.;
+		float sparkle = saturate(1.-4.7*length(frac(stars)-.5));
+		glow += night*step(.91,FjordHash(floor(stars)))*sparkle*1.95;
+		float x = p.x;
+		float curl = sin(x*7.+t*.32)*.055 + .043*sin(x*17.-t*.23);
+		float band = (p.y-.27-curl)*10.;
+		float curtain = FjordNoise(float2(x*56.-t*.45,band*.13));
+		float halo = exp(-abs(band)*1.8)+.53*exp(-abs(band-1.)*2.);
+		glow += night * lerp(float3(.012,.69,.46),float3(.24,.041,.65),saturate(band*.7))
+			*halo*(.21+curtain*curtain*1.47);
+		float d = length(p-float2(.156,.302-.16*twilight));
+		glow += lerp(float3(1.5,.87,.41),float3(.48,.78,1.3),night)*
+			(4.5*(1.-smoothstep(.029,.031,d))+.47*exp(-d*15.));
+		return 0;
+	}
+	if (kind > 1.5)
+	{
+		float2 p = pos.xy*float2(1.53,.39);
+		float waves = .6*FjordNoise(p+float2(t*.51,t*.15))+.4*FjordNoise(p*2.17-float2(t*.28,0));
+		float fresnel = saturate(.95+ray.z*1.45+waves*.19);
+		float3 sea = lerp(float3(.009,.17,.24),float3(.001,.012,.04),night);
+		float3 ice = lerp(float3(.053,.32,.49),float3(.017,.095,.189),night);
+		glow = lerp(sea,ice,fresnel*fresnel)*(.6+waves*.7);
+		float path = exp(-9.*abs(ray.y-.2+(waves-.5)*.24));
+		glow += lerp(float3(1.25,1.23,.99),float3(.04,.74,.60),night)
+			*path*(.11+smoothstep(.58,.8,waves)*1.15);
+		return 0;
+	}
+	float dist = length(pos-eye);
+	float fog = 1.-exp(-.0043*max(dist-48.,0.));
+	fog *= 1.-.40*smoothstep(15.,73.,pos.z);
+	float3 albedo = pow(saturate(paint),2.2);
+	float3 sky = lerp(float3(.13,.21,.36),float3(.035,.092,.225),night);
+	glow = lerp(albedo*sky,haze,fog);
+	float mist = (1.-smoothstep(1.,19.,pos.z))*smoothstep(32.,95.,dist);
+	glow += mist*lerp(float3(.14,.28,.31),float3(.008,.04,.063),night);
+	if (kind > .5) glow += float3(1.8,.56,.052)*(.4+night*2.5)*(1.-fog);
+	gloss = .21*(1.-fog);
+	return albedo*(1.-fog);
+}

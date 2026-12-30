@@ -6,6 +6,8 @@
 
 #include "VaCuusVaultPreview.generated.h"
 
+enum class EVaCuusVaultMode : uint8 { Cards, Live, Fjord };
+
 /** The reward screen shares one capture and one depth buffer across the chest, prize and burst. */
 UCLASS()
 class UVaCuusVaultPreview final : public UVaCuusScenePreviewComponent
@@ -13,7 +15,7 @@ class UVaCuusVaultPreview final : public UVaCuusScenePreviewComponent
 	GENERATED_BODY()
 
 public:
-	static AActor* Spawn(UWorld* World, UVaCuusView* View);
+	static AActor* Spawn(UWorld* World, UVaCuusView* View, EVaCuusVaultMode Mode = EVaCuusVaultMode::Cards);
 	virtual void OnUnregister() override;
 
 protected:
@@ -53,6 +55,8 @@ private:
 	UFUNCTION()
 	void OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValue>& Payload);
 
+	TWeakObjectPtr<class AVaCuusFjord> Fjord;
+	bool bOverWorld = false;
 	TWeakObjectPtr<UVaCuusView> VaultView;
 	TWeakObjectPtr<UFXSystemComponent> Burst;
 	TWeakObjectPtr<UFXSystemComponent> Sparks;

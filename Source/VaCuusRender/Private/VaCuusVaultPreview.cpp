@@ -3,6 +3,7 @@
 #include "VaCuusVaultPreview.h"
 
 #include "VaCuus.h"
+#include "VaCuusFjord.h"
 #include "VaCuusBasecampHero.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusView.h"
@@ -243,7 +244,7 @@ static UFXSystemComponent* CreateBurst(UVaCuusVaultPreview* Parent, const TCHAR*
 #endif
 }
 
-AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
+AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View, EVaCuusVaultMode Mode)
 {
 #if UE_BUILD_SHIPPING
 	return nullptr;
@@ -339,6 +340,19 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 
 	Preview->SetPreviewCamera(.93f, FVector2D(0, -4));
 	Preview->Hinge = Parts.Pivots.FindChecked(TEXT("lid"));
+	Preview->bOverWorld = Mode != EVaCuusVaultMode::Cards;
+	if (Mode == EVaCuusVaultMode::Fjord)
+	{
+#if WITH_EDITOR
+		auto* Scene = World->SpawnActor<AVaCuusFjord>(Parameters);
+		if (Scene && Scene->Build()) Preview->Fjord = Scene;
+		else if (Scene) Scene->Destroy();
+#endif
+		if (!Preview->Fjord.IsValid())
+		{
+			UE_LOG(LogVaCuus, Warning, TEXT("Fjord needs an editor build with a local player and rendering. Using the current game camera."));
+		}
+	}
 	Preview->VaultView = View;
 	Preview->SetPreviewRotation(VaCuusVault::Front);
 	Preview->BindPreviewImage(View, 47, TEXT("inspect"));
@@ -364,7 +378,16 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 	bEffects = Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid();
 	if (const auto* Thread = FVaCuusModule::Get().GetUIThread(); Thread && Thread->HasScriptHost())
 	{
-		View->CallJs(TEXT("vacuus.vaultReady"), {FVaCuusJsValue::MakeBool(bEffects), FVaCuusJsValue::MakeBool(Lens != nullptr)});
+		if (Fjord.IsValid())
+		{
+			Fjord->SetNight(false);
+			Fjord->SetMoving(true);
+		}
+		const auto* HDR = IConsoleManager::Get().FindConsoleVariable(TEXT("r.HDR.EnableHDROutput"));
+		const bool bLensAvailable = Lens && (!bOverWorld || !HDR || !HDR->GetInt());
+		View->CallJs(TEXT("vacuus.vaultReady"), {FVaCuusJsValue::MakeBool(bEffects),
+			FVaCuusJsValue::MakeBool(bLensAvailable), FVaCuusJsValue::MakeBool(bOverWorld),
+			FVaCuusJsValue::MakeBool(Fjord.IsValid()), FVaCuusJsValue::MakeBool(Shell != nullptr)});
 	}
 }
 
@@ -375,6 +398,8 @@ void UVaCuusVaultPreview::OnUnregister()
 		View->OnLoadCompleted.RemoveAll(this);
 		View->OnJsEvent.RemoveDynamic(this, &UVaCuusVaultPreview::OnVaultEvent);
 	}
+	if (Fjord.IsValid()) Fjord->Destroy();
+	Fjord.Reset();
 	VaultView.Reset();
 	if (LensStyle) FVaCuusStyleRegistry::UnregisterStyleSet(LensStyle);
 	LensStyle = nullptr;
@@ -497,7 +522,15 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 			continue;
 		}
 		if (Field.Value.Kind != EVaCuusJsValueKind::Bool) continue;
-		if (Field.Key == TEXT("open"))
+		if (Field.Key == TEXT("travel") && Fjord.IsValid())
+		{
+			Fjord->SetMoving(Field.Value.bBool);
+		}
+		else if (Field.Key == TEXT("night") && Fjord.IsValid())
+		{
+			Fjord->SetNight(Field.Value.bBool);
+		}
+		else if (Field.Key == TEXT("open"))
 		{
 			ResetChest();
 			bOpen = Field.Value.bBool;

@@ -371,6 +371,7 @@ struct FState
 	 * and replay-baked glass cannot do.
 	 */
 	FDelegateHandle CameraPanHandle;
+	EVaCuusVaultMode VaultMode = EVaCuusVaultMode::Cards;
 	double CameraPanStartSeconds = 0.0;
 	float CameraPanBaseYaw = 0.0f;
 
@@ -1056,14 +1057,14 @@ static void StartRefHudDriver(UVaCuusView* View)
 /** Defined with the engine-texture demo below; called from Toggle's pre-load slot. */
 static void StartTexDemo(UVaCuusView* View, UWorld* World);
 
-static void Toggle(const TCHAR* DocumentVfsPath)
+static void Toggle(const TCHAR* DocumentVfsPath, EVaCuusVaultMode Mode = EVaCuusVaultMode::Cards)
 {
 	if (GState)
 	{
 		// Compared by CONTENT, not by pointer: the two call sites pass the file-static
 		// literals so a pointer compare would work today, but it would silently start
 		// answering "different document" the day someone passes a computed path.
-		const bool bSwitchingDocument = FCString::Strcmp(GDocumentVfsPath, DocumentVfsPath) != 0;
+		const bool bSwitchingDocument = FCString::Strcmp(GDocumentVfsPath, DocumentVfsPath) != 0 || GState->VaultMode != Mode;
 
 		TearDown();
 		if (!bSwitchingDocument)
@@ -1147,6 +1148,7 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 	}
 
 	GState = MakeUnique<FState>();
+	GState->VaultMode = Mode;
 	GState->Subsystem = Subsystem;
 	GState->View = View;
 	GState->Element = Element;
@@ -1205,7 +1207,7 @@ static void Toggle(const TCHAR* DocumentVfsPath)
 	}
 	if (FCString::Strcmp(GDocumentVfsPath, GFeatureVault) == 0)
 	{
-		if (AActor* Vault = UVaCuusVaultPreview::Spawn(World, View))
+		if (AActor* Vault = UVaCuusVaultPreview::Spawn(World, View, Mode))
 		{
 			GState->FeaturePanels.Add(Vault);
 		}
@@ -3039,9 +3041,9 @@ static void PlaceFeaturePanels(TWeakObjectPtr<UVaCuusView> Owner, bool bTerminal
 	}
 }
 
-static void ToggleFeature(const TCHAR* Document)
+static void ToggleFeature(const TCHAR* Document, EVaCuusVaultMode Mode = EVaCuusVaultMode::Cards)
 {
-	Toggle(Document);
+	Toggle(Document, Mode);
 	if (GState && GState->Widget.IsValid() && FSlateApplication::IsInitialized())
 	{
 		FSlateApplication& Slate = FSlateApplication::Get();
@@ -3101,9 +3103,18 @@ static FDelegateHandle GExpeditionLaunchHandle = FCoreUObjectDelegates::PostLoad
 
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
-	TEXT("Toggle a feature scene: hud, input, world, glass, materials, lab, prism, vectors, scene, vault, radio, trail, ops, camp, expedition."),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, lab, prism, vectors, scene, vault [live|fjord], radio, trail, ops, camp, expedition."),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
+		if (Args.Num() == 2 && Args[0].Equals(TEXT("vault"), ESearchCase::IgnoreCase))
+		{
+			const bool bFjord = Args[1].Equals(TEXT("fjord"), ESearchCase::IgnoreCase);
+			if (bFjord || Args[1].Equals(TEXT("live"), ESearchCase::IgnoreCase))
+			{
+				ToggleFeature(GFeatureVault, bFjord ? EVaCuusVaultMode::Fjord : EVaCuusVaultMode::Live);
+				return;
+			}
+		}
 		static const TPair<const TCHAR*, const TCHAR*> Scenes[] = {
 			{TEXT("hud"), GFeatureHud},
 			{TEXT("input"), TEXT("Features/input.rml")},
@@ -3136,7 +3147,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			}
 			return;
 		}
-		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|lab|prism|vectors|scene|vault|radio|trail|ops|camp|expedition"));
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|lab|prism|vectors|scene|vault [live|fjord]|radio|trail|ops|camp|expedition"));
 	}));
 
 static FAutoConsoleCommand GNorthboundCommand(

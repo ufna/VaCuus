@@ -75,22 +75,26 @@ float3 VaultRead(float2 pixel, int2 size)
 	int2 b = min(a+1,size-1);
 	float3 x = lerp(VaCuusLayerInput.Load(int3(a,0)).rgb, VaCuusLayerInput.Load(int3(b.x,a.y,0)).rgb, f.x);
 	float3 y = lerp(VaCuusLayerInput.Load(int3(a.x,b.y,0)).rgb, VaCuusLayerInput.Load(int3(b,0)).rgb, f.x);
-	return sRGBToLinear(lerp(x,y,f.y));
+	float3 c = lerp(x,y,f.y);
+	return VaCuusLayerKind == 3 ? c : sRGBToLinear(c);
 }
 #endif
 
-// The source is the fully opaque RML background and prize conveyor. The
-// preview image and controls are later siblings, never inputs to this warp.
+// An element filter receives the full UI canvas. A backdrop filter receives
+// only the rectangle behind #world-lens in vault.rml, before the UI composite.
 float4 VaultLens(float2 uv, float3 original, float3 phase)
 {
 #if defined(VACUUS_LAYER_INPUT)
-	if (VaCuusLayerKind == 1 && phase.z > 0.)
+	if (VaCuusLayerKind != 0 && phase.z > 0.)
 	{
 		uint w,h;
 		VaCuusLayerInput.GetDimensions(w,h);
 		float2 size = float2(w,h);
-		float k = min(size.x/1600.,size.y/900.);
-		float2 centre = (size-float2(1600.,900.)*k)*.5 + phase.xy*k;
+		bool world = VaCuusLayerKind != 1;
+		float2 extent = world ? float2(640.,650.) : float2(1600.,900.);
+		float2 offset = world ? float2(780.,0.) : float2(0.,0.);
+		float k = min(size.x/extent.x,size.y/extent.y);
+		float2 centre = (size-extent*k)*.5 + (phase.xy-offset)*k;
 		float2 p = (uv*size-centre)/(178.*k);
 		float r = length(p);
 		[branch] if (r < 1.64)
@@ -102,6 +106,9 @@ float4 VaultLens(float2 uv, float3 original, float3 phase)
 			float wave = sin(17.*r - t*4. + flow.x*2.1);
 			float2 delta = (-p*(78.*lens + wave*18.*edge) + flow*18.*edge
 				+ float2(p.y,-p.x)*32.*edge*flow.y)*k*smoothstep(.43,1.1,phase.z)*(1.-smoothstep(4.,5.,phase.z));
+			// A displaced edge must return to the undistorted world at the crop boundary.
+			float2 border = min(uv, 1.-uv)*size;
+			if (world) delta *= smoothstep(0.,24.*k,min(border.x,border.y));
 			float2 src = uv*size+delta;
 			float3 col = VaultRead(src,int2(w,h));
 			col.r = VaultRead(src+.083*delta,int2(w,h)).r;

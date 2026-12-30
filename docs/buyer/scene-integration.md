@@ -16,11 +16,25 @@ The [document](../../Content/DevUI/Features/vault.rml) draws the moving reward c
 
 For the full effect use the UE 5.9 editor with Niagara enabled. The housing and lid use a [Default Lit material](../../Shaders/Private/VaCuusVaultSurface.ush) with oak grain, forged iron, brass hardware and glowing coins. A small HDR cubemap supplies softbox reflections. A point light follows the plasma shard. The demo builds [transient materials](../../Shaders/Private/VaCuusVault.ush) for the shell, UI filter and sprite renderers on private copies of `SimpleExplosion`, `RadialBurst` and `FountainLightweight`. The engine assets stay unchanged. Without those templates the button reads **No Niagara**. Outside the editor build, the sample falls back to vertex colours and plain glass. The editor-only PBR, plasma and refraction graphs are transient. For a packaged game, author and cook your own materials and systems.
 
+### Place the chest over gameplay
+
+Use `vacuus.Feature vault live` on your own map. The screen keeps the game camera and level lighting intact. The UI draws a gradient for text contrast, the transparent studio image and the controls over the game viewport. This is a foreground reward screen. World geometry cannot occlude the chest and the chest casts no shadow into the level.
+
+For a self-contained example launch UnrealEditor on `/Engine/Maps/Entry` with `-game -ExecCmds="vacuus.Feature vault fjord"`. The [fjord actor](../../Source/VaCuusRender/Private/VaCuusFjord.cpp) builds temporary 3D meshes, a directional light and a moving camera in the **game world**. The [surface material](../../Shaders/Private/VaCuusFjord.ush) animates the water and sky. This mode needs an editor build and a local player. Run the command again to remove the set and return to the previous view target. Switching directly to `vault live` also removes the set.
+
+- Toggle **World** with the chest closed. Watch the towers light up at night while the brass stays unchanged. **Light** affects only the studio.
+- Choose **Inspect FX**. The particles freeze and the game camera continues to move. Toggle **Camera** to stop the flight, water and sky as well. This leaves the game simulation running.
+- Turn **Niagara** and **Plasma** off, then toggle **Refraction**. Look through the remaining glass at the flags and mountain ridges beside the crystal. **Hide 3D** also removes the lens.
+
 ### What refraction costs
 
-The [lens](../../Shaders/Private/VaCuusVault.ush) distorts the moving RML background. It has no access to the game camera colour buffer. On each UI replay with the filter active, the [layer renderer](../../Source/VaCuusRender/Private/VaCuusLayerPasses.cpp) draws the background once into a view-sized texture, filters it into a second texture and blends that result into the UI. Only pixels near the shard run the distortion math, but the filter and blend both cover the full view. At 1920 × 1080 with MSAA off the two additional BGRA8 surfaces total about 15.8 MiB, before driver overhead.
+**Game viewport** — In both world modes a `backdrop-filter` on `#world-lens` samples the SDR game frame before the VaCuus overlay. The [Slate element](../../Source/VaCuusRender/Private/VaCuusSlateElement.cpp) reads the output directly when the texture supports shader access. Otherwise it copies the rectangle enclosing the active glass regions. The lens covers 640 × 650 design pixels. Bounds round outwards to whole pixels (640 × 651 in the 1600 × 900 Vulkan run). At 1920 × 1080 on Vulkan the two reusable 769 × 781 work textures occupy about 4.6 MiB together at four bytes per pixel. The GPU extracts, filters and blends that region every visible frame while the lens is active. The main level renders once. HDR display output disables this backdrop effect.
 
-The isolated studio has its own capture cost. **Inspect FX** holds its last frame while the cards keep moving. Toggle **Refraction** in that state to compare the two UI paths without advancing the 3D scene. The lens adds two draw calls and requires no additional scene capture or CPU readback.
+**Reward cards** — The [lens](../../Shaders/Private/VaCuusVault.ush) distorts the moving RML background. It has no access to the game camera colour buffer. On each UI replay with the filter active, the [layer renderer](../../Source/VaCuusRender/Private/VaCuusLayerPasses.cpp) draws the background once into a view-sized texture, filters it into a second texture and blends that result into the UI. Only pixels near the shard run the distortion math, but the filter and blend both cover the full view. At 1920 × 1080 with MSAA off the two additional BGRA8 surfaces total about 15.8 MiB, before driver overhead.
+
+The isolated studio has its own capture cost. **Inspect FX** holds its last frame while the cards keep moving. Toggle **Refraction** in that state to compare the two UI paths without advancing the 3D scene. In card mode the lens adds two draw calls and requires no additional scene capture or CPU readback.
+
+For an end-to-end SDR check with Pillow and NumPy installed, run `python3 Tools/Basecamp/check_vault_world.py /path/to/UnrealEditor /path/to/Host.uproject`. The test uses an offscreen game viewport, freezes the camera and compares screenshots with normal sampling and the bounded copy forced.
 
 ## Try a rotating item
 

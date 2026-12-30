@@ -649,9 +649,10 @@ void FVaCuusSlateElement::AddGlassPasses(FRDGBuilder& GraphBuilder, const FVaCuu
 	{
 		bLoggedBackbufferPath = true;
 		UE_LOG(LogVaCuus, Log,
-			TEXT("Exp-GLASS-BACKBUFFER-SRV: glass samples the Slate output %s (texture ShaderResource=%s, vacuus.GlassBackbufferSRV=%d)"),
+			TEXT("Exp-GLASS-BACKBUFFER-SRV: glass samples the Slate output %s (texture ShaderResource=%s, vacuus.GlassBackbufferSRV=%d, bounds=%dx%d, work=%dx%d)"),
 			bDirectSRV ? TEXT("DIRECTLY as an SRV") : TEXT("through a bounded copy pass"),
-			bOutputSampleable ? TEXT("yes") : TEXT("no"), CVarVaCuusGlassBackbufferSRV.GetValueOnRenderThread());
+			bOutputSampleable ? TEXT("yes") : TEXT("no"), CVarVaCuusGlassBackbufferSRV.GetValueOnRenderThread(),
+			SampleBounds.Width(), SampleBounds.Height(), NeededExtent.X, NeededExtent.Y);
 	}
 
 	FGlobalShaderMap* ShaderMap = GetGlobalShaderMap(GMaxRHIFeatureLevel);

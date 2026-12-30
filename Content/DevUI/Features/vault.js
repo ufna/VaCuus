@@ -24,10 +24,11 @@
     }
     var available = false, effects = false, inspecting = false, spinning = false, backdrop = 0, drag;
     var hidden = false, lens = true, plasma = true, hasLens = false, playing = false, opened = false;
-    var hasParticles = false;
+    var hasParticles = false, live = false, fjord = false, night = false, moving = true;
     function updateLens() {
-        // Release the full-screen layer whenever the underlying UI can draw directly.
-        get('underlay').style.setProperty('filter', hasLens && playing && lens && !hidden ? 'material(vault-lens)' : 'none');
+        var material = hasLens && playing && lens && !hidden ? 'material(vault-lens)' : 'none';
+        if (live) get('world-lens').style.setProperty('backdrop-filter', material);
+        else get('underlay').style.setProperty('filter', material);
     }
     var awards = [['120', 'CRESTS'], ['75', 'ORBS'], ['250', 'CRESTS'], ['30', 'ORBS'], ['180', 'CRESTS'], ['65', 'ORBS']];
     var belt = awards.map(function (item, i) {
@@ -64,9 +65,22 @@
     function labelFX() {
         get('fx').innerRML = available ? 'NIAGARA    /    ' + (effects ? 'ON' : 'OFF') : 'NO NIAGARA';
     }
-    vacuus.vaultReady = function (ready, refracts) {
+    vacuus.vaultReady = function (ready, refracts, overWorld, hasFjord, hasShell) {
+        live = !!overWorld;
+        fjord = !!hasFjord;
+        if (live) {
+            get('vault-body').style.setProperty('background-color', '#00000000');
+            get('stage').classList.add('live');
+            get('chapter').innerRML = fjord ? 'FJORD    /    LIVE WORLD' : 'LIVE WORLD    /    NIAGARA';
+            get('story').innerRML = 'The world keeps moving.<br/>Open the chest above it.';
+            show('travel', fjord);
+            if (fjord) {
+                get('stage').classList.add('fjord');
+                get('background').innerRML = 'WORLD    /    DAY';
+            } else show('background', false);
+        }
         hasLens = refracts;
-        show('plasma', refracts);
+        show('plasma', hasShell);
         show('lens', refracts);
         available = effects = ready;
         labelFX();
@@ -125,7 +139,18 @@
         vacuus.emit('vault', { light: light });
         get('light').innerRML = 'LIGHT    /    ' + lights[light];
     });
+    bind('travel', function () {
+        moving = !moving;
+        vacuus.emit('vault', { travel: moving });
+        get('travel').innerRML = 'CAMERA    /    ' + (moving ? 'MOVE' : 'STILL');
+    });
     bind('background', function () {
+        if (fjord) {
+            night = !night;
+            vacuus.emit('vault', { night: night });
+            get('background').innerRML = 'WORLD    /    ' + (night ? 'NIGHT' : 'DAY');
+            return;
+        }
         backdrop = (backdrop + 1) % backgrounds.length;
         show('dawn', backdrop === 1);
         show('grid', backdrop === 2);
