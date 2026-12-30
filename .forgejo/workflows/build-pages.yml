@@ -1,0 +1,17 @@
+name: Build Pages
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Single-use reference issued by the private build queue
+        type: string
+        required: true
+jobs:
+  build:
+    runs-on: hgdev-build
+    timeout-minutes: 50
+    steps:
+      - name: Build and verify the requested revision
+        env:
+          TICKET: ${{ inputs.ticket }}
+        run: /usr/local/bin/hgci-job
