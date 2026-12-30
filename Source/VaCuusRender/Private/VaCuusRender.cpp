@@ -3471,8 +3471,8 @@ static void Drag(const TArray<FString>& Args)
  * the press goes through FSlateApplication exactly as vacuus.M2Demo.Drag's does, with the same
  * verdict line -- "taken by THE UI" or "taken by THE GAME".
  *
- * Not a demo command: it works on any view a SVaCuusWidget shows. With one such view the id
- * is enough; with several, name the view (ids are printed when it is ambiguous).
+ * A decorative widget (e.g. vault rewards below the lens) cannot take the click. Only
+ * consider hit-testable widgets by default. An explicit id still selects any view.
  */
 static void ClickWhenAnswered(
 	const TSharedRef<FVaCuusElementBoundsQuery>& Query, const TWeakPtr<SVaCuusWidget>& WeakWidget, double Deadline)
@@ -3525,7 +3525,7 @@ static void ClickElement(const FString& ElementId, uint32 WantedViewId)
 	for (const TSharedRef<SVaCuusWidget>& Widget : SVaCuusWidget::GetLiveWidgets_Debug())
 	{
 		const UVaCuusView* WidgetView = Widget->GetView_Debug();
-		if (WidgetView != nullptr && (WantedViewId == 0 || WidgetView->GetViewId() == WantedViewId))
+		if (WidgetView && (WantedViewId ? WidgetView->GetViewId() == WantedViewId : Widget->GetVisibility().IsHitTestVisible()))
 		{
 			Candidates.Add(Widget);
 		}
@@ -3570,7 +3570,7 @@ static void Click(const TArray<FString>& Args)
 static FAutoConsoleCommand GClickCommand(
 	TEXT("vacuus.Click"),
 	TEXT("Press and release the left button on the element with <element-id> (case-sensitive), through Slate's real ")
-	TEXT("routing, and log who took the press. Optional [delaySeconds], and [viewId] when more than one screen view is ")
+	TEXT("routing, and log who took the press. Optional [delaySeconds], and [viewId] when more than one interactive view is ")
 	TEXT("up. The element is located by the UI thread after its next layout, so it survives data-if lines and resizes."),
 	FConsoleCommandWithArgsDelegate::CreateStatic(&Click));
 

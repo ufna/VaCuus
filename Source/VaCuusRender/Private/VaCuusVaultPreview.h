@@ -56,6 +56,7 @@ private:
 	void OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValue>& Payload);
 
 	TWeakObjectPtr<class AVaCuusFjord> Fjord;
+	TSharedPtr<class SVaCuusVaultStrip> Strip;
 	bool bOverWorld = false;
 	TWeakObjectPtr<UVaCuusView> VaultView;
 	TWeakObjectPtr<UFXSystemComponent> Burst;

@@ -1,0 +1,23 @@
+#track { left:645px; top:275px; width:955px; height:132px; overflow:hidden; clip:always; background-color:#0a122ab8;
+    border-top:2px #8cdcff60; border-bottom:2px #8cdcff60; }
+#belt { top:11px; width:2500px; height:106px; animation:8s linear-in-out infinite conveyor; }
+@keyframes conveyor { from { transform:translateX(-1200px); } to { transform:translateX(0px); } }
+.token { display:inline-block; position:relative; vertical-align:top; width:186px; height:106px; margin-right:14px;
+    background-color:#213260; border:2px #4966a3; border-radius:12px; }
+.token svg { width:67px; height:65px; left:7px; top:18px; }
+.token .value { left:81px; top:9px; font-size:42px; }
+.token .unit { left:83px; top:64px; color:#94deff; font-size:16px; letter-spacing:2px; }
+.token.gold { background-color:#462944; border-color:#a66a50; }
+.token.gold .unit { color:#ffd27c; }
+#stage.live #track { left:18px; top:0; width:982px; background-color:#08142aae; border-color:#a6e2fc58;
+    border-top-left-radius:18px; border-bottom-left-radius:18px; animation:.32s quadratic-out strip-in; }
+#stage.live #track.leaving { opacity:0; animation:.27s quadratic-in strip-out; }
+@keyframes strip-in { from { opacity:0; } to { opacity:1; } }
+@keyframes strip-out { from { opacity:1; } to { opacity:0; } }
+#stage.live #edge { width:68px; height:100%; decorator:linear-gradient(90deg,#08142af5,#08142a00); }
+#stage.live .token { background-color:#102d53e8; border-color:#60ccffbd; }
+#stage.live .token.gold { background-color:#46213cea; border-color:#ffbf59d8; }
+#stage.live .token.violet { background-color:#301e59ed; border-color:#ce94ffcd; }
+#stage.live .token.violet .unit { color:#e4bbff; }
+#stage.live .token.jade { background-color:#06393fe6; border-color:#52f0b5cd; }
+#stage.live .token.jade .unit { color:#8effd9; }

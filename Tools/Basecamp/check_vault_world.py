@@ -28,13 +28,15 @@ def capture(editor, project, direct):
         "vacuus.M5Glass.Shot 18.2", "vacuus.Click lens 18.5", "vacuus.M5Glass.Shot 19.7",
         "vacuus.Click layer 20", "vacuus.M5Glass.Shot 21.2",
         "vacuus.Click layer 21.6", "vacuus.Click ribbon 22.2", "vacuus.M5Glass.Shot 24.3",
+        "vacuus.Click lens 24.6", "vacuus.M5Glass.Shot 26",
+        "vacuus.Click lens 26.4", "vacuus.M5Glass.Shot 27.8",
     ]
     with tempfile.TemporaryDirectory(prefix="vault-world-") as tmp:
         log = Path(tmp) / "game.log"
         subprocess.run([
             str(editor.resolve()), str(project.resolve()), "/Engine/Maps/Entry", "-game",
             "-RenderOffscreen", "-ForceRes", "-ResX=1600", "-ResY=900", "-benchmark",
-            "-fps=60", "-benchmarkseconds=25", "-unattended", "-nosplash", "-nosound",
+            "-fps=60", "-benchmarkseconds=29", "-unattended", "-nosplash", "-nosound",
             "-nosaveconfig", "-NoAutoSave", "-NoAnalytics", "-NoP4", "-NoLiveCoding",
             "-NoAssetRegistryCacheWrite", "-SaveToUserDir", "-stdout",
             "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False",
@@ -49,8 +51,8 @@ def capture(editor, project, direct):
         if "through a bounded copy pass" not in text and not (direct and "DIRECTLY as an SRV" in text):
             raise RuntimeError("Missing or unexpected backdrop path")
         shots = sorted(Path(tmp).rglob("ScreenShot*.png"))
-        if len(shots) != 11:
-            raise RuntimeError(f"Expected eleven screenshots, got {len(shots)}")
+        if len(shots) != 13:
+            raise RuntimeError(f"Expected thirteen screenshots, got {len(shots)}")
         return [np.asarray(Image.open(p).convert("RGB"), dtype=np.int16) for p in shots]
 
 
@@ -65,10 +67,20 @@ def has_strip(frame):
     return all(edge[y-1:y+2].max() > 45 for y in (276, 404))
 
 
+def has_reward_icons(frame):
+    # With the lid hidden the row contains four full or partial SVGs. Count
+    # saturated highlights inside the cards, excluding their borders and labels.
+    band = frame[315:363, 685:1580]
+    bright = (band.max(axis=2) > 205) & (np.ptp(band, axis=2) > 75)
+    return (bright[:, 1:] & bright[:, :-1]).sum() > 2000
+
+
 def verify(frames):
-    first, second, exposed, later, day, night, bent, middle, last, hidden, opened = frames
-    if not all(has_strip(f) for f in (first, second, exposed, later, opened)):
+    first, second, exposed, later, day, night, bent, middle, last, hidden, *opened = frames
+    if not all(has_strip(f) for f in (first, second, exposed, later, *opened)):
         raise RuntimeError("The UI strip should stay at the same height through opening and hiding")
+    if not all(has_reward_icons(f) for f in (exposed, later)):
+        raise RuntimeError("The scrolling cards lost their reward icons")
     if any(has_strip(f) for f in (day, night, bent, middle, last, hidden)):
         raise RuntimeError("UI Strip should reveal the level")
     lid = np.s_[333:387, 965:1220]
@@ -93,7 +105,21 @@ def verify(frames):
         raise RuntimeError("Hide 3D should remove the chest")
 
 
+def straight_border(frame):
+    # This span of the top border is behind the lens, left of the lid. The cards
+    # move independently of the camera, so compare the stationary border only.
+    row = frame[274:280, 880:995]
+    return np.abs(np.diff(row, axis=0)).mean(axis=(1, 2)).max()
+
+
 def compare(normal, fallback):
+    # Flip the lens twice with the strip visible. Each rendering path must
+    # displace the border and restore it when the lens switches off.
+    for i in (10, 11, 12):
+        on, off = (fallback, normal) if i == 11 else (normal, fallback)
+        if straight_border(off[i]) < 45 or straight_border(on[i]) > 25:
+            raise RuntimeError(f"Reward strip should bend with the world at frame {i}")
+
     # Frames 6 and 9 match. At 7 and 8 only one run has the lens enabled.
     # Comparing different times in one run would also measure parallax.
     shell = np.s_[145:290, 850:1035]
@@ -118,4 +144,4 @@ if __name__ == "__main__":
     verify(normal)
     verify(fallback)
     compare(normal, fallback)
-    print("Fixed reward row, moving camera, world lighting, refraction and fallback passed")
+    print("Fixed reward row, moving camera, world lighting, world and UI refraction and fallback passed")

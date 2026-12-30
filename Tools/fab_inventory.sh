@@ -116,7 +116,7 @@ present "Content/DevUI/Features/scene.rml"
 present "Content/DevUI/Features/scene.js"
 present "Content/DevUI/Features/vault.rml"
 present "Content/DevUI/Features/vault.js"
-for asset in orb.svg crest.svg shard.svg elixir.svg; do
+for asset in orb.svg crest.svg shard.svg elixir.svg vault-strip.rml vault-strip.rcss vault-strip.js; do
     present "Content/DevUI/Features/$asset"
 done
 present "Shaders/Private/VaCuusVault.ush"

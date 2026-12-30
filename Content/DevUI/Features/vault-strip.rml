@@ -1,0 +1,17 @@
+<rml>
+<head>
+    <title>Aurora Vault / Rewards</title>
+    <link type="text/rcss" href="stage.rcss"/>
+    <link type="text/rcss" href="vault-strip.rcss"/>
+    <style>
+        #strip-body { background-color:#00000000; }
+        #stage { width:1000px; height:140px; }
+    </style>
+    <script src="vault-strip.js"></script>
+</head>
+<body id="strip-body">
+    <div id="stage" class="live">
+        <div id="track"><div id="belt"/><div id="edge"/></div>
+    </div>
+</body>
+</rml>

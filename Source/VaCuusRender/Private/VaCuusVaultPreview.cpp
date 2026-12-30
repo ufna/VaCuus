@@ -3,6 +3,13 @@
 #include "VaCuusVaultPreview.h"
 
 #include "VaCuus.h"
+#include "SVaCuusWidget.h"
+#include "VaCuusRmlDocumentHost.h"
+#include "VaCuusSlateElement.h"
+#include "VaCuusSubsystem.h"
+#include "Engine/GameViewportClient.h"
+#include "Layout/ArrangedChildren.h"
+#include "Widgets/SCompoundWidget.h"
 #include "VaCuusFjord.h"
 #include "VaCuusBasecampHero.h"
 #include "VaCuusUIThread.h"
@@ -37,6 +44,81 @@
 #endif
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(VaCuusVaultPreview)
+
+// The glass pass reads Slate before compositing its own view (VaCuusSlateElement.cpp:188-197).
+// A narrow widget below the main HUD (VaCuusRender.cpp:1391-1393) puts RML pixels in that
+// same source as the level. Only the strip has to replay while the chest is held still.
+class SVaCuusVaultStrip final : public SCompoundWidget
+{
+public:
+	// Fit whole pixels at 1080p so rounding the target size cannot change conveyor speed.
+	inline static const FIntPoint StripSize{1000, 140};
+
+	SLATE_BEGIN_ARGS(SVaCuusVaultStrip) {}
+	SLATE_END_ARGS()
+
+	static TSharedPtr<SVaCuusVaultStrip> Attach(UWorld* World, UVaCuusView* Owner)
+	{
+		check(IsInGameThread());
+		auto* Viewport = World->GetGameViewport();
+		auto* Subsystem = Owner->GetTypedOuter<UVaCuusSubsystem>();
+		if (!Viewport || !Subsystem) return nullptr;
+
+		auto Element = MakeShared<FVaCuusSlateElement>();
+		auto* View = Subsystem->CreateView(MakeUnique<FVaCuusRmlDocumentHost>(Element), StripSize);
+		if (!View) return nullptr;
+		auto Strip = SNew(SVaCuusVaultStrip, View, Element, Viewport);
+		Viewport->AddViewportWidgetContent(Strip, 99);
+		View->LoadDocument(TEXT("Features/vault-strip.rml"));
+		return Strip;
+	}
+
+	void Construct(const FArguments&, UVaCuusView* View, const TSharedRef<FVaCuusSlateElement>& Element, UGameViewportClient* Viewport)
+	{
+		StripView = View;
+		Host = Viewport;
+		SetVisibility(EVisibility::HitTestInvisible);
+		ChildSlot[SAssignNew(Widget, SVaCuusWidget, View, Element, false)];
+		Widget->SetVisibility(EVisibility::HitTestInvisible);
+	}
+
+	void ShowRewards(bool bShow)
+	{
+		check(IsInGameThread());
+		if (auto* View = StripView.Get(); View && View->IsViewValid())
+		{
+			View->CallJs(TEXT("vacuus.setStrip"), {FVaCuusJsValue::MakeBool(bShow)});
+		}
+	}
+
+	void Detach()
+	{
+		check(IsInGameThread());
+		Widget->DetachView();
+		if (auto* Viewport = Host.Get()) Viewport->RemoveViewportWidgetContent(SharedThis(this));
+		if (auto* View = StripView.Get(); View && View->IsViewValid())
+		{
+			if (auto* Subsystem = View->GetTypedOuter<UVaCuusSubsystem>()) Subsystem->DestroyView(View);
+		}
+		StripView.Reset();
+		Host.Reset();
+	}
+
+private:
+	virtual void OnArrangeChildren(const FGeometry& Geometry, FArrangedChildren& Children) const override
+	{
+		// Mirror stage.js in local Slate units so letterboxing and DPI are applied exactly once.
+		const FVector2f Size(Geometry.GetLocalSize());
+		const float Scale = FMath::Min(Size.X / 1600.f, Size.Y / 900.f);
+		const FVector2f Origin = (Size - FVector2f(1600, 900) * Scale) * .5f;
+		const FVector2f Offset = Origin + FVector2f(600, 275) * Scale;
+		Children.AddWidget(Geometry.MakeChild(ChildSlot.GetWidget(), FVector2f(StripSize) * Scale, FSlateLayoutTransform(Offset)));
+	}
+
+	TWeakObjectPtr<UVaCuusView> StripView;
+	TWeakObjectPtr<UGameViewportClient> Host;
+	TSharedPtr<SVaCuusWidget> Widget;
+};
 
 namespace VaCuusVault
 {
@@ -341,6 +423,7 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View, EVaCuusVaul
 	Preview->SetPreviewCamera(.93f, FVector2D(0, -4));
 	Preview->Hinge = Parts.Pivots.FindChecked(TEXT("lid"));
 	Preview->bOverWorld = Mode != EVaCuusVaultMode::Cards;
+	if (Preview->bOverWorld) Preview->Strip = SVaCuusVaultStrip::Attach(World, View);
 	if (Mode == EVaCuusVaultMode::Fjord)
 	{
 #if WITH_EDITOR
@@ -378,6 +461,7 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 	bEffects = Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid();
 	if (const auto* Thread = FVaCuusModule::Get().GetUIThread(); Thread && Thread->HasScriptHost())
 	{
+		if (Strip) Strip->ShowRewards(true);
 		if (Fjord.IsValid())
 		{
 			Fjord->SetNight(false);
@@ -386,7 +470,8 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 		const bool bLensAvailable = Lens && (!bOverWorld || !HDR || !HDR->GetInt());
 		View->CallJs(TEXT("vacuus.vaultReady"), {FVaCuusJsValue::MakeBool(bEffects),
 			FVaCuusJsValue::MakeBool(bLensAvailable), FVaCuusJsValue::MakeBool(bOverWorld),
-			FVaCuusJsValue::MakeBool(Fjord.IsValid()), FVaCuusJsValue::MakeBool(Shell != nullptr)});
+			FVaCuusJsValue::MakeBool(Fjord.IsValid()), FVaCuusJsValue::MakeBool(Shell != nullptr),
+			FVaCuusJsValue::MakeBool(Strip.IsValid())});
 	}
 }
 
@@ -397,6 +482,8 @@ void UVaCuusVaultPreview::OnUnregister()
 		View->OnLoadCompleted.RemoveAll(this);
 		View->OnJsEvent.RemoveDynamic(this, &UVaCuusVaultPreview::OnVaultEvent);
 	}
+	if (Strip) Strip->Detach();
+	Strip.Reset();
 	if (Fjord.IsValid()) Fjord->Destroy();
 	Fjord.Reset();
 	VaultView.Reset();
@@ -521,7 +608,11 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 			continue;
 		}
 		if (Field.Value.Kind != EVaCuusJsValueKind::Bool) continue;
-		if (Field.Key == TEXT("night") && Fjord.IsValid())
+		if (Field.Key == TEXT("ribbon") && Strip)
+		{
+			Strip->ShowRewards(Field.Value.bBool);
+		}
+		else if (Field.Key == TEXT("night") && Fjord.IsValid())
 		{
 			Fjord->SetNight(Field.Value.bBool);
 		}

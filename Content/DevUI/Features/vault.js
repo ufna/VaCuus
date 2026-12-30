@@ -30,37 +30,10 @@
         if (live) get('world-lens').style.setProperty('backdrop-filter', material);
         else get('underlay').style.setProperty('filter', material);
     }
-    var ribbon = true, ribbonTimer;
-    function populateRibbon() {
-        var items = [
-            [120, 'CRESTS', 'crest', 'gold'], [75, 'ORBS', 'orb', ''],
-            [8, 'SHARDS', 'shard', 'violet'], [30, 'ELIXIRS', 'elixir', 'jade'],
-            [250, 'CRESTS', 'crest', 'gold'], [65, 'ORBS', 'orb', '']
-        ];
-        // Six 200 px slots match one cycle of the conveyor. The second copy covers the seam.
-        var row = items.map(function (item) {
-            return '<div class="token ' + item[3] + '"><svg src="' + item[2] +
-                '.svg"/><div class="value">+' + item[0] +
-                '</div><div class="label unit">' + item[1] + '</div></div>';
-        }).join('');
-        get('belt').innerRML = row + row;
-    }
-    populateRibbon();
+    var ribbon = true;
     bind('ribbon', function () {
         ribbon = !ribbon;
-        var track = get('track');
-        if (ribbonTimer != null) clearTimeout(ribbonTimer);
-        if (ribbon) {
-            track.classList.remove('leaving');
-            show('track', true);
-        } else {
-            track.classList.add('leaving');
-            // Stop the conveyor after its exit so an idle screen can reuse the last UI frame.
-            ribbonTimer = setTimeout(function () {
-                show('track', false);
-                ribbonTimer = null;
-            }, 300);
-        }
+        vacuus.emit('vault', { ribbon: ribbon });
         get('story').innerRML = ribbon ? 'Watch the rewards slide<br/>behind the chest.' :
             'The world keeps moving.<br/>Open the chest above it.';
         get('ribbon').innerRML = 'UI STRIP    /    ' + (ribbon ? 'ON' : 'OFF');
@@ -71,7 +44,7 @@
         vacuus.emit('vault', { hide: hidden });
         get('layer').innerRML = hidden ? 'SHOW 3D' : 'HIDE 3D';
         get('preview').style.setProperty('visibility', hidden ? 'hidden' : 'visible');
-        show('shadow', !live && !hidden && backdrop !== 2);
+        show('shadow', !hidden && backdrop !== 2);
         show('help', !hidden);
         show('drag', !hidden);
     }
@@ -93,7 +66,7 @@
     function labelFX() {
         get('fx').innerRML = available ? 'NIAGARA    /    ' + (effects ? 'ON' : 'OFF') : 'NO NIAGARA';
     }
-    vacuus.vaultReady = function (ready, refracts, overWorld, hasFjord, hasShell) {
+    vacuus.vaultReady = function (ready, refracts, overWorld, hasFjord, hasShell, hasStrip) {
         live = !!overWorld;
         fjord = !!hasFjord;
         if (live) {
@@ -101,12 +74,12 @@
             get('stage').classList.add('live');
             get('chapter').innerRML = fjord ? 'FJORD    /    LIVE WORLD' : 'LIVE WORLD    /    NIAGARA';
             get('story').innerRML = 'Watch the rewards slide<br/>behind the chest.';
-            show('ribbon', true);
+            show('ribbon', hasStrip);
             if (fjord) {
                 get('stage').classList.add('fjord');
                 get('background').innerRML = 'WORLD    /    DAY';
             } else show('background', false);
-        }
+        } else vacuus.populateRibbon();
         hasLens = refracts;
         show('plasma', hasShell);
         show('lens', refracts);
