@@ -10,6 +10,7 @@
 #include "VaCuusPanelScheduler.h"
 #include "VaCuusScenePreviewComponent.h"
 #include "VaCuusSubsystem.h"
+#include "VaCuusStyleSet.h"
 #include "VaCuusTextureRegistry.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusVaultPreview.h"
@@ -1406,6 +1407,8 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 	Preview->SetPreviewMesh(Cube);
 	if (!TestTrue(TEXT("Start preview"), Preview->StartPreview(Key, Size))) return false;
 	TestFalse(TEXT("The same component cannot leak two targets"), Preview->StartPreview(Key, Size));
+	TestNull(TEXT("Ordinary previews allocate no displacement texture"), Preview->GetPreviewRefractionTexture());
+	TestNull(TEXT("Reject a zero divisor"), Preview->EnablePreviewRefraction(0));
 	auto* Peer = NewObject<UVaCuusScenePreviewComponent>(Owner);
 	Peer->RegisterComponentWithWorld(World);
 	TestFalse(TEXT("A second preview cannot steal an existing key"), Peer->StartPreview(Key, Size));
@@ -1551,8 +1554,31 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 		const FVector Original(3, 5, 7);
 		FX->SetRelativeLocation(Original);
 		FX->RegisterComponentWithWorld(World);
+		auto* Field = Preview->EnablePreviewRefraction();
+		if (!TestNotNull(TEXT("Enable the background field"), Field)) return false;
+		TestTrue(TEXT("Quarter resolution, linear floating point"), Field->SizeX == 16 && Field->SizeY == 16 &&
+			Field->GetFormat() == PF_FloatRGBA && Field->bForceLinearGamma);
+		TestTrue(TEXT("Materials retain the same texture"), Field == Preview->EnablePreviewRefraction());
+		TestNull(TEXT("Changing the divisor cannot replace an in-use texture"), Preview->EnablePreviewRefraction(2));
+		TestFalse(TEXT("Unbound emitters cannot contribute"), Preview->SetPreviewEffectRefraction(FX));
 		if (!TestTrue(TEXT("Native Niagara child accepted"), Preview->BindPreviewEffect(FX, 43))) return false;
+
+		USceneCaptureComponent2D* Vectors = nullptr;
+		for (auto* Capture : TInlineComponentArray<USceneCaptureComponent2D*>(Owner))
+		{
+			if (Capture->TextureTarget == Field) Vectors = Capture;
+		}
+		if (!TestNotNull(TEXT("Found the effect camera"), Vectors)) return false;
+		TestTrue(TEXT("No independent capture clock"), !Vectors->bCaptureEveryFrame && !Vectors->bCaptureOnMovement);
 		Tick(.1f);
+		TestTrue(TEXT("Ordinary effects are excluded by default"), Vectors->ShowOnlyComponents.IsEmpty());
+		TestTrue(TEXT("Select one compatible effect"), Preview->SetPreviewEffectRefraction(FX));
+		Tick(.1f);
+		if (FApp::CanEverRender())
+		{
+			TestTrue(TEXT("The field draws only the selected effect"), Vectors->ShowOnlyComponents.Num() == 1 &&
+				Vectors->ShowOnlyComponents.Contains(FX));
+		}
 		TestTrue(TEXT("Emitter follows the anchor in the offset image"), FX->GetRelativeLocation().Equals(FVector(0, 50, 50)));
 		TestTrue(TEXT("The effect enters only this capture list"), Camera->ShowOnlyComponents.Contains(FX) && FX->bVisibleInSceneCaptureOnly);
 		if (!TestTrue(TEXT("Anchor moved"), Load(44))) return false;
@@ -1561,9 +1587,19 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 		Preview->SetPreviewCamera(2.f, FVector2D(8, 20));
 		Tick(.1f);
 		TestTrue(TEXT("Effects stay anchored after zoom and pan"), FX->GetRelativeLocation().Equals(FVector(0, -17, 45)));
+		if (FApp::CanEverRender())
+		{
+			TestTrue(TEXT("Field follows pan and zoom"), Vectors->GetComponentTransform().Equals(Camera->GetComponentTransform()) &&
+				Vectors->FOVAngle == Camera->FOVAngle);
+		}
 		Preview->BindPreviewEffect(FX, 99);
 		Tick(.1f);
 		TestFalse(TEXT("A missing anchor clears the old effect"), Camera->ShowOnlyComponents.Contains(FX));
+		TestTrue(TEXT("A missing anchor also clears the field list"), Vectors->ShowOnlyComponents.IsEmpty());
+		Preview->UnbindPreviewEffect(FX);
+		Preview->BindPreviewEffect(FX, 43);
+		Tick(.1f);
+		TestTrue(TEXT("Rebinding starts with ordinary colour only"), Vectors->ShowOnlyComponents.IsEmpty());
 		Preview->UnbindPreviewEffect(FX);
 		TestTrue(TEXT("Unbinding restores game state"), FX->GetRelativeLocation().Equals(Original) && !FX->bVisibleInSceneCaptureOnly);
 		FX->DestroyComponent();
@@ -1580,6 +1616,8 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("An absent image stops capture work"), Preview->GetCaptureCount(), PriorCaptures);
 	Panel->UnregisterComponent();
 	Preview->StopPreview();
+	TestNull(TEXT("Stopping releases the field"), Preview->GetPreviewRefractionTexture());
+	TestNull(TEXT("A stopped preview refuses a new field"), Preview->EnablePreviewRefraction());
 	TestEqual(TEXT("The preview releases its key"), FVaCuusTextureRegistry::GetNumEntries_GameThread(), OriginalCount);
 	TestTrue(TEXT("Can start again"), Preview->StartPreview(Key, Size));
 	auto* Replacement = NewObject<UTextureRenderTarget2D>(Owner);
@@ -1743,7 +1781,7 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 	auto* Vault = Owner->FindComponentByClass<UVaCuusVaultPreview>();
 	if (!TestNotNull(TEXT("Live vault"), Vault)) return false;
 	auto* Camera = Vault->GetPreviewCameraComponent();
-	if (!TestNotNull(TEXT("One capture"), Camera)) return false;
+	if (!TestNotNull(TEXT("Studio camera"), Camera)) return false;
 	TestTrue(TEXT("Studio has a private world"), Camera->GetWorld() != World && Camera->GetWorld()->IsPreviewWorld());
 	TestTrue(TEXT("Only the preview advances its world"), !Camera->GetWorld()->ShouldTick());
 	auto* Lid = Vault->GetPreviewEquipment(TEXT("lid"));
@@ -1945,6 +1983,32 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 	if (bRender && !Systems.IsEmpty())
 	{
 		using namespace VaCuusWorldMipsGPU;
+		auto* Field = Vault->GetPreviewRefractionTexture();
+		if (!TestNotNull(TEXT("Vault supplies its field through the public API"), Field)) return false;
+		const auto* Filter = Cast<UMaterialInstanceDynamic>(
+			FVaCuusStyleRegistry::GetRegisteredMaterialForTest_GameThread(TEXT("vault-lens")));
+		if (!TestNotNull(TEXT("Vault registered a dynamic filter"), Filter)) return false;
+
+		// Reuse the material on an ordinary preview with a different aspect ratio.
+		auto* Peer = NewObject<UVaCuusScenePreviewComponent>(Owner);
+		Peer->bIsolatedStudio = false;
+		Peer->RegisterComponent();
+		if (!TestTrue(TEXT("Start a second preview"), Peer->StartPreview(TEXT("field-peer"), {121, 80}))) return false;
+		auto* Other = Peer->EnablePreviewRefraction();
+		if (!TestNotNull(TEXT("Second preview has its own field"), Other)) return false;
+		TestTrue(TEXT("Round up each dimension"), Other->SizeX == 31 && Other->SizeY == 20 && Field != Other);
+		TestNull(TEXT("A missing input cannot claim a key"), Peer->RegisterPreviewRefractionFilter(
+			TEXT("field-filter"), Filter->Parent, TEXT("MissingTexture")));
+		auto* Material = Peer->RegisterPreviewRefractionFilter(TEXT("field-filter"), Filter->Parent);
+		if (!TestNotNull(TEXT("Register the same graph with a different field"), Material)) return false;
+		UTexture* Bound = nullptr;
+		const FHashedMaterialParameterInfo Slot(FName(TEXT("NiagaraOffsets")));
+		TestTrue(TEXT("The sibling samples its own field"), Material->GetTextureParameterValue(Slot, Bound) && Bound == Other);
+		TestTrue(TEXT("Vault retains its own field"), Filter->GetTextureParameterValue(Slot, Bound) && Bound == Field);
+		Peer->StopPreview();
+		TestNull(TEXT("Stop removes just this key"), FVaCuusStyleRegistry::GetRegisteredMaterialForTest_GameThread(TEXT("field-filter")));
+		Peer->DestroyComponent();
+
 		// Isolate the same UI filter from the moving conveyor and foreground
 		// chest. A displaced edge must come from the RML layer itself.
 		const FString Callbacks = Thread->HasScriptHost() ? TEXT("<script>vacuus.vaultReady=function(){};"
@@ -1972,7 +2036,22 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 			return Pixels;
 		};
 		const int64 Paused = Vault->GetCaptureCount();
+		auto CountOffsets = [Field]()
+		{
+			TArray<FFloat16Color> Data;
+			if (!Field->GameThread_GetRenderTargetResource()->ReadFloat16Pixels(Data)) return -1;
+			int32 Count = 0;
+			for (const auto& Pixel : Data)
+			{
+				if (FMath::Abs(Pixel.R.GetFloat() - Pixel.B.GetFloat()) > .001f ||
+					FMath::Abs(Pixel.G.GetFloat() - Pixel.B.GetFloat()) > .001f) ++Count;
+			}
+			return Count;
+		};
 		const auto Bent = ReadLayer();
+		const int32 Written = CountOffsets();
+		AddInfo(FString::Printf(TEXT("Niagara wrote %d displacement texels"), Written));
+		TestTrue(TEXT("The field contains particle displacements"), Written > 0);
 		Send(TEXT("refraction"), false);
 		const auto Straight = ReadLayer();
 		if (!TestTrue(TEXT("Read both UI layers"), Bent.bRead && Straight.bRead && Bent.Size == Panel->DrawSize &&
@@ -1990,10 +2069,31 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Niagara displaces the background under the shard"), Changed > 1000);
 		TestEqual(TEXT("Distant controls are untouched"), Outside, 0);
 		TestEqual(TEXT("One redraw updates native refraction on a held frame"), Vault->GetCaptureCount(), Paused + 1);
+		// The paused Niagara simulation must still refract the lid when only
+		// its external UI contribution is removed.
+		Send(TEXT("refraction"), true);
+		ReadLayer();
+		for (auto* System : Systems)
+		{
+			TestTrue(TEXT("Deselect an active emitter"), Vault->SetPreviewEffectRefraction(System, false));
+		}
+		Vault->SetComponentTickEnabled(true);
+		const auto Deselected = ReadLayer();
+		if (!TestTrue(TEXT("Read layer after removing emitters"), Deselected.bRead && Deselected.Size == Straight.Size)) return false;
+		TestTrue(TEXT("Per-effect exclusion preserves native refraction"), Camera->ShowFlags.Refraction);
+		TestEqual(TEXT("Cleared the field after the last opt-out"), CountOffsets(), 0);
+		TestTrue(TEXT("No stale displacement after last opt-out"), Deselected.Pixels == Straight.Pixels);
+		for (auto* System : Systems)
+		{
+			TestTrue(TEXT("Select the held emitter again"), Vault->SetPreviewEffectRefraction(System));
+		}
+		Vault->SetComponentTickEnabled(true);
+		const auto Restored = ReadLayer();
+		TestTrue(TEXT("Re-selecting restores distortion"), Restored.bRead && Restored.Pixels != Straight.Pixels);
 		// Leave both effect switches on. Suppress the actual Niagara renderers
 		// so an independent screen-space distortion would fail this check.
-		Send(TEXT("refraction"), true);
 		for (auto* System : Systems) System->SetVisibility(false);
+		Vault->SetComponentTickEnabled(true);
 		const auto WithoutParticles = ReadLayer();
 		if (!TestTrue(TEXT("Read layer with no particles"), WithoutParticles.bRead && WithoutParticles.Size == Straight.Size)) return false;
 		int32 Residual = 0;

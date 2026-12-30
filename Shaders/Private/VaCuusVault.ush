@@ -1,6 +1,7 @@
 // Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
 // Shared by the transient Niagara, shell and UI materials in the Vault development example.
 #pragma once
+#include "/Plugin/VaCuus/Public/VaCuusRefraction.ush"
 
 // Two scales of drifting turbulence, shared by the glass, sprites and lens.
 float2 VaultFlow(float2 p, float t)
@@ -70,8 +71,6 @@ float4 VaultParticle(float2 uv, float fade, float life, float3 phase, out float2
 	float3 rgb = lerp(tint * (.94+.38*heat), hot + heat*float3(1.,.51,.1), saturate(phase.x));
 	float alpha = lerp(.82*gas + .12*heat, saturate(heat*3.5), phase.x);
 
-	// Sprite UVs and normalized Niagara age drive both passes. DistortionCommon.ush:72-83
-	// applies a view-size and FOV multiplier to the native RM_2DOffset input.
 	float2 warp = VaultFlow(p*1.2, life*5.+t*.4);
 	float2 delta = (-p + .42*warp) * edge * phase.y * saturate(fade*2.)
 		* (phase.x > .5 ? .00085 : .004);
@@ -85,31 +84,8 @@ float4 VaultParticle(float2 uv, float fade, float life, float3 phase, out float2
 		rgb = lerp(float3(.025,.88,1.9),float3(1.7,.1,.76),saturate(.5+.5*flow.x));
 		alpha = .42*rim*(1.-smoothstep(3.35,4.35,phase.z));
 	}
-	offset = delta * float2(1.,-1.) / (.00023 * View.ViewSizeAndInvSize.x * View.ViewToClip[0][0]);
-	if ((View.PostVolumeUserFlags & 1) != 0)
-	{
-		// With zero alpha, AlphaComposite adds overlapping offsets. Encode both
-		// signs even on paths that clamp negative emissive output.
-		float bias = max(abs(delta.x),abs(delta.y));
-		return float4(delta + bias, bias, 0.);
-	}
-	float opacity = saturate(fade*1.65)*alpha*edge;
-	return float4(rgb*opacity, opacity);
+	return VaCuusRefractingSprite(rgb, saturate(fade*1.65)*alpha*edge, delta, offset);
 }
-
-#if defined(VACUUS_LAYER_INPUT)
-float3 VaultRead(float2 pixel, int2 size)
-{
-	float2 xy = pixel-.5;
-	float2 f = frac(xy);
-	int2 a = clamp(int2(floor(xy)),int2(0,0),size-1);
-	int2 b = min(a+1,size-1);
-	float3 x = lerp(VaCuusLayerInput.Load(int3(a,0)).rgb, VaCuusLayerInput.Load(int3(b.x,a.y,0)).rgb, f.x);
-	float3 y = lerp(VaCuusLayerInput.Load(int3(a.x,b.y,0)).rgb, VaCuusLayerInput.Load(int3(b,0)).rgb, f.x);
-	float3 c = lerp(x,y,f.y);
-	return VaCuusLayerKind == 3 ? c : sRGBToLinear(c);
-}
-#endif
 
 // Map the design rectangle of #subject to the field captured from the same
 // Niagara components. A transparent part of the preview transmits the warped UI.
@@ -125,17 +101,9 @@ float4 VaultLens(float2 uv, float3 original, float3 phase, Texture2D offsets, Sa
 		float2 extent = world ? float2(640.,650.) : float2(1600.,900.);
 		float2 origin = world ? float2(780.,0.) : float2(0.,0.);
 		float k = min(size.x/extent.x,size.y/extent.y);
-		float2 design = (uv*size - (size-extent*k)*.5) / k + origin;
-		float2 st = (design-float2(660.,-25.))/880.;
-		if (all(st >= 0.) && all(st <= 1.))
-		{
-			float3 packed = Texture2DSampleLevel(offsets,offsetsSampler,st,0.).rgb;
-			float2 delta = (packed.xy - packed.zz) * 880. * k;
-			float2 border = min(uv, 1.-uv)*size;
-			if (world) delta *= smoothstep(0.,24.*k,min(border.x,border.y));
-			if (any(abs(delta) > .01))
-				return float4(VaultRead(uv*size+delta,int2(w,h)),1.);
-		}
+		float2 pos = (size-extent*k)*.5 + (float2(660.,-25.)-origin)*k;
+		float4 rect = float4(pos/size, 880.*k/size);
+		return float4(VaCuusRefractLayer(uv,original,offsets,offsetsSampler,rect,world ? 24.*k : 0.),1.);
 	}
 #endif
 	return float4(original,1.);

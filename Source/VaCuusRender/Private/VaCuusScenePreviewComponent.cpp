@@ -3,6 +3,7 @@
 #include "VaCuusScenePreviewComponent.h"
 
 #include "VaCuusDefines.h"
+#include "VaCuusStyleSet.h"
 #include "VaCuusTextureRegistry.h"
 #include "VaCuusView.h"
 
@@ -15,6 +16,7 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -290,6 +292,23 @@ void UVaCuusScenePreviewComponent::StopPreview()
 	BindPreviewImage(nullptr);
 	ClearPreviewEquipment();
 	ReleaseCharacter();
+	if (RefractionStyle)
+	{
+		FVaCuusStyleRegistry::UnregisterStyleSet(RefractionStyle);
+		RefractionStyle = nullptr;
+	}
+	if (IsValid(RefractionCamera))
+	{
+		// A material can outlive the preview and still reference its texture.
+		if (auto* Field = GetPreviewRefractionTexture(); Field && bHasRefractionData)
+		{
+			Field->UpdateResourceImmediate(true);
+		}
+		RefractionCamera->TextureTarget = nullptr;
+		RefractionCamera->DestroyComponent();
+	}
+	RefractionCamera = nullptr;
+	bHasRefractionData = false;
 	if (bSharedCamera)
 	{
 		if (IsValid(Camera) && IsValid(ItemComponent)) Camera->RemoveShowOnlyComponent(ItemComponent);
@@ -460,6 +479,121 @@ bool UVaCuusScenePreviewComponent::BindPreviewEffect(UFXSystemComponent* Effect,
 	Binding->Anchor = Anchor;
 	RefreshPreview();
 	return true;
+}
+
+UTextureRenderTarget2D* UVaCuusScenePreviewComponent::EnablePreviewRefraction(int32 Downsample)
+{
+	check(IsInGameThread());
+	if (!IsValid(Camera) || !Target || bSharedCamera || Downsample < 1 || Downsample > 4096) return nullptr;
+
+	const FIntPoint Size = FIntPoint::DivideAndRoundUp(Resolution, Downsample);
+	if (auto* Existing = GetPreviewRefractionTexture())
+	{
+		// Changing the texture would strand every material already sampling it.
+		return Existing->SizeX == Size.X && Existing->SizeY == Size.Y ? Existing : nullptr;
+	}
+	auto* Field = NewObject<UTextureRenderTarget2D>(this, NAME_None, RF_Transient);
+	Field->ClearColor = FLinearColor::Black;
+	Field->Filter = TF_Bilinear;
+	Field->InitCustomFormat(Size.X, Size.Y, PF_FloatRGBA, true);
+	Field->UpdateResourceImmediate();
+
+	auto* Vectors = NewObject<USceneCaptureComponent2D>(Camera->GetOwner(), NAME_None, RF_Transient);
+	Vectors->SetupAttachment(Camera);
+	Vectors->TextureTarget = Field;
+	Vectors->CaptureSource = SCS_SceneColorHDR;
+	Vectors->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
+	Vectors->bCaptureEveryFrame = Vectors->bCaptureOnMovement = false;
+	// SceneCaptureRendering.cpp:843 and SceneRendering.cpp:1766 route this
+	// per-view tag to the sprite shader without swapping materials or simulating twice.
+	Vectors->PostProcessSettings.bOverride_UserFlags = true;
+	Vectors->PostProcessSettings.UserFlags = 0x56434658; // VCFX in VaCuusRefraction.ush
+	Vectors->PostProcessBlendWeight = 1.f;
+	auto MaskFlags = Camera->GetShowFlagSettings();
+	for (const TCHAR* Name : {TEXT("Refraction"), TEXT("Lighting"), TEXT("DynamicShadows"),
+		 TEXT("SkyLighting"), TEXT("PostProcessing"), TEXT("ScreenSpaceReflections"), TEXT("AntiAliasing")})
+	{
+		auto& Setting = MaskFlags.AddDefaulted_GetRef();
+		Setting.ShowFlagName = Name;
+		Setting.Enabled = false;
+	}
+	Vectors->SetShowFlagSettings(MaskFlags);
+	Vectors->RegisterComponent();
+	RefractionCamera = Vectors;
+	return Field;
+}
+
+UMaterialInstanceDynamic* UVaCuusScenePreviewComponent::RegisterPreviewRefractionFilter(
+	const FString& Key, UMaterialInterface* Material, FName TextureParameter)
+{
+	check(IsInGameThread());
+	auto* Field = GetPreviewRefractionTexture();
+	if (!Field || RefractionStyle || !IsValid(Material) || Material->IsA<UMaterialInstanceDynamic>() ||
+		Key.TrimStartAndEnd().IsEmpty() || TextureParameter.IsNone()) return nullptr;
+
+	UTexture* Default = nullptr;
+	if (!Material->GetTextureParameterValue(FHashedMaterialParameterInfo(TextureParameter), Default)) return nullptr;
+	auto* Instance = UMaterialInstanceDynamic::Create(Material, this);
+	Instance->SetTextureParameterValue(TextureParameter, Field);
+	auto* Style = NewObject<UVaCuusStyleSet>(this, NAME_None, RF_Transient);
+	Style->Materials.Add(Key, Instance);
+	if (FVaCuusStyleRegistry::RegisterStyleSet(Style) != 1) return nullptr;
+	RefractionStyle = Style;
+	return Instance;
+}
+
+UTextureRenderTarget2D* UVaCuusScenePreviewComponent::GetPreviewRefractionTexture() const
+{
+	check(IsInGameThread());
+	return IsValid(RefractionCamera) ? RefractionCamera->TextureTarget.Get() : nullptr;
+}
+
+bool UVaCuusScenePreviewComponent::SetPreviewEffectRefraction(UFXSystemComponent* Effect, bool bEnabled)
+{
+	check(IsInGameThread());
+	if (!GetPreviewRefractionTexture() || !IsValid(Effect)) return false;
+	for (FEffect& Binding : Effects)
+	{
+		if (Binding.Component.Get() != Effect) continue;
+		if (Binding.bRefractsBackground != bEnabled)
+		{
+			Binding.bRefractsBackground = bEnabled;
+			RefreshPreview();
+		}
+		return true;
+	}
+	return false;
+}
+
+void UVaCuusScenePreviewComponent::CaptureRefractionField()
+{
+	check(IsInGameThread());
+	auto* Field = GetPreviewRefractionTexture();
+	if (!Field) return;
+
+	RefractionCamera->ClearShowOnlyComponents();
+	if (Camera->ShowFlags.Refraction)
+	{
+		for (const FEffect& Binding : Effects)
+		{
+			auto* FX = Binding.Component.Get();
+			if (Binding.bRefractsBackground && Binding.bShown && FX && FX->IsVisible() &&
+				!FX->bHiddenInSceneCapture && Camera->ShowOnlyComponents.Contains(FX))
+			{
+				RefractionCamera->ShowOnlyComponent(FX);
+			}
+		}
+	}
+	if (RefractionCamera->ShowOnlyComponents.IsEmpty())
+	{
+		// Clear the last displacement once, without submitting an empty scene.
+		if (bHasRefractionData) Field->UpdateResourceImmediate(true);
+		bHasRefractionData = false;
+		return;
+	}
+	RefractionCamera->FOVAngle = Camera->FOVAngle;
+	RefractionCamera->CaptureScene();
+	bHasRefractionData = true;
 }
 
 void UVaCuusScenePreviewComponent::ReleaseEffect(FEffect& Binding)
@@ -636,6 +770,7 @@ void UVaCuusScenePreviewComponent::CapturePreview(float Seconds)
 	if (FApp::CanEverRender())
 	{
 		Camera->CaptureScene();
+		CaptureRefractionField();
 		CaptureEffectOutputs();
 	}
 	FVaCuusTextureRegistry::MarkTextureDirty(TextureKey);

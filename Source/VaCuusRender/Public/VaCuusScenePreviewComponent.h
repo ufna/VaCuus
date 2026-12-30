@@ -12,6 +12,9 @@ class UDirectionalLightComponent;
 class USkyLightComponent;
 class UTextureCube;
 class UAnimSequence;
+class UMaterialInterface;
+class UMaterialInstanceDynamic;
+class UVaCuusStyleSet;
 class UFXSystemComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
@@ -210,6 +213,35 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "VaCuus|Preview")
 	void UnbindPreviewEffect(UFXSystemComponent* Effect);
 
+	/**
+	 * Allocate a linear displacement texture for a UI material after StartPreview.
+	 * A divisor of 4 uses one sixteenth of the preview pixels. The texture stays
+	 * valid until StopPreview. A different divisor requires a fresh preview.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Refraction")
+	UTextureRenderTarget2D* EnablePreviewRefraction(int32 Downsample = 4);
+
+	/**
+	 * Bind the field to a UI material and register one process-wide filter key.
+	 * Call after EnablePreviewRefraction and before loading the document.
+	 * StopPreview releases the key. Returns a private instance for layout parameters.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Refraction")
+	UMaterialInstanceDynamic* RegisterPreviewRefractionFilter(const FString& Key, UMaterialInterface* Material,
+		FName TextureParameter = TEXT("NiagaraOffsets"));
+
+	/** Null until EnablePreviewRefraction succeeds. */
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Refraction")
+	UTextureRenderTarget2D* GetPreviewRefractionTexture() const;
+
+	/**
+	 * Include an already bound effect in the displacement texture. Every renderer
+	 * on it must support VaCuusRefraction.ush. Unbinding drops this selection.
+	 * This controls the external background only. Native refraction is per material.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Refraction")
+	bool SetPreviewEffectRefraction(UFXSystemComponent* Effect, bool bEnabled = true);
+
 	UFUNCTION(BlueprintPure, Category = "VaCuus|Preview")
 	UTextureRenderTarget2D* GetPreviewTexture() const { return Target; }
 
@@ -269,6 +301,7 @@ private:
 		FVector OriginalLocation = FVector::ZeroVector;
 		bool bOriginalCaptureOnly = false;
 		bool bShown = false;
+		bool bRefractsBackground = false;
 	};
 
 	void UpdateItemTransform();
@@ -276,6 +309,15 @@ private:
 	void SampleAnimation(float Seconds);
 	void ReleaseEffect(FEffect& Binding);
 	bool UpdateEffects();
+	void CaptureRefractionField();
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneCaptureComponent2D> RefractionCamera;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UVaCuusStyleSet> RefractionStyle;
+
+	bool bHasRefractionData = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTextureRenderTarget2D> Target;

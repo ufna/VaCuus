@@ -14,7 +14,6 @@
 #include "VaCuusBasecampHero.h"
 #include "VaCuusUIThread.h"
 #include "VaCuusView.h"
-#include "VaCuusStyleSet.h"
 #if WITH_EDITOR
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionComponentMask.h"
@@ -295,6 +294,9 @@ static UMaterial* MakeMaterial(EPlasmaPass Pass, UTextureRenderTarget2D* Field =
 	M->PreEditChange(nullptr);
 	M->PostEditChange();
 	M->ForceRecompileForRendering(EMaterialShaderPrecompileMode::Synchronous);
+	// A cold editor can still have outstanding shader jobs for the first burst.
+	// Finish only these transient graphs (MaterialInterface.cpp:2640-2648).
+	M->EnsureIsComplete();
 	return M;
 }
 
@@ -418,38 +420,10 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View, EVaCuusVaul
 		Preview->Mist = UMaterialInstanceDynamic::Create(ParticleMaterial, Preview);
 		Preview->Embers = UMaterialInstanceDynamic::Create(ParticleMaterial, Preview);
 		Preview->Shell = UMaterialInstanceDynamic::Create(MakeMaterial(EPlasmaPass::Shell), Preview);
-		auto* Field = NewObject<UTextureRenderTarget2D>(Preview, NAME_None, RF_Transient);
-		Field->ClearColor = FLinearColor::Black;
-		Field->Filter = TF_Bilinear;
-		Field->InitCustomFormat(384, 384, PF_FloatRGBA, true);
-		Field->UpdateResourceImmediate();
-		auto* Camera = Preview->GetPreviewCameraComponent();
-		auto* Vectors = NewObject<USceneCaptureComponent2D>(Camera->GetOwner(), NAME_None, RF_Transient);
-		Vectors->SetupAttachment(Camera);
-		Vectors->TextureTarget = Field;
-		Vectors->CaptureSource = SCS_SceneColorHDR;
-		Vectors->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
-		Vectors->bCaptureEveryFrame = Vectors->bCaptureOnMovement = false;
-		// SceneCaptureRendering.cpp:843 and SceneRendering.cpp:1766 route this
-		// per-view bit to the sprite shader without swapping materials or simulating twice.
-		Vectors->PostProcessSettings.bOverride_UserFlags = true;
-		Vectors->PostProcessSettings.UserFlags = 1;
-		Vectors->PostProcessBlendWeight = 1.f;
-		auto MaskFlags = Camera->GetShowFlagSettings();
-		for (const TCHAR* Name : {TEXT("Refraction"), TEXT("Lighting"), TEXT("DynamicShadows"),
-			 TEXT("SkyLighting"), TEXT("PostProcessing"), TEXT("ScreenSpaceReflections"), TEXT("AntiAliasing")})
+		if (auto* Field = Preview->EnablePreviewRefraction())
 		{
-			auto& Setting = MaskFlags.AddDefaulted_GetRef();
-			Setting.ShowFlagName = Name;
-			Setting.Enabled = false;
+			Preview->Lens = Preview->RegisterPreviewRefractionFilter(TEXT("vault-lens"), MakeMaterial(EPlasmaPass::Lens, Field));
 		}
-		Vectors->SetShowFlagSettings(MaskFlags);
-		Vectors->RegisterComponent();
-		Preview->ParticleField = Vectors;
-		Preview->Lens = UMaterialInstanceDynamic::Create(MakeMaterial(EPlasmaPass::Lens, Field), Preview);
-		Preview->LensStyle = NewObject<UVaCuusStyleSet>(Preview);
-		Preview->LensStyle->Materials.Add(TEXT("vault-lens"), Preview->Lens);
-		FVaCuusStyleRegistry::RegisterStyleSet(Preview->LensStyle);
 	}
 #endif
 	// A genuine translucent surface makes it possible to inspect partial
@@ -558,10 +532,6 @@ void UVaCuusVaultPreview::OnUnregister()
 	if (Fjord.IsValid()) Fjord->Destroy();
 	Fjord.Reset();
 	VaultView.Reset();
-	if (LensStyle) FVaCuusStyleRegistry::UnregisterStyleSet(LensStyle);
-	LensStyle = nullptr;
-	if (IsValid(ParticleField)) ParticleField->DestroyComponent();
-	ParticleField = nullptr;
 	StopBurst();
 	Glint = nullptr;
 	for (auto* FX : {Wave.Get(), Burst.Get(), Sparks.Get(), Fountain.Get()})
@@ -756,23 +726,6 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 	}
 }
 
-void UVaCuusVaultPreview::CaptureEffectOutputs()
-{
-	check(IsInGameThread());
-	if (!ParticleField || !GetPreviewCameraComponent()->ShowFlags.Refraction) return;
-
-	// Same particles, camera and simulation time. Only the sprite renderers write this
-	// target. The level, studio meshes, lights and HUD are absent from this pass.
-	const auto* Camera = GetPreviewCameraComponent();
-	ParticleField->FOVAngle = Camera->FOVAngle;
-	ParticleField->ClearShowOnlyComponents();
-	for (auto* FX : {Wave.Get(), Burst.Get(), Sparks.Get(), Fountain.Get()})
-	{
-		if (FX && Camera->ShowOnlyComponents.Contains(FX)) ParticleField->ShowOnlyComponent(FX);
-	}
-	ParticleField->CaptureScene();
-}
-
 void UVaCuusVaultPreview::UpdatePlasma()
 {
 	const float Energy = bOpen ? FMath::SmoothStep(.35f, .9f, Age) * (1.f - FMath::SmoothStep(4.f, 5.f, Age)) : 0.f;
@@ -827,6 +780,7 @@ bool UVaCuusVaultPreview::AdvancePreviewPose(float Seconds)
 	{
 		if (bEffects && FX && Previous < At && Age >= At && BindPreviewEffect(FX, INDEX_NONE, Anchor))
 		{
+			if (Lens) SetPreviewEffectRefraction(FX);
 			// Bindings are positioned on the next tick. World-space particles
 			// need the correct origin before the first simulation step.
 			FX->SetRelativeLocation(FVector(0, CameraOffset.X + (Anchor.X - .5) * 200 / CameraZoom,

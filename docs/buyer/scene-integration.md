@@ -32,7 +32,7 @@ For a self-contained example launch UnrealEditor on `/Engine/Maps/Entry` with `-
 
 The [sprite material](../../Shaders/Private/VaCuusVault.ush) uses each particle’s UVs, opacity and normalized lifetime to generate a displacement. Inside the studio, Unreal applies it through the sprite material’s **Refraction** input in **2D Offset** mode. The studio depth test controls which particles can distort the chest.
 
-The level and HUD are outside that camera. A second, unlit 384 × 384 capture draws just the same Niagara components, using the same view and simulation step. A per-view flag selects vector output instead of colour. The filter samples those vectors only where the background shows through the studio image. The field has no copy of the studio depth buffer. This is a demo material contract, so other Niagara systems need a matching vector output to bend the external background.
+The level and HUD are outside that camera. A second, unlit 384 × 384 capture draws just the same Niagara components, using the same view and simulation step. A per-view flag selects vector output instead of colour. The filter samples those vectors only where the background shows through the studio image. The field has no copy of the studio depth buffer. Use the [shared material helpers](#refract-the-background-with-your-own-niagara-effect) to add this output to another emitter.
 
 ### What refraction costs
 
@@ -184,9 +184,61 @@ In C++, an existing `UFXSystemComponent* Sparks` can follow the button with `Pre
 
 At zoom 1 the capture plane spans 200 Unreal units on its shorter side. In this example the button center is at (280, 110) inside a 512 × 256 overlay. The emitter sits at local (0, 18.75, 14.0625). Positive Y goes right and positive Z goes up. A missing target or a target outside the image removes that effect from the capture until it returns. Use [unique measure IDs](ui-recipes.md#read-wrapped-label-sizes-on-the-game-thread). Measurements are unclipped, axis-aligned border boxes from the latest published layout. Allow a frame for changes and avoid padding, borders, cropping or rotations on the overlay image.
 
+### Refract the background with your own Niagara effect
+
+The sprite can refract two things independently. Unreal's **2D Offset** input bends objects inside the preview. For pixels behind the preview, enable a displacement texture and select which Niagara components write to it. An ordinary preview allocates no such texture or camera.
+
+#### Generate a pair of materials
+
+In a project with VaCuus enabled, close the editor and run the [material generator](../../Tools/author_preview_refraction.py) from the source checkout. Use absolute paths.
+
+```sh
+UnrealEditor-Cmd /path/to/Game.uproject -run=pythonscript -EnablePlugins=PythonScriptPlugin     -script=/path/to/VaCuus/Tools/author_preview_refraction.py -unattended -nullrhi
+```
+
+Open `/Game/VaCuusRefraction`. The generator keeps existing assets. Assign **M_VaCuusPulse** to the sprite renderer of a local-space Niagara emitter. Start with one camera-facing sprite, size 120 × 120 Unreal units, lifetime one second, white particle colour and alpha 1. Its expanding ring uses particle age, size, colour and alpha. Adjust **Strength** on a material instance. Use **M_VaCuusRefract** for the UI filter. Reference both materials and the Niagara system from cooked assets.
+
+#### Connect the preview in Blueprint
+
+1. After **Start Preview**, call **Enable Preview Refraction**. The default **Downsample** of 4 gives a 256 × 128 field for a 1024 × 512 preview. A larger divisor reduces the number of pixels drawn. Leave this step out for effects that only refract 3D objects.
+2. Before loading the document, call **Register Preview Refraction Filter** with a unique key such as `reward-wave` and the **M_VaCuusRefract** material. This creates a private dynamic instance and assigns the field to its **NiagaraOffsets** texture parameter. A null result means registration failed. One preview owns one filter key until **Stop Preview**.
+3. Attach and bind the Niagara component as above. Call **Set Preview Effect Refraction** with that component and **Enabled** checked. Repeat for each compatible component. Other effects can still draw normally. Activate the pulse when the reward appears.
+4. For a live SDR game viewport, put a rectangle behind the preview image. Use the same position and size for both. The controls go after the image.
+
+```html
+<div style="position:absolute;left:0;top:0;width:512px;height:256px;
+            backdrop-filter:material(reward-wave);pointer-events:none;"/>
+<img src="unreal://rewards-player1" vacuus-measure="8" alt=""
+     style="position:absolute;left:0;top:0;width:512px;height:256px;pointer-events:none;"/>
+```
+
+A backdrop filter sees the world and lower Slate views. To distort an RML group in the same document, apply `filter: material(reward-wave)` to the group behind the image. An element filter reads the full UI canvas and preserves its coverage. For a cropped backdrop or a preview covering part of a canvas, set **Origin** and **Extent** on the returned material instance. Use the red and green channels for left and top, then width and height, relative to the sampled rectangle. For a centred image filling half the width and height use (0.25, 0.25) and (0.5, 0.5). **Feather** sets the fade at the crop boundary in pixels.
+
+**Set Preview Effect Refraction** with **Enabled** unchecked removes just that effect from the background field. **Unbind Preview Effect** also removes it from the preview. The next visible capture clears any leftover displacement after the last source disappears. Remove the CSS filter when idle to skip the background pass. **Stop Preview** releases the key, extra camera and texture reference.
+
+#### Adapt an existing sprite material
+
+Open the generated graphs for the pin layout. Both Custom nodes include `/Plugin/VaCuus/Public/VaCuusRefraction.ush`. The [shader helpers](../../Shaders/Public/VaCuusRefraction.ush) take a displacement in normalized preview UVs, positive right and down. An offset of (0.01, 0) samples one percent of the image width to the right.
+
+Use **Unlit**, **AlphaComposite**, **Before DOF** and **2D Offset** on the sprite. Call `VaCuusRefractingSprite` with straight RGB, opacity, a displacement including its falloff and a float2 output. Connect the returned RGB and alpha to Emissive and Opacity, and the float2 output to Refraction. The helper writes additive vectors during the field pass. All renderers of a selected Niagara component must emit compatible vectors or zero in that pass. Keep unrelated renderers in a separate component.
+
+In C++ the same setup uses a running preview, a loaded UI material and an attached particle component. Check each result before activating the emitter.
+
+```cpp
+if (Preview->EnablePreviewRefraction() &&
+    Preview->RegisterPreviewRefractionFilter(TEXT("reward-wave"), FilterMaterial) &&
+    Preview->BindPreviewEffect(Pulse) &&
+    Preview->SetPreviewEffectRefraction(Pulse))
+{
+    Pulse->Activate(true);
+}
+```
+
+For a custom compositor, **Get Preview Refraction Texture** returns the same linear RGBA16F texture throughout the preview. Decode a sample as `rgb.xy - rgb.zz`. The capture runs at the preview cadence with no second simulation or CPU readback.
+
 ### Capture cost and transparency
 
-Each active preview owns one HDR render target, one scene capture and one image key. A 512 × 512 RGBA16F target uses about 2 MiB before renderer working storage. **Max Frames Per Second** defaults to zero. A visible, animated preview can capture every game tick. Set a positive value to opt into a lower rate. Static items capture only after changes. Visible bound effects request an update at each allowed tick, including effects whose simulation has stopped. Unbind them to return to a static preview. Use **Get Capture Count** to check your setup.
+By default each active preview owns one HDR render target, one scene capture and one image key. A 512 × 512 RGBA16F target uses about 2 MiB before renderer working storage. **Max Frames Per Second** defaults to zero. A visible, animated preview can capture every game tick. Set a positive value to opt into a lower rate. Static items capture only after changes. Visible bound effects request an update at each allowed tick, including effects whose simulation has stopped. Unbind them to return to a static preview. Use **Get Capture Count** to check your setup.
 
 To reduce jagged edges, give the image more source pixels than its screen size. Basecamp uses a 1024 × 1024 target (8 MiB) for a 680 × 680 portrait. The vault uses 1536 × 1536 (18 MiB for the colour target) for a 1056 × 1056 image at 1080p. When shrinking a scene capture, the UI shader samples four locations across each destination pixel before color conversion. At native size or larger it takes one bilinear sample. This requires no extra render target or capture pass.
 
@@ -249,4 +301,4 @@ A panel retains its last image and resources while paused. The model queue, JS t
 
 ## Verification
 
-Run the `VaCuus.Scene` Unreal automation group. **DepthSurface** checks a live orthographic capture, its half-opacity tint, transparent corners and the next ordinary draw. Run `VaCuus.Render.ExternalTexture.DepthSurface` for alpha modes, slopes, thin features and atlas padding. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. **Vault** checks the lid, reward, inspection pause, lighting transitions, effect teardown and glass transmission. On a rendering RHI it compares HDR pixels after a strong light is added to the game world, then verifies that changing the studio light relights the chest. **Character** samples a walk clip on the engine tutorial mesh and checks a hand bone, its attached prop, playback controls and the camera. **Basecamp** exercises the packaged scout data, pose changes and inventory events. On a rendering RHI it checks that the jacket changes color in the UI itself and the reduced silhouette has partial coverage along its edges. A NullRHI run omits pixel assertions.
+Run the `VaCuus.Scene` Unreal automation group. **DepthSurface** checks a live orthographic capture, its half-opacity tint, transparent corners and the next ordinary draw. Run `VaCuus.Render.ExternalTexture.DepthSurface` for alpha modes, slopes, thin features and atlas padding. **PanelBudget** checks split-screen selection and timing. **WorldPanels** exercises eight real views, suspension, resize, close and teardown. **ItemPreview** checks rotation, controls, texture ownership and a measured Niagara component when that module is loaded. It also checks emitter selection, camera alignment and refraction texture ownership. On a rendering RHI it also reads back the UI surface to check an opaque model center and a transparent background. **Vault** checks the lid, reward, inspection pause, lighting transitions, effect teardown and glass transmission. It reads back both the displacement field and a striped UI layer, then deselects the emitters to check for stale distortion. On a rendering RHI it compares HDR pixels after a strong light is added to the game world, then verifies that changing the studio light relights the chest. **Character** samples a walk clip on the engine tutorial mesh and checks a hand bone, its attached prop, playback controls and the camera. **Basecamp** exercises the packaged scout data, pose changes and inventory events. On a rendering RHI it checks that the jacket changes color in the UI itself and the reduced silhouette has partial coverage along its edges. A NullRHI run omits pixel assertions.

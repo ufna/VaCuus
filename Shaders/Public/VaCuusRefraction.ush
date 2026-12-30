@@ -1,0 +1,66 @@
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
+#pragma once
+
+// Unlit AlphaComposite, before DOF. Delta is in preview UVs, positive right
+// and down. Supply the particle falloff in delta, independently of opacity.
+float4 VaCuusRefractingSprite(float3 color, float opacity, float2 delta, out float2 offset)
+{
+	// DistortionCommon.ush:64-83 scales by (width, height * aspect) and
+	// the horizontal projection. Undo that scale for Unreal's 2D Offset pin.
+	offset = delta * float2(1.,-1.) / (.00023 * View.ViewSizeAndInvSize.x * View.ViewToClip[0][0]);
+	if (View.PostVolumeUserFlags == 0x56434658) // VCFX in EnablePreviewRefraction
+	{
+		// With zero alpha, AlphaComposite adds overlapping offsets. Encode both
+		// signs even on paths that clamp negative emissive output.
+		float bias = max(abs(delta.x),abs(delta.y));
+		return float4(delta + bias, bias, 0.);
+	}
+	opacity = saturate(opacity);
+	return float4(color * opacity, opacity);
+}
+
+#if defined(VACUUS_LAYER_INPUT)
+float3 VaCuusReadRefractedLayer(float2 pixel, int2 size)
+{
+	float2 xy = clamp(pixel - .5, float2(0.,0.), float2(size - 1));
+	float2 f = frac(xy);
+	int2 a = int2(xy);
+	int2 b = min(a+1,size-1);
+	float4 x = lerp(VaCuusLayerInput.Load(int3(a,0)), VaCuusLayerInput.Load(int3(b.x,a.y,0)), f.x);
+	float4 y = lerp(VaCuusLayerInput.Load(int3(a.x,b.y,0)), VaCuusLayerInput.Load(int3(b,0)), f.x);
+	float4 c = lerp(x,y,f.y);
+	// VaCuusMaterial.usf preserves coverage at the destination. Convert the
+	// premultiplied source to straight colour before it applies that coverage.
+	if (VaCuusLayerKind == 1) c.rgb /= max(c.a, 1. / 255.);
+	return VaCuusLayerKind == 3 ? c.rgb : sRGBToLinear(c.rgb);
+}
+#endif
+
+// UI material. Rect is (left, top, width, height) in normalized layer UVs.
+// A backdrop can be smaller than the image. Fade at the crop to hide seams.
+float3 VaCuusRefractLayer(float2 uv, float3 original, Texture2D offsets, SamplerState offsetsSampler,
+	float4 rect, float featherPixels)
+{
+#if defined(VACUUS_LAYER_INPUT)
+	if (VaCuusLayerKind != 0 && all(rect.zw > 0.))
+	{
+		float2 st = (uv - rect.xy) / rect.zw;
+		if (all(st >= 0.) && all(st <= 1.))
+		{
+			uint w,h;
+			VaCuusLayerInput.GetDimensions(w,h);
+			float2 size = float2(w,h);
+			float3 packed = Texture2DSampleLevel(offsets,offsetsSampler,st,0.).rgb;
+			float2 delta = (packed.xy - packed.zz) * rect.zw * size;
+			if (featherPixels > 0.)
+			{
+				float2 border = min(uv, 1.-uv)*size;
+				delta *= smoothstep(0.,featherPixels,min(border.x,border.y));
+			}
+			if (any(abs(delta) > .01))
+				return VaCuusReadRefractedLayer(uv*size+delta,int2(w,h));
+		}
+	}
+#endif
+	return original;
+}

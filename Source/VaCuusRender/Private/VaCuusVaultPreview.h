@@ -20,7 +20,6 @@ public:
 
 protected:
 	virtual bool AdvancePreviewPose(float Seconds) override;
-	virtual void CaptureEffectOutputs() override;
 
 private:
 	void OnDocumentLoaded(UVaCuusView* View, bool bLoaded);
@@ -39,13 +38,7 @@ private:
 	TObjectPtr<class UPointLightComponent> Glint;
 
 	UPROPERTY(Transient)
-	TObjectPtr<class UVaCuusStyleSet> LensStyle;
-
-	UPROPERTY(Transient)
 	TObjectPtr<class UMaterialInstanceDynamic> Lens;
-
-	UPROPERTY(Transient)
-	TObjectPtr<class USceneCaptureComponent2D> ParticleField;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UMaterialInstanceDynamic> Shell;
