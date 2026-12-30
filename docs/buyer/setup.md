@@ -570,27 +570,42 @@ actually took, and that line is the one to read:
 LogVaCuus: Mounted bundle '<name>': 24 entries, 461881 bytes, resident buffer (...), hash <hex>
 ```
 
-**One-time wiring (three config lines + one asset):**
+### Create a project bundle
 
-1. Create the bundle asset (editor: the VaCuusBundle factory; headless:
-   `vacuus.Bundle.CreateAsset`). It saves as a marker — payload and index serialize
-   only into cooks, so the editor asset stays diffable and tiny.
-2. `Config/DefaultGame.ini`:
+1. In the Unreal Editor console, run this once with an unused asset name.
+
+   ```text
+   vacuus.Bundle.CreateAsset /Game/Bundles/MyUIBundle
+   ```
+
+   This creates `Content/Bundles/MyUIBundle.uasset` in your project. The editor saves
+   a small marker. Unreal packs the current UI files into it during cooking, so
+   after editing your UI just cook again. Keep the plugin's `DevUIBundle.uasset` in place.
+
+   **Upgrading from 2.6.0 or earlier?** Always pass the full package path on those
+   versions. The old default targeted the plugin's demo asset and could trigger a
+   “partially loaded” error. The current command defaults to the project path above
+   and leaves existing packages untouched. If you already have a bundle, skip this
+   step and use its path below.
+
+2. Merge the following settings into your project's `Config/DefaultGame.ini`.
+   The console command takes a package path ending in the asset name. The config
+   takes an object path, so the asset name appears twice.
 
    ```ini
    [/Script/UnrealEd.ProjectPackagingSettings]
-   +DirectoriesToAlwaysCook=(Path="/Game/Bundles")   ; wherever the asset lives
+   +DirectoriesToAlwaysCook=(Path="/Game/Bundles")
 
    [VaCuus]
    BundleAssetPath=/Game/Bundles/MyUIBundle.MyUIBundle
    ; bPackPluginDemos=True   ; only to ship VaCuus's own demo documents as well
    ```
 
-   **The cook-inclusion rule, and why it is loud:** `BundleAssetPath` is a config
-   soft path — the cooker never sees it, so nothing cooks the bundle unless you
-   hard-reference it or list its directory in `DirectoriesToAlwaysCook`. Forget
-   this and the cooked build logs one Error naming the path at first mount
-   (`VaCuusSubsystem.cpp` Initialize — the first place that can notice).
+   `DirectoriesToAlwaysCook` includes the bundle in the build. You can omit it
+   if another cooked asset already hard-references the bundle. `BundleAssetPath`
+   tells VaCuus which bundle to mount at startup. To check both settings, launch
+   the packaged **Development** build and look for `LogVaCuus: Mounted bundle`
+   and your asset path in the game log.
 
 3. Optional but recommended, `Config/DefaultEditor.ini`:
 
