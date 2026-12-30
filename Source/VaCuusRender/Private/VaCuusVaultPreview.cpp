@@ -45,6 +45,19 @@ static constexpr float SparkTime = .97f;
 static constexpr float HoldTime = 1.30f;
 static constexpr float FinishTime = 5.f;
 
+static FVaCuusStudioLighting VaultLighting()
+{
+	// Leave room for the brass highlights and shard flare in the SDR UI.
+	FVaCuusStudioLighting Rig;
+	Rig.bShadows = true;
+	Rig.KeyRotation = FRotator(-42, 48, 0);
+	Rig.KeyIntensity = 2.45f;
+	Rig.FillIntensity = .83f;
+	Rig.RimIntensity = 2.05f;
+	Rig.SkyIntensity = .21f;
+	return Rig;
+}
+
 #if !UE_BUILD_SHIPPING
 #if WITH_EDITOR
 static UMaterial* MakeVaultSurface()
@@ -249,7 +262,7 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 	// Enlarge both the camera rig and the subject relative to the stock
 	// world-space bursts so their bright cores stay inside the image.
 	Preview->SetWorldScale3D(FVector(3.0));
-	Preview->StudioLighting.bShadows = true;
+	Preview->StudioLighting = VaCuusVault::VaultLighting();
 	Preview->RegisterComponent();
 	// At 1080p the image occupies 1056 pixels. Supersample moving edges
 	// with the linear coverage filter in VaCuusUI.usf:39-62.
@@ -422,9 +435,8 @@ void UVaCuusVaultPreview::ResetChest()
 
 void UVaCuusVaultPreview::ChooseLight(int32 Index, bool bImmediate)
 {
-	FVaCuusStudioLighting Rig;
+	auto Rig = VaCuusVault::VaultLighting();
 	Rig.Environment = StudioLighting.Environment;
-	Rig.bShadows = true;
 	if (Index == 1)
 	{
 		Rig.KeyRotation = FRotator(-14, -4, 0);

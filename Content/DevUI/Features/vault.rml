@@ -37,7 +37,9 @@
 #subject { animation:.27s linear-in-out arrive; }
 #drag { background-color:#ffffff00; tab-index:none; }
 #help { left:915px; top:714px; width:370px; text-align:center; font-size:18px; color:#d5ecff; }
-button { text-align:center; border-radius:12px; }
+button { text-align:center; border-radius:12px; transition:background-color .19s quadratic-out, color .19s quadratic-out; }
+#stage button.pressed { background-color:#5fff9f; color:#06291e; border-color:#c3ffdc;
+    transition:background-color .06s linear-in-out, color .06s linear-in-out; }
 #open { left:98px; top:641px; width:491px; height:88px; padding-top:16px; font-size:40px;
     background-color:#ffbf54; color:#15112b; border-bottom:6px #ce692e; }
 #open:hover, #open:focus { background-color:#ffe594; }

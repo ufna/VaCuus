@@ -4,7 +4,7 @@ Use **VaCuus Scene Preview** to render an animated character, an inventory item 
 
 ## Open a reward chest
 
-Run `vacuus.Feature vault` in PIE or launch your uncooked project with UnrealEditor, `-game` and `-ExecCmds="vacuus.Feature vault"`. Run the console command again to remove the screen.
+Run `vacuus.Feature vault` in PIE or launch your uncooked project with UnrealEditor, `-game` and `-ExecCmds="vacuus.Feature vault"`. Run the console command again to remove the screen. Activating a button by mouse or keyboard highlights it in green for 680 ms. Its label shows the resulting state or the next available action.
 
 1. Try **Light** on the closed chest. Studio, Amber and Frost move and tint the key light over 0.72 seconds. Watch the brass catch the light as you rotate the chest. The preview has its own lights and reflections. Moving a light in the game level leaves the chest unchanged.
 2. Watch the moving reward cards pass behind the chest. **Hide 3D** exposes the full RML strip. **Show 3D** restores the same view. Drag across the model or use **Auto rotate**.
@@ -15,6 +15,12 @@ Run `vacuus.Feature vault` in PIE or launch your uncooked project with UnrealEdi
 The [document](../../Content/DevUI/Features/vault.rml) draws the moving reward cards first, one `unreal://vacuus-vault` image next and the controls last. The [actor](../../Source/VaCuusRender/Private/VaCuusVaultPreview.cpp) shares a single depth buffer across the meshes and particles. The UI filter samples only the group behind that image. Its centre follows the projected 3D prize. The [controls](../../Content/DevUI/Features/vault.js) release the filter when the reveal settles, when refraction is off or when the model is hidden. Rebuild the mesh data with `python3 Tools/Basecamp/vault.py`.
 
 For the full effect use the UE 5.9 editor with Niagara enabled. The housing and lid use a [Default Lit material](../../Shaders/Private/VaCuusVaultSurface.ush) with oak grain, forged iron, brass hardware and glowing coins. A small HDR cubemap supplies softbox reflections. A point light follows the plasma shard. The demo builds [transient materials](../../Shaders/Private/VaCuusVault.ush) for the shell, UI filter and sprite renderers on private copies of `SimpleExplosion`, `RadialBurst` and `FountainLightweight`. The engine assets stay unchanged. Without those templates the button reads **No Niagara**. Outside the editor build, the sample falls back to vertex colours and plain glass. The editor-only PBR, plasma and refraction graphs are transient. For a packaged game, author and cook your own materials and systems.
+
+### What refraction costs
+
+The [lens](../../Shaders/Private/VaCuusVault.ush) distorts the moving RML background. It has no access to the game camera colour buffer. On each UI replay with the filter active, the [layer renderer](../../Source/VaCuusRender/Private/VaCuusLayerPasses.cpp) draws the background once into a view-sized texture, filters it into a second texture and blends that result into the UI. Only pixels near the shard run the distortion math, but the filter and blend both cover the full view. At 1920 × 1080 with MSAA off the two additional BGRA8 surfaces total about 15.8 MiB, before driver overhead.
+
+The isolated studio has its own capture cost. **Inspect FX** holds its last frame while the cards keep moving. Toggle **Refraction** in that state to compare the two UI paths without advancing the 3D scene. The lens adds two draw calls and requires no additional scene capture or CPU readback.
 
 ## Try a rotating item
 

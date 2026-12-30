@@ -2,11 +2,23 @@
     function get(id) { return document.getElementById(id); }
     function show(id, visible) { get(id).style.setProperty('display', visible ? 'block' : 'none'); }
     function bind(id, run) {
-        get(id).addEventListener('click', run);
-        get(id).addEventListener('keydown', function (e) {
+        var button = get(id), timer;
+        // A click can start and finish in the same frame. Hold the feedback
+        // long enough to read the new label, including on keyboard activation.
+        function activate() {
+            if (run() === false) return;
+            if (timer != null) clearTimeout(timer);
+            button.classList.add('pressed');
+            timer = setTimeout(function () {
+                button.classList.remove('pressed');
+                timer = null;
+            }, 680);
+        }
+        button.addEventListener('click', activate);
+        button.addEventListener('keydown', function (e) {
             if (e.keyIdentifier === 72 || e.keyIdentifier === 1) {
                 e.preventDefault();
-                run();
+                activate();
             }
         });
     }
@@ -98,7 +110,7 @@
     bind('open', function () { chest(true); });
     bind('reset', function () { chest(false); });
     bind('fx', function () {
-        if (!available) return;
+        if (!available) return false;
         if (hidden) setHidden(false);
         effects = !effects;
         labelFX();
