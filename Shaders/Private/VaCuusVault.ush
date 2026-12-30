@@ -1,5 +1,5 @@
 // Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
-// Shared by the three transient materials in the Vault development example.
+// Shared by the transient Niagara, shell and UI materials in the Vault development example.
 #pragma once
 
 // Two scales of drifting turbulence, shared by the glass, sprites and lens.
@@ -47,10 +47,16 @@ float4 VaultShell(float3 n, float3 phase)
 	return float4(lerp(float3(.07,.65,.96),energy,amount), lerp(.25,min(.89,opacity),amount));
 }
 
+float3 VaultWaveExpansion(float2 uv, float3 phase)
+{
+	float3 plane = (uv.x-.5)*View.ViewRight + (.5-uv.y)*View.ViewUp;
+	return plane * 300. * smoothstep(0.,.65,phase.z) - View.ViewForward*75.;
+}
+
 // The engine emitters supply the moving billboards, depth and lifetime.
 // Shade the large plumes as translucent curling gas and the small ones
 // as hot motes. Sprite UVs and particle alpha both come from Niagara.
-float4 VaultParticle(float2 uv, float life, float3 phase)
+float4 VaultParticle(float2 uv, float fade, float life, float3 phase, out float2 offset)
 {
 	float2 p = uv * 2. - 1.;
 	float t = phase.z * 2.;
@@ -61,9 +67,34 @@ float4 VaultParticle(float2 uv, float life, float3 phase)
 	float heat = exp(-r*r*7.);
 	float3 tint = lerp(float3(.015,.6,2.),float3(1.65,.022,.54),.5+.5*flow.x);
 	float3 hot = float3(2.,.68,.04);
-	float3 rgb = lerp(tint * (.94+.38*heat), hot + heat*float3(1.,.51,.1), phase.x);
+	float3 rgb = lerp(tint * (.94+.38*heat), hot + heat*float3(1.,.51,.1), saturate(phase.x));
 	float alpha = lerp(.82*gas + .12*heat, saturate(heat*3.5), phase.x);
-	return float4(rgb, saturate(life*1.65)*alpha*edge);
+
+	// Sprite UVs and normalized Niagara age drive both passes. DistortionCommon.ush:72-83
+	// applies a view-size and FOV multiplier to the native RM_2DOffset input.
+	float2 warp = VaultFlow(p*1.2, life*5.+t*.4);
+	float2 delta = (-p + .42*warp) * edge * phase.y * saturate(fade*2.)
+		* (phase.x > .5 ? .00085 : .004);
+	if (phase.x > 1.5)
+	{
+		float wave = sin(17.*r - life*6.2831853 + flow.x*2.1);
+		float envelope = smoothstep(.1,.45,r) * (1.-smoothstep(.76,1.,r));
+		delta = ((-.048*p + .021*flow + .028*float2(p.y,-p.x)*flow.y) * envelope
+			+ p*wave*.014*edge) * phase.y * saturate(fade*2.);
+		float rim = exp(-abs(r - .70 + .05*flow.x)*65.);
+		rgb = lerp(float3(.025,.88,1.9),float3(1.7,.1,.76),saturate(.5+.5*flow.x));
+		alpha = .42*rim*(1.-smoothstep(3.35,4.35,phase.z));
+	}
+	offset = delta * float2(1.,-1.) / (.00023 * View.ViewSizeAndInvSize.x * View.ViewToClip[0][0]);
+	if ((View.PostVolumeUserFlags & 1) != 0)
+	{
+		// With zero alpha, AlphaComposite adds overlapping offsets. Encode both
+		// signs even on paths that clamp negative emissive output.
+		float bias = max(abs(delta.x),abs(delta.y));
+		return float4(delta + bias, bias, 0.);
+	}
+	float opacity = saturate(fade*1.65)*alpha*edge;
+	return float4(rgb*opacity, opacity);
 }
 
 #if defined(VACUUS_LAYER_INPUT)
@@ -80,40 +111,30 @@ float3 VaultRead(float2 pixel, int2 size)
 }
 #endif
 
-// An element filter receives the full UI canvas. A backdrop filter receives
-// only the rectangle behind #world-lens in vault.rml, before the UI composite.
-float4 VaultLens(float2 uv, float3 original, float3 phase)
+// Map the design rectangle of #subject to the field captured from the same
+// Niagara components. A transparent part of the preview transmits the warped UI.
+float4 VaultLens(float2 uv, float3 original, float3 phase, Texture2D offsets, SamplerState offsetsSampler)
 {
 #if defined(VACUUS_LAYER_INPUT)
-	if (VaCuusLayerKind != 0 && phase.z > 0.)
+	if (VaCuusLayerKind != 0 && phase.y > 0.)
 	{
 		uint w,h;
 		VaCuusLayerInput.GetDimensions(w,h);
 		float2 size = float2(w,h);
 		bool world = VaCuusLayerKind != 1;
 		float2 extent = world ? float2(640.,650.) : float2(1600.,900.);
-		float2 offset = world ? float2(780.,0.) : float2(0.,0.);
+		float2 origin = world ? float2(780.,0.) : float2(0.,0.);
 		float k = min(size.x/extent.x,size.y/extent.y);
-		float2 centre = (size-extent*k)*.5 + (phase.xy-offset)*k;
-		float2 p = (uv*size-centre)/(178.*k);
-		float r = length(p);
-		[branch] if (r < 1.64)
+		float2 design = (uv*size - (size-extent*k)*.5) / k + origin;
+		float2 st = (design-float2(660.,-25.))/880.;
+		if (all(st >= 0.) && all(st <= 1.))
 		{
-			float t = phase.z * 1.65;
-			float2 flow = VaultFlow(p*float2(1.,-1.),t);
-			float edge = 1.-smoothstep(.7,1.55,r);
-			float lens = 1.-smoothstep(.35,1.15,r);
-			float wave = sin(17.*r - t*4. + flow.x*2.1);
-			float2 delta = (-p*(78.*lens + wave*18.*edge) + flow*18.*edge
-				+ float2(p.y,-p.x)*32.*edge*flow.y)*k*smoothstep(.43,1.1,phase.z)*(1.-smoothstep(4.,5.,phase.z));
-			// A displaced edge must return to the undistorted world at the crop boundary.
+			float3 packed = Texture2DSampleLevel(offsets,offsetsSampler,st,0.).rgb;
+			float2 delta = (packed.xy - packed.zz) * 880. * k;
 			float2 border = min(uv, 1.-uv)*size;
 			if (world) delta *= smoothstep(0.,24.*k,min(border.x,border.y));
-			float2 src = uv*size+delta;
-			float3 col = VaultRead(src,int2(w,h));
-			col.r = VaultRead(src+.083*delta,int2(w,h)).r;
-			col.b = VaultRead(src-.083*delta,int2(w,h)).b;
-			return float4(col,1.);
+			if (any(abs(delta) > .01))
+				return float4(VaultRead(uv*size+delta,int2(w,h)),1.);
 		}
 	}
 #endif

@@ -20,6 +20,8 @@
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionParticleColor.h"
+#include "Materials/MaterialExpressionParticleRelativeTime.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionPixelNormalWS.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
@@ -31,6 +33,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
@@ -125,6 +128,7 @@ namespace VaCuusVault
 static const FRotator Front(13, 30, 0);
 static constexpr float BurstTime = .35f;
 static constexpr float SparkTime = .97f;
+static constexpr float WaveTime = .59f;
 static constexpr float HoldTime = 1.30f;
 static constexpr float FinishTime = 5.f;
 
@@ -187,11 +191,11 @@ static UMaterial* MakeVaultSurface()
 	return M;
 }
 
-enum class EPlasmaPass { Shell, Sprite, Lens };
+enum class EPlasmaPass { Shell, Sprite, Ripple, Lens };
 
 // Author transient graphs so the source distribution does not need binary
 // material packages saved with a newer version of the editor than the game.
-static UMaterial* MakeMaterial(EPlasmaPass Pass)
+static UMaterial* MakeMaterial(EPlasmaPass Pass, UTextureRenderTarget2D* Field = nullptr)
 {
 	auto* M = NewObject<UMaterial>(GetTransientPackage(), NAME_None, RF_Transient);
 	M->BlendMode = BLEND_Translucent;
@@ -203,7 +207,12 @@ static UMaterial* MakeMaterial(EPlasmaPass Pass)
 	{
 		M->SetShadingModel(MSM_Unlit);
 		M->TranslucencyPass = MTP_BeforeDOF;
-		if (Pass == EPlasmaPass::Sprite) M->SetUsageByFlag(MATUSAGE_NiagaraSprites, true);
+		if (Pass == EPlasmaPass::Sprite || Pass == EPlasmaPass::Ripple)
+		{
+			M->SetUsageByFlag(MATUSAGE_NiagaraSprites, true);
+			M->BlendMode = BLEND_AlphaComposite;
+			M->RefractionMethod = RM_2DOffset;
+		}
 	}
 	const auto Add = [M](UMaterialExpression* Node)
 	{
@@ -232,16 +241,43 @@ static UMaterial* MakeMaterial(EPlasmaPass Pass)
 	}
 	else
 	{
-		Input(TEXT("Coords"), NewObject<UMaterialExpressionTextureCoordinate>(M));
-		if (Pass == EPlasmaPass::Sprite)
+		auto* Coords = NewObject<UMaterialExpressionTextureCoordinate>(M);
+		Input(TEXT("Coords"), Coords);
+		if (Pass == EPlasmaPass::Sprite || Pass == EPlasmaPass::Ripple)
 		{
 			Input(TEXT("Fade"), NewObject<UMaterialExpressionParticleColor>(M), 4);
-			Shader->Code = TEXT("return VaultParticle(Coords,Fade,Phase);");
+			Input(TEXT("Life"), NewObject<UMaterialExpressionParticleRelativeTime>(M));
+			FCustomOutput& Offset = Shader->AdditionalOutputs.AddDefaulted_GetRef();
+			Offset.OutputName = TEXT("RefractionUV");
+			Offset.OutputType = CMOT_Float2;
+			Shader->Code = TEXT("return VaultParticle(Coords,Fade,Life,Phase,RefractionUV);");
+			Shader->RebuildOutputs();
+			M->GetEditorOnlyData()->Refraction.Connect(1, Shader);
+			if (Pass == EPlasmaPass::Ripple)
+			{
+				auto* Expand = NewObject<UMaterialExpressionCustom>(M);
+				Add(Expand);
+				Expand->OutputType = CMOT_Float3;
+				Expand->Inputs.SetNum(2);
+				Expand->Inputs[0].InputName = TEXT("Coords");
+				Expand->Inputs[0].Input.Connect(0, Coords);
+				Expand->Inputs[1].InputName = TEXT("Phase");
+				Expand->Inputs[1].Input.Connect(0, Phase);
+				// Grow the wave in the sprite plane and place it in front of the rising prize.
+				Expand->IncludeFilePaths = Shader->IncludeFilePaths;
+				Expand->Code = TEXT("return VaultWaveExpansion(Coords,Phase);");
+				M->GetEditorOnlyData()->WorldPositionOffset.Connect(0, Expand);
+			}
 		}
 		else
 		{
 			Input(TEXT("BaseRGB"), NewObject<UMaterialExpressionVertexColor>(M));
-			Shader->Code = TEXT("return VaultLens(Coords,BaseRGB,Phase);");
+			auto* Texture = NewObject<UMaterialExpressionTextureObjectParameter>(M);
+			Texture->ParameterName = TEXT("NiagaraOffsets");
+			Texture->Texture = Field;
+			Texture->SamplerType = SAMPLERTYPE_LinearColor;
+			Input(TEXT("Offsets"), Texture);
+			Shader->Code = TEXT("return VaultLens(Coords,BaseRGB,Phase,Offsets,OffsetsSampler);");
 		}
 	}
 	auto* RGB = NewObject<UMaterialExpressionComponentMask>(M);
@@ -378,10 +414,39 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View, EVaCuusVaul
 		Preview->Glint->SetAttenuationRadius(480.f);
 		Preview->Glint->RegisterComponent();
 		auto* ParticleMaterial = MakeMaterial(EPlasmaPass::Sprite);
+		Preview->Ripple = UMaterialInstanceDynamic::Create(MakeMaterial(EPlasmaPass::Ripple), Preview);
 		Preview->Mist = UMaterialInstanceDynamic::Create(ParticleMaterial, Preview);
 		Preview->Embers = UMaterialInstanceDynamic::Create(ParticleMaterial, Preview);
 		Preview->Shell = UMaterialInstanceDynamic::Create(MakeMaterial(EPlasmaPass::Shell), Preview);
-		Preview->Lens = UMaterialInstanceDynamic::Create(MakeMaterial(EPlasmaPass::Lens), Preview);
+		auto* Field = NewObject<UTextureRenderTarget2D>(Preview, NAME_None, RF_Transient);
+		Field->ClearColor = FLinearColor::Black;
+		Field->Filter = TF_Bilinear;
+		Field->InitCustomFormat(384, 384, PF_FloatRGBA, true);
+		Field->UpdateResourceImmediate();
+		auto* Camera = Preview->GetPreviewCameraComponent();
+		auto* Vectors = NewObject<USceneCaptureComponent2D>(Camera->GetOwner(), NAME_None, RF_Transient);
+		Vectors->SetupAttachment(Camera);
+		Vectors->TextureTarget = Field;
+		Vectors->CaptureSource = SCS_SceneColorHDR;
+		Vectors->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
+		Vectors->bCaptureEveryFrame = Vectors->bCaptureOnMovement = false;
+		// SceneCaptureRendering.cpp:843 and SceneRendering.cpp:1766 route this
+		// per-view bit to the sprite shader without swapping materials or simulating twice.
+		Vectors->PostProcessSettings.bOverride_UserFlags = true;
+		Vectors->PostProcessSettings.UserFlags = 1;
+		Vectors->PostProcessBlendWeight = 1.f;
+		auto MaskFlags = Camera->GetShowFlagSettings();
+		for (const TCHAR* Name : {TEXT("Refraction"), TEXT("Lighting"), TEXT("DynamicShadows"),
+			 TEXT("SkyLighting"), TEXT("PostProcessing"), TEXT("ScreenSpaceReflections"), TEXT("AntiAliasing")})
+		{
+			auto& Setting = MaskFlags.AddDefaulted_GetRef();
+			Setting.ShowFlagName = Name;
+			Setting.Enabled = false;
+		}
+		Vectors->SetShowFlagSettings(MaskFlags);
+		Vectors->RegisterComponent();
+		Preview->ParticleField = Vectors;
+		Preview->Lens = UMaterialInstanceDynamic::Create(MakeMaterial(EPlasmaPass::Lens, Field), Preview);
 		Preview->LensStyle = NewObject<UVaCuusStyleSet>(Preview);
 		Preview->LensStyle->Materials.Add(TEXT("vault-lens"), Preview->Lens);
 		FVaCuusStyleRegistry::RegisterStyleSet(Preview->LensStyle);
@@ -439,6 +504,7 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View, EVaCuusVaul
 	Preview->VaultView = View;
 	Preview->SetPreviewRotation(VaCuusVault::Front);
 	Preview->BindPreviewImage(View, 47, TEXT("inspect"));
+	if (Preview->Ripple) Preview->Wave = VaCuusVault::CreateBurst(Preview, TEXT("MinimalLightweight"), Preview->Ripple);
 	Preview->Burst = VaCuusVault::CreateBurst(Preview, TEXT("SimpleExplosion"), Preview->Mist);
 	Preview->Sparks = VaCuusVault::CreateBurst(Preview, TEXT("RadialBurst"), Preview->Embers);
 	Preview->Fountain = VaCuusVault::CreateBurst(Preview, TEXT("FountainLightweight"), Preview->Embers);
@@ -458,7 +524,7 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 	ChooseLight(0, true);
 	DegreesPerSecond = 0;
 	SetPreviewRotation(VaCuusVault::Front);
-	bEffects = Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid();
+	bEffects = Wave.IsValid() || Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid();
 	if (const auto* Thread = FVaCuusModule::Get().GetUIThread(); Thread && Thread->HasScriptHost())
 	{
 		if (Strip) Strip->ShowRewards(true);
@@ -467,7 +533,12 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 			Fjord->SetNight(false);
 		}
 		const auto* HDR = IConsoleManager::Get().FindConsoleVariable(TEXT("r.HDR.EnableHDROutput"));
-		const bool bLensAvailable = Lens && (!bOverWorld || !HDR || !HDR->GetInt());
+		const auto* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("r.RefractionQuality"));
+		const auto* Disabled = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DisableDistortion"));
+		// Keep both paths in sync with DistortionRendering.cpp:311-318.
+		const bool bLensAvailable = Lens && bEffects && (!bOverWorld || !HDR || !HDR->GetInt()) &&
+			(!Quality || Quality->GetInt() > 0) && (!Disabled || !Disabled->GetInt());
+		bRefraction = bLensAvailable;
 		View->CallJs(TEXT("vacuus.vaultReady"), {FVaCuusJsValue::MakeBool(bEffects),
 			FVaCuusJsValue::MakeBool(bLensAvailable), FVaCuusJsValue::MakeBool(bOverWorld),
 			FVaCuusJsValue::MakeBool(Fjord.IsValid()), FVaCuusJsValue::MakeBool(Shell != nullptr),
@@ -489,12 +560,15 @@ void UVaCuusVaultPreview::OnUnregister()
 	VaultView.Reset();
 	if (LensStyle) FVaCuusStyleRegistry::UnregisterStyleSet(LensStyle);
 	LensStyle = nullptr;
+	if (IsValid(ParticleField)) ParticleField->DestroyComponent();
+	ParticleField = nullptr;
 	StopBurst();
 	Glint = nullptr;
-	for (auto* FX : {Burst.Get(), Sparks.Get(), Fountain.Get()})
+	for (auto* FX : {Wave.Get(), Burst.Get(), Sparks.Get(), Fountain.Get()})
 	{
 		if (FX) FX->DestroyComponent();
 	}
+	Wave.Reset();
 	Fountain.Reset();
 	Burst.Reset();
 	Sparks.Reset();
@@ -503,7 +577,7 @@ void UVaCuusVaultPreview::OnUnregister()
 
 void UVaCuusVaultPreview::StopBurst()
 {
-	for (auto* FX : {Burst.Get(), Sparks.Get(), Fountain.Get()})
+	for (auto* FX : {Wave.Get(), Burst.Get(), Sparks.Get(), Fountain.Get()})
 	{
 		if (!FX) continue;
 		FX->DeactivateImmediate();
@@ -516,7 +590,7 @@ void UVaCuusVaultPreview::SetHeld(bool bHeld)
 	// A paused simulation and the cached image can survive any number of
 	// background changes. The next live frame continues at the same age.
 	SetComponentTickEnabled(!bHeld);
-	for (auto* FX : {Burst.Get(), Sparks.Get(), Fountain.Get()})
+	for (auto* FX : {Wave.Get(), Burst.Get(), Sparks.Get(), Fountain.Get()})
 	{
 		if (!FX) continue;
 		UFunction* Setter = FX->FindFunction(TEXT("SetPaused"));
@@ -623,17 +697,18 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 		}
 		else if (Field.Key == TEXT("fx"))
 		{
-			bEffects = Field.Value.bBool && (Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid());
+			bEffects = Field.Value.bBool && (Wave.IsValid() || Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid());
 			// While inspecting, keep the same particles paused for A/B comparison.
 			if (bInspect)
 			{
-				for (auto* FX : {Burst.Get(), Sparks.Get(), Fountain.Get()})
+				for (auto* FX : {Wave.Get(), Burst.Get(), Sparks.Get(), Fountain.Get()})
 				{
 					if (FX) FX->SetVisibility(bEffects);
 				}
 				SetComponentTickEnabled(true);
 			}
 			else if (!bEffects) StopBurst();
+			UpdatePlasma();
 			RefreshPreview();
 		}
 		else if (Field.Key == TEXT("plasma"))
@@ -665,7 +740,12 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 				if (!bInspect || Age < VaCuusVault::HoldTime) SetHeld(bHideScene);
 				else SetComponentTickEnabled(!bHideScene && LightBlend < 1.f);
 			}
-			else bRefraction = Field.Value.bBool;
+			else
+			{
+				bRefraction = Field.Value.bBool;
+				if (bInspect && !bHideScene) SetComponentTickEnabled(true);
+				RefreshPreview();
+			}
 			UpdatePlasma();
 		}
 		else if (Field.Key == TEXT("front"))
@@ -676,27 +756,43 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 	}
 }
 
+void UVaCuusVaultPreview::CaptureEffectOutputs()
+{
+	check(IsInGameThread());
+	if (!ParticleField || !GetPreviewCameraComponent()->ShowFlags.Refraction) return;
+
+	// Same particles, camera and simulation time. Only the sprite renderers write this
+	// target. The level, studio meshes, lights and HUD are absent from this pass.
+	const auto* Camera = GetPreviewCameraComponent();
+	ParticleField->FOVAngle = Camera->FOVAngle;
+	ParticleField->ClearShowOnlyComponents();
+	for (auto* FX : {Wave.Get(), Burst.Get(), Sparks.Get(), Fountain.Get()})
+	{
+		if (FX && Camera->ShowOnlyComponents.Contains(FX)) ParticleField->ShowOnlyComponent(FX);
+	}
+	ParticleField->CaptureScene();
+}
+
 void UVaCuusVaultPreview::UpdatePlasma()
 {
 	const float Energy = bOpen ? FMath::SmoothStep(.35f, .9f, Age) * (1.f - FMath::SmoothStep(4.f, 5.f, Age)) : 0.f;
 	if (Shell) Shell->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(bPlasma ? Energy : 0.f, 0, Age));
-	if (Mist) Mist->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(0, 0, Age));
-	if (Embers) Embers->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(1, 0, Age));
+	const float Strength = bRefraction && bEffects && !bHideScene ? Energy : 0.f;
+	if (auto* Camera = GetPreviewCameraComponent()) Camera->ShowFlags.SetRefraction(Strength > 0);
+	if (Ripple) Ripple->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(2, Strength, Age - VaCuusVault::WaveTime));
+	if (Mist) Mist->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(0, Strength, Age));
+	if (Embers) Embers->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(1, Strength, Age));
 	if (!Lens) return;
 
-	// Project the shard into the 1600 x 900 design canvas. The capture has
-	// a square 200-unit image plane 300 units from the camera.
+	// Only the studio light follows the crystal. The particles supply the distortion.
 	const FVector P = ItemRotation.RotateVector(GetPreviewEquipment(TEXT("prize"))->GetRelativeLocation());
-	const float Scale = 880.f * CameraZoom * 1.5f / (300.f + P.X);
 	if (Glint)
 	{
 		Glint->SetRelativeLocation(P + FVector(-12, 0, 7));
 		Glint->SetLightColor(FLinearColor(.45f + .17f * FMath::Sin(2.f * Age), .38f, 1.f));
 		Glint->SetIntensity(bPlasma ? Energy * 4.f : 0.f);
 	}
-	const float Time = bRefraction && !bHideScene && Energy > 0 ? Age : 0.f;
-	Lens->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(1100 + (P.Y - CameraOffset.X) * Scale,
-		415 - (P.Z - CameraOffset.Y) * Scale, Time));
+	Lens->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(0, Strength, Age));
 }
 
 bool UVaCuusVaultPreview::AdvancePreviewPose(float Seconds)
@@ -739,6 +835,7 @@ bool UVaCuusVaultPreview::AdvancePreviewPose(float Seconds)
 			FX->Activate(true);
 		}
 	};
+	Fire(Wave.Get(), WaveTime, FVector2D(.405, .282));
 	Fire(Burst.Get(), BurstTime, FVector2D(.5, .54));
 	Fire(Sparks.Get(), SparkTime, FVector2D(.46, .32));
 	Fire(Fountain.Get(), .58f, FVector2D(.50, .51));

@@ -19,7 +19,7 @@ def capture(editor, project, direct):
         "vacuus.Click layer 3.3", "vacuus.M5Glass.Shot 4.2", "vacuus.M5Glass.Shot 5.1",
         "vacuus.Click layer 5.5", "vacuus.Click ribbon 5.9", "vacuus.M5Glass.Shot 8.8",
         "vacuus.Click background 9", "vacuus.M5Glass.Shot 12.8",
-        "vacuus.Click inspect 13", "vacuus.Click fx 15.1", "vacuus.Click plasma 15.4",
+        "vacuus.Click inspect 13", "vacuus.Click plasma 15.4",
         "vacuus.M5Glass.Shot 16.6",
     ]
     if direct:
@@ -31,12 +31,18 @@ def capture(editor, project, direct):
         "vacuus.Click lens 24.6", "vacuus.M5Glass.Shot 26",
         "vacuus.Click lens 26.4", "vacuus.M5Glass.Shot 27.8",
     ]
+    if not direct:
+        commands.append("vacuus.Click lens 28")
+    commands += [
+        "vacuus.Click fx 29", "vacuus.M5Glass.Shot 30.2",
+        "vacuus.Click fx 30.5", "vacuus.M5Glass.Shot 31.7",
+    ]
     with tempfile.TemporaryDirectory(prefix="vault-world-") as tmp:
         log = Path(tmp) / "game.log"
         subprocess.run([
             str(editor.resolve()), str(project.resolve()), "/Engine/Maps/Entry", "-game",
             "-RenderOffscreen", "-ForceRes", "-ResX=1600", "-ResY=900", "-benchmark",
-            "-fps=60", "-benchmarkseconds=29", "-unattended", "-nosplash", "-nosound",
+            "-fps=60", "-benchmarkseconds=33", "-unattended", "-nosplash", "-nosound",
             "-nosaveconfig", "-NoAutoSave", "-NoAnalytics", "-NoP4", "-NoLiveCoding",
             "-NoAssetRegistryCacheWrite", "-SaveToUserDir", "-stdout",
             "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False",
@@ -51,8 +57,8 @@ def capture(editor, project, direct):
         if "through a bounded copy pass" not in text and not (direct and "DIRECTLY as an SRV" in text):
             raise RuntimeError("Missing or unexpected backdrop path")
         shots = sorted(Path(tmp).rglob("ScreenShot*.png"))
-        if len(shots) != 13:
-            raise RuntimeError(f"Expected thirteen screenshots, got {len(shots)}")
+        if len(shots) != 15:
+            raise RuntimeError(f"Expected fifteen screenshots, got {len(shots)}")
         return [np.asarray(Image.open(p).convert("RGB"), dtype=np.int16) for p in shots]
 
 
@@ -120,9 +126,21 @@ def compare(normal, fallback):
         if straight_border(off[i]) < 45 or straight_border(on[i]) > 25:
             raise RuntimeError(f"Reward strip should bend with the world at frame {i}")
 
+    # Freeze the simulation but leave the camera and cards running. Compare
+    # the opaque panel of the lid, away from the moving world and card edges.
+    lid = np.s_[210:352, 1055:1170]
+    for frames in (normal, fallback):
+        if changed(frames[10][lid], frames[11][lid]).mean() < .08:
+            raise RuntimeError("Niagara did not refract the wooden lid")
+        if changed(frames[10][lid], frames[12][lid]).mean() > .01:
+            raise RuntimeError("Toggling refraction advanced the held simulation")
+        if straight_border(frames[13]) < 45 or straight_border(frames[14]) > 25:
+            raise RuntimeError("Refraction should disappear with Niagara and return with the particles")
+
     # Frames 6 and 9 match. At 7 and 8 only one run has the lens enabled.
     # Comparing different times in one run would also measure parallax.
-    shell = np.s_[145:290, 850:1035]
+    # Sample the left flank of the wave, away from the randomized spark burst.
+    shell = np.s_[145:290, 805:915]
     outside = np.s_[145:650, 540:770]
     for i in (6, 7, 8, 9):
         a, b = normal[i], fallback[i]
@@ -144,4 +162,4 @@ if __name__ == "__main__":
     verify(normal)
     verify(fallback)
     compare(normal, fallback)
-    print("Fixed reward row, moving camera, world lighting, world and UI refraction and fallback passed")
+    print("Reward strip, camera, lighting and Niagara refraction of the lid, world and UI passed on both paths")

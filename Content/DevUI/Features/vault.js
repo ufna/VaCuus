@@ -26,7 +26,7 @@
     var hidden = false, lens = true, plasma = true, hasLens = false, playing = false, opened = false;
     var hasParticles = false, live = false, fjord = false, night = false;
     function updateLens() {
-        var material = hasLens && playing && lens && !hidden ? 'material(vault-lens)' : 'none';
+        var material = hasLens && effects && playing && lens && !hidden ? 'material(vault-lens)' : 'none';
         if (live) get('world-lens').style.setProperty('backdrop-filter', material);
         else get('underlay').style.setProperty('filter', material);
     }
@@ -49,11 +49,16 @@
         show('drag', !hidden);
     }
     bind('layer', function () { setHidden(!hidden); });
+    function labelLens() {
+        get('lens').innerRML = effects ? 'REFRACTION    /    ' + (lens ? 'ON' : 'OFF') : 'NEEDS NIAGARA';
+    }
     bind('lens', function () {
+        if (!effects) return false;
+        if (hidden) setHidden(false);
         lens = !lens;
         updateLens();
         vacuus.emit('vault', { refraction: lens });
-        get('lens').innerRML = 'REFRACTION    /    ' + (lens ? 'ON' : 'OFF');
+        labelLens();
     });
     bind('plasma', function () {
         if (hidden) setHidden(false);
@@ -64,6 +69,7 @@
     });
     var backgrounds = ['NIGHT', 'DAWN', 'GRID'];
     function labelFX() {
+        labelLens();
         get('fx').innerRML = available ? 'NIAGARA    /    ' + (effects ? 'ON' : 'OFF') : 'NO NIAGARA';
     }
     vacuus.vaultReady = function (ready, refracts, overWorld, hasFjord, hasShell, hasStrip) {
@@ -129,6 +135,7 @@
         effects = !effects;
         labelFX();
         vacuus.emit('vault', { fx: effects });
+        updateLens();
         if (!effects && !inspecting) hasParticles = false;
         if (effects && !hasParticles && opened) chest(true, inspecting);
     });

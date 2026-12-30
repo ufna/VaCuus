@@ -230,6 +230,9 @@ protected:
 	/** Runs at capture cadence after the visibility check. Return true after changing an articulated subject. */
 	virtual bool AdvancePreviewPose(float Seconds) { return false; }
 
+	/** Sample additional effect outputs from the same studio tick, before publishing the image. */
+	virtual void CaptureEffectOutputs() {}
+
 private:
 	friend class UVaCuusPartyPreviewComponent;
 	// Party members have independent subjects but borrow the group's show-only camera.

@@ -1956,9 +1956,9 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 		if (!RunFrames(*Thread, 3)) return false;
 		View->PollStatus();
 		Send(TEXT("inspect"), true);
-		Tick(.6f);
-		Tick(.5f);
-		Tick(.3f);
+		// Niagara's looping wave lives for one second. Step the reveal at game
+		// cadence so its first particle is still alive at the inspection pose.
+		for (int32 Frame = 0; Frame < 80; ++Frame) Tick(1.f / 60.f);
 		auto ReadLayer = [&]()
 		{
 			Tick(.01f);
@@ -1987,9 +1987,25 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 				else ++Changed;
 			}
 		}
-		TestTrue(TEXT("The lens displaces the background under the shard"), Changed > 1000);
+		TestTrue(TEXT("Niagara displaces the background under the shard"), Changed > 1000);
 		TestEqual(TEXT("Distant controls are untouched"), Outside, 0);
-		TestEqual(TEXT("Lens comparison does not recapture the scene"), Vault->GetCaptureCount(), Paused);
+		TestEqual(TEXT("One redraw updates native refraction on a held frame"), Vault->GetCaptureCount(), Paused + 1);
+		// Leave both effect switches on. Suppress the actual Niagara renderers
+		// so an independent screen-space distortion would fail this check.
+		Send(TEXT("refraction"), true);
+		for (auto* System : Systems) System->SetVisibility(false);
+		const auto WithoutParticles = ReadLayer();
+		if (!TestTrue(TEXT("Read layer with no particles"), WithoutParticles.bRead && WithoutParticles.Size == Straight.Size)) return false;
+		int32 Residual = 0;
+		for (int32 Y = 0; Y < 450; ++Y)
+		{
+			for (int32 X = 0; X < 800; ++X)
+			{
+				if (FMath::Abs(int32(WithoutParticles.At(X,Y).R) - int32(Straight.At(X,Y).R)) >= 32) ++Residual;
+			}
+		}
+		AddInfo(FString::Printf(TEXT("Niagara displaced %d stripe pixels, %d without particles"), Changed, Residual));
+		TestEqual(TEXT("No independent lens survives disabling Niagara"), Residual, 0);
 	}
 #endif
 	return true;

@@ -20,6 +20,7 @@ public:
 
 protected:
 	virtual bool AdvancePreviewPose(float Seconds) override;
+	virtual void CaptureEffectOutputs() override;
 
 private:
 	void OnDocumentLoaded(UVaCuusView* View, bool bLoaded);
@@ -44,7 +45,13 @@ private:
 	TObjectPtr<class UMaterialInstanceDynamic> Lens;
 
 	UPROPERTY(Transient)
+	TObjectPtr<class USceneCaptureComponent2D> ParticleField;
+
+	UPROPERTY(Transient)
 	TObjectPtr<class UMaterialInstanceDynamic> Shell;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> Ripple;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UMaterialInstanceDynamic> Mist;
@@ -59,6 +66,7 @@ private:
 	TSharedPtr<class SVaCuusVaultStrip> Strip;
 	bool bOverWorld = false;
 	TWeakObjectPtr<UVaCuusView> VaultView;
+	TWeakObjectPtr<UFXSystemComponent> Wave;
 	TWeakObjectPtr<UFXSystemComponent> Burst;
 	TWeakObjectPtr<UFXSystemComponent> Sparks;
 	TWeakObjectPtr<UFXSystemComponent> Fountain;

@@ -636,6 +636,7 @@ void UVaCuusScenePreviewComponent::CapturePreview(float Seconds)
 	if (FApp::CanEverRender())
 	{
 		Camera->CaptureScene();
+		CaptureEffectOutputs();
 	}
 	FVaCuusTextureRegistry::MarkTextureDirty(TextureKey);
 	++CaptureCount;
