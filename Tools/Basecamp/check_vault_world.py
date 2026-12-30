@@ -139,18 +139,23 @@ def compare(normal, fallback):
 
     # Frames 6 and 9 match. At 7 and 8 only one run has the lens enabled.
     # Comparing different times in one run would also measure parallax.
-    # Sample the left flank of the wave, away from the randomized spark burst.
-    shell = np.s_[145:290, 805:915]
+    # On a 1600 x 900 capture, bright sparks can reach x=855. Their positions
+    # differ even between two direct reads at the same benchmark frame. Sample
+    # the outer wave where it bends only the ridge. Keep the full region when
+    # the chest and particles are hidden so stale pixels still fail the test.
+    wave = np.s_[145:290, 805:845]
+    hidden = np.s_[145:290, 805:915]
     outside = np.s_[145:650, 540:770]
     for i in (6, 7, 8, 9):
         a, b = normal[i], fallback[i]
         if changed(a[outside], b[outside]).mean() > .01:
             raise RuntimeError(f"Different camera paths or displacement outside the lens at frame {i}")
-        refraction = changed(a[shell], b[shell])
+        region = hidden if i == 9 else wave
+        refraction = changed(a[region], b[region])
         if i in (7, 8) and refraction.sum() < 1500:
             raise RuntimeError("Missing world refraction")
         if i in (6, 9) and refraction.mean() > .02:
-            raise RuntimeError("The bounded copy or lens removal changed the world")
+            raise RuntimeError(f"Unexpected world difference at frame {i}: {refraction.sum()} of {refraction.size} pixels")
 
 
 if __name__ == "__main__":
