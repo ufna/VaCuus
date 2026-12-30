@@ -26,6 +26,7 @@ function card(file, alt) {
 const productCard = card('og.jpg', 'VaCuus AI-first game UI for Unreal Engine 5, with the Northbound climber and inventory.')
 const showcaseCard = card('northbound/share.jpg', 'Play Northbound, the VaCuus demo where a cable car climbs through snow-covered peaks.')
 
+const vaultCard = card('northbound/aurora-vault.jpg', 'Niagara refracts a 3D treasure chest and the reward icons above a mountain fjord.')
 const expeditionCard = card('northbound/expedition.jpg', 'Northbound Expedition, the VaCuus UI plugin demo running in Unreal Engine 5 on the web.')
 
 export default defineConfig({
@@ -57,7 +58,11 @@ export default defineConfig({
   transformHead: ({ pageData }) => {
     const path = pageData.relativePath.replace(/(?:index)?\.md$/, '')
     const url = 'https://vacuus.ufna.dev/' + path
-    const image = path === 'showcase' ? showcaseCard : path === 'docs/expedition' ? expeditionCard : productCard
+    const image = {
+      showcase: showcaseCard,
+      'docs/expedition': expeditionCard,
+      'docs/scene-integration': vaultCard
+    }[path] || productCard
     const title = `VaCuus — ${pageData.title}`
     const description = pageData.description || 'Documentation for the VaCuus UI plugin for Unreal Engine.'
     return [

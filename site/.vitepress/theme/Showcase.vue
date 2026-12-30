@@ -1,5 +1,6 @@
 <script setup>
 import { inject } from 'vue'
+import AuroraVault from './AuroraVault.vue'
 import Expedition from './Expedition.vue'
 import CaptureGrid from './CaptureGrid.vue'
 import Icon from './Icon.vue'
@@ -22,6 +23,7 @@ const open = inject('openMedia')
       <span><Icon name="play" :size="28"/></span>
     </button>
   </section>
+  <AuroraVault />
   <Expedition />
   <section id="features" class="wrap block gallery all-shots">
     <div class="micro kicker">Unreal Engine 5.9 / Feature demos</div>

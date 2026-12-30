@@ -75,6 +75,7 @@ upload the PNG separately under Settings → General → Social preview.
 | File | What | Made by |
 | --- | --- | --- |
 | `threads.svg` | one UI frame across the three threads | hand-written; restates CLAUDE.md "Architecture Overview" |
+| `vault.webp` | Niagara refraction over the reward strip | Frame at 3.53 seconds of `site/public/northbound/aurora-vault.mp4`, also used for the site poster |
 | `refhud.webp` | the hero, full frame | `Tools/gen_readme_shots.sh` |
 | `m2demo.webp`, `world.webp`, `glass.webp`, `deco.webp`, `vectors.webp` | full-frame previews | `Tools/gen_readme_shots.sh` |
 | `material-box.webp` | full material lab with nine-slice comparison | `Tools/gen_readme_shots.sh` |

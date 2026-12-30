@@ -23,6 +23,7 @@
 
 <p align="center">
   <a href="docs/buyer/setup.md">Get started</a> &nbsp;|&nbsp;
+  <a href="#niagara-in-the-ui">3D &amp; Niagara</a> &nbsp;|&nbsp;
   <a href="docs/buyer/native-materials.md">Unreal materials</a> &nbsp;|&nbsp;
   <a href="#features">Features</a> &nbsp;|&nbsp;
   <a href="#measured-not-promised">Performance</a> &nbsp;|&nbsp;
@@ -60,6 +61,16 @@ document can be a full-screen HUD or a panel on a quad in the world.
 > Android and iOS, with consoles on request. [WebGPU on UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59)
 > is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
+
+## Niagara in the UI
+
+Open a 3D chest above a scrolling reward bar. The same Niagara particles refract the lid, the icons and the game world behind them. The chest has its own lights, so it stays readable when night falls in the level.
+
+[![Aurora Vault in Unreal Engine 5.9. A blue crystal rises from a chest as a Niagara wave bends the reward bar and the fjord. Download the full English video.](docs/marketing/readme/vault.webp)](https://raw.githubusercontent.com/ufna/VaCuus/master/site/public/northbound/aurora-vault.mp4)
+
+[Download the English video (37 seconds, 1080p60)](https://raw.githubusercontent.com/ufna/VaCuus/master/site/public/northbound/aurora-vault.mp4) / [Connect your own Niagara effect in Blueprint or C++](docs/buyer/scene-integration.md#refract-the-background-with-your-own-niagara-effect)
+
+**On the `master` branch** run `vacuus.Feature vault fjord` in UE 5.9 with Niagara enabled. Choose **Inspect FX** and toggle **Refraction** to compare the same particles. Run `vacuus.Feature vault live` to try it over your own level. [Setup and rendering costs](docs/buyer/scene-integration.md#open-a-reward-chest).
 
 ## New in 2.5.1
 
@@ -138,7 +149,7 @@ Use matching plugin and Preview versions. Download optional [GAS](https://github
 | [Connect an AI agent](docs/buyer/agent-tools.md) | Read the in-game UI tree, inspect styles and model fields, click controls and capture the game through MCP. |
 | [Run the same scenario twice](docs/buyer/agent-tools.md#replay-in-unreal) | Use a warm renderer while iterating, then replay JSON in Unreal. Check motion, script events, cost and translated layouts. |
 | [`vacuus.Feature ops`](docs/buyer/advanced-game-ui.md) | Plot a route, drag supplies between slots, browse 10,000 entries by gamepad and unlock skills. |
-| [`vacuus.Feature vault`](docs/buyer/scene-integration.md#open-a-reward-chest) | Rotate a PBR chest in an isolated studio, switch lights and inspect Niagara and refractive plasma over a moving UI. |
+| [`vacuus.Feature vault`](docs/buyer/scene-integration.md#open-a-reward-chest) | Rotate a PBR chest in an isolated studio. Add `fjord` or `live` to see Niagara refract the chest, UI and world. |
 | [`vacuus.Feature scene`](docs/buyer/scene-integration.md) | Rotate a 3D item. Anchor Niagara effects to the interface and limit work on distant world panels. |
 | [CSS and rendering](docs/buyer/rendering-2.md) | Try percentage radii, antialiased rings at one sample and standard stylesheet links. |
 | [Accessibility](docs/buyer/accessibility.md#check-actual-unreal-screenreader-announcements) | Verify the words that Unreal ScreenReader sends to the speech synthesizer. |

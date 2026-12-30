@@ -18,6 +18,10 @@ const movies = {
     title: 'Northbound', duration: '0:18', src: '/northbound/northbound.mp4', poster: '/northbound/kit-thumb.webp',
     label: 'Northbound gear selection, timed boosts, and summit results'
   },
+  vault: {
+    title: 'Aurora Vault', duration: '0:37', engine: 'Unreal Engine 5.9', src: '/northbound/aurora-vault.mp4', poster: '/features/vault.webp',
+    label: 'Niagara refracts a 3D chest, the reward bar and the world behind them. English captions.'
+  },
   lab: {
     title: 'Material Lab', duration: '0:30', engine: 'Unreal Engine 5.9', src: '/northbound/lab.mp4', poster: '/features/lab.webp',
     label: 'Six Unreal UI materials responding to charge and tint changes in Material Lab'
