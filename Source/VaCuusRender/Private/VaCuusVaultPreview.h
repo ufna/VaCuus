@@ -25,6 +25,10 @@ private:
 	void StopBurst();
 	void SetHeld(bool bHeld);
 	void UpdatePlasma();
+	void ChooseLight(int32 Index);
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UPointLightComponent> Glint;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UVaCuusStyleSet> LensStyle;

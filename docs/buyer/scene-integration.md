@@ -6,14 +6,15 @@ Use **VaCuus Scene Preview** to render an animated character, an inventory item 
 
 Run `vacuus.Feature vault` in PIE or launch your uncooked project with UnrealEditor, `-game` and `-ExecCmds="vacuus.Feature vault"`. Run the console command again to remove the screen.
 
-1. Watch the moving reward cards pass behind the chest. **Hide 3D** exposes the full RML strip. **Show 3D** restores the same view. Drag across the model or use **Auto rotate**.
-2. Choose **Open chest** to see a plume, a burst of sparks and a stream of embers. **Inspect FX** replays the reveal and freezes the 3D simulation while the UI keeps moving. **Resume** continues from that moment.
-3. Switch **Niagara**, **Plasma** and **Refraction** independently. Niagara controls the particle systems, Plasma shades the translucent shell, and Refraction bends the actual UI pixels under the shard. Turn off Plasma to see plain tinted glass. Cycle **Background** through Night, Dawn and Grid to check opacity.
-4. Use **Replay reveal** to restart the animation, **Close chest** to seal the lid and **Reset view** to restore the starting angle.
+1. Try **Light** on the closed chest. Studio, Amber and Frost move the key light and change its colour. Watch the highlights travel across the brass when you rotate the model. The background is independent.
+2. Watch the moving reward cards pass behind the chest. **Hide 3D** exposes the full RML strip. **Show 3D** restores the same view. Drag across the model or use **Auto rotate**.
+3. Choose **Open chest** to see a plume, a burst of sparks and a stream of embers. **Inspect FX** replays the reveal and freezes the 3D simulation while the UI keeps moving. **Resume** continues from that moment.
+4. Switch **Niagara**, **Plasma** and **Refraction** independently. Niagara controls the particle systems, Plasma shades the translucent shell, and Refraction bends the actual UI pixels under the shard. Turn off Plasma to see plain tinted glass. Cycle **Background** through Night, Dawn and Grid to check opacity.
+5. Use **Replay reveal** to restart the animation, **Close chest** to seal the lid and **Reset view** to restore the starting angle.
 
 The [document](../../Content/DevUI/Features/vault.rml) draws the moving reward cards first, one `unreal://vacuus-vault` image next and the controls last. The [actor](../../Source/VaCuusRender/Private/VaCuusVaultPreview.cpp) shares a single depth buffer across the meshes and particles. The UI filter samples only the group behind that image. Its centre follows the projected 3D prize. The [controls](../../Content/DevUI/Features/vault.js) release the filter when the reveal settles, when refraction is off or when the model is hidden. Rebuild the mesh data with `python3 Tools/Basecamp/vault.py`.
 
-For the full effect use the UE 5.9 editor with Niagara enabled. The demo builds [transient materials](../../Shaders/Private/VaCuusVault.ush) for the shell, UI filter and sprite renderers on private copies of `SimpleExplosion`, `RadialBurst` and `FountainLightweight`. The engine assets stay unchanged. Without those templates the button reads **No Niagara**. Outside the editor build, the sample uses plain glass and omits the plasma and lens controls. For a packaged game, author and cook your own materials and systems.
+For the full effect use the UE 5.9 editor with Niagara enabled. The housing and lid use a [Default Lit material](../../Shaders/Private/VaCuusVaultSurface.ush) with wood grain, metallic brass, roughness, normal detail and emissive stone inlays. A small HDR cubemap supplies softbox reflections. A point light follows the plasma shard. The demo builds [transient materials](../../Shaders/Private/VaCuusVault.ush) for the shell, UI filter and sprite renderers on private copies of `SimpleExplosion`, `RadialBurst` and `FountainLightweight`. The engine assets stay unchanged. Without those templates the button reads **No Niagara**. Outside the editor build, the sample falls back to vertex colours and plain glass. The editor-only PBR, plasma and refraction graphs are transient. For a packaged game, author and cook your own materials and systems.
 
 ## Try a rotating item
 
@@ -22,7 +23,7 @@ Run `vacuus.Feature scene` in PIE or a game viewport. Drag the crystal, use **Le
 ### Blueprint setup
 
 1. Add **VaCuus Scene Preview** to an actor. Keep its world scale at one. Set **Item** to a static mesh, **Texture Key** to `inventory-player1`, **Resolution** to 512 × 512 and **Degrees Per Second** to 24.
-2. Place the actor somewhere lit. The preview camera looks down its local +X axis. The mesh rotates around the center of its bounds, even if the asset has a pivot at its feet.
+2. Leave **Isolated Studio** enabled and adjust **Studio Lighting**. The actor can be anywhere on the map. The preview camera looks down its local +X axis. The mesh rotates around the center of its bounds, even if the asset has a pivot at its feet.
 3. Put this image in your document. Match the texture key exactly and keep the same aspect ratio as the render target.
 
    ```html
@@ -68,7 +69,23 @@ bool InspectItem(UVaCuusScenePreviewComponent* Preview, UVaCuusView* View, UStat
 }
 ```
 
-Use **Get Preview Mesh Component** to override materials. Call **Refresh Preview** after changing a material or light on a static item. The camera uses a show-only list in the current world, so scene lighting and exposure still matter. The preview mesh has no collision, navigation or shadow casting. It is visible only in scene captures. Exclude it from unrelated captures that render the entire scene, such as a minimap.
+### Studio lighting and world ownership
+
+**Isolated Studio** is on by default. Each running preview owns a private Unreal game preview world, one camera and a root for its subjects. A party shares one studio. Level lights, scene geometry, fog and post-process volumes stay in the gameplay world. Engine-wide rendering settings and shared material assets still apply.
+
+Call **Set Studio Lighting** to relight a static item immediately on its next visible frame. Set key direction, linear colour and intensity, fill and rim intensity, and **Sky Color** and **Sky Intensity**. Supply an HDR **Environment** cubemap or use the built-in softbox reflections. For unlit displays, clear **Environment** and disable **Use Softboxes** to skip the skylight. For key shadows, enable **Shadows** and **Cast Shadow** on the relevant mesh components. Use **Get Preview Mesh Component** to override materials. After changing a material or a custom light, call **Refresh Preview**.
+
+```cpp
+auto Rig = Preview->StudioLighting;
+Rig.KeyRotation = FRotator(-25, 45, 0);
+Rig.KeyColor = FLinearColor(1.f, .62f, .32f);
+Rig.KeyIntensity = 4.f;
+Preview->SetStudioLighting(Rig);
+```
+
+**Get Preview Root** and **Get Preview Camera Component** return the active stage and camera. Use the root's actor and world for extra components. **Stop Preview** destroys that studio, so reacquire both after a restart. A separate world costs memory. Use one party preview for several subjects in the same frame and stop previews when their menus close.
+
+If an existing preview in your scene deliberately uses level lighting or preplaced Niagara children, disable **Isolated Studio** before startup. In this mode the root is the original preview component and the camera uses a show-only list in the gameplay world. Other scene captures such as minimaps may need to exclude the preview meshes.
 
 ## Animate a character and swap equipment
 
@@ -127,9 +144,9 @@ The preview accepts Unreal's `UFXSystemComponent` base class. Projects that use 
 ```
 
 1. Create a scene preview with no **Item**, key `rewards-player1` and resolution 512 × 256. Bind the overlay with **Bind Preview Image** and image ID 8.
-2. Add a dedicated, movable Niagara component as a **direct child** of the preview. Use a local-space emitter with relative location and a suitable fixed bound. Turn **Auto Destroy** off and leave **Hidden in Scene Capture** off. For a one-shot effect, disable **Auto Activate**.
+2. After startup call **Spawn System Attached** with **Get Preview Root** as the attachment target. The movable Niagara component must be a **direct child** of that root in the same world. Use a local-space emitter with relative location and a suitable fixed bound. Turn **Auto Destroy** off and leave **Hidden in Scene Capture** off. For a one-shot effect, disable **Auto Activate**.
 3. Call **Bind Preview Effect** with this component, target ID 7 and anchor (0.5, 0.5). Check the returned boolean. Once the document has laid out, call **Activate** on the Niagara component to play the burst. Use anchor (1, 0) for the button's top-right corner. Target ID -1 anchors to the image itself.
-4. Bind other emitters to their own targets. **Unbind Preview Effect** restores the original relative location and capture visibility. The game retains ownership of activation, reset, simulation and destruction. Stop expensive simulations when their menus close.
+4. Bind other emitters to their own targets. **Unbind Preview Effect** restores the original relative location and capture visibility. Your game controls activation and reset. The private world advances Niagara on visible capture frames. In shared mode the gameplay world keeps simulating effects until you stop them.
 
 In C++, an existing `UFXSystemComponent* Sparks` can follow the button with `Preview->BindPreviewEffect(Sparks, 7, FVector2D(0.5, 0.5))`. Only game code that explicitly uses Niagara types needs the Niagara dependency. Use the same view for the overlay and all target IDs.
 

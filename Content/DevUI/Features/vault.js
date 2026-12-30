@@ -106,6 +106,13 @@
         if (!effects && !inspecting) hasParticles = false;
         if (effects && !hasParticles && opened) chest(true, inspecting);
     });
+    var lights = ['STUDIO', 'AMBER', 'FROST'], light = 0;
+    bind('light', function () {
+        if (hidden) setHidden(false);
+        light = (light + 1) % lights.length;
+        vacuus.emit('vault', { light: light });
+        get('light').innerRML = 'LIGHT    /    ' + lights[light];
+    });
     bind('background', function () {
         backdrop = (backdrop + 1) % backgrounds.length;
         show('dawn', backdrop === 1);

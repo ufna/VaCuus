@@ -20,7 +20,7 @@ struct FVaCuusScoutOutfit
 
 namespace VaCuusBasecamp
 {
-bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out);
+bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out, bool bPlanarUVs = false);
 }
 
 /** A development sample of articulated subjects made from ordinary rigid equipment slots. */

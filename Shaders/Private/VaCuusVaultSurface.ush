@@ -1,0 +1,50 @@
+// Copyright 2026 Vladimir Alyamkin. SPDX-License-Identifier: MIT
+#pragma once
+
+// Face UVs are in centimetres. The material stays locked to each plank when
+// the lid swings open and when the subject rotates past the studio lights.
+float VaultGrainHash(float2 c)
+{
+	float3 a = frac(c.xyx * float3(.1031,.1030,.0973));
+	a += dot(a, a.yzx + 33.33);
+	return frac((a.x + a.y) * a.z);
+}
+
+float VaultGrain(float2 st)
+{
+	float2 p = floor(st);
+	float2 f = frac(st);
+	f = f*f*(3.-2.*f);
+	return lerp(lerp(VaultGrainHash(p), VaultGrainHash(p + float2(1,0)), f.x),
+		lerp(VaultGrainHash(p + float2(0,1)), VaultGrainHash(p + 1.), f.x), f.y);
+}
+
+float3 VaultSurface(float2 p, float3 paint, out float alloy, out float rough, out float3 bump, out float3 glow)
+{
+	// The mesh palette reserves warm hues for metal and bright turquoise
+	// for inlaid stones. The physical response comes from the Default Lit BRDF.
+	float metal = step(paint.b, paint.r);
+	float jewel = (1.-metal) * step(.74,paint.b) * step(.18,paint.g);
+	float cloud = VaultGrain(p*.31);
+	float grit = VaultGrain(p*2.7);
+	float wear = .64*cloud + .36*grit;
+	float w = p.y + .91 * VaultGrain(p*float2(.055,.37)) + .07*sin(.35*p.x);
+	float streak = VaultGrain(float2(.28*p.x, 3.9*w));
+	float pore = pow(abs(sin(w*5.2 + 2.2*cloud)),10.);
+	float flake = smoothstep(.57,.84,wear);
+	float3 oak = float3(.006,.039,.096) * (.44 + paint.b*2.5);
+	oak *= (1.32-.46*streak-.29*pore+.26*(cloud-.5));
+	oak = lerp(oak, float3(.07,.18,.24), flake*.38);
+	float3 gold = lerp(float3(.24,.065,.023),float3(.98,.56,.165),smoothstep(.078,.55,paint.g));
+	gold *= .83+.22*grit;
+	gold = lerp(gold, float3(.13,.064,.03), .19*flake);
+	float scuff = smoothstep(.72,.93,VaultGrain(p*float2(.46,5.6)));
+	float3 sapphire = float3(.012,.43,.78) * (.55 + .72*paint.g);
+	alloy = lerp(.03,.94-.15*flake,metal);
+	rough = lerp(.43+.11*streak+.08*pore,.185+.11*wear+.085*scuff,metal);
+	rough = lerp(rough,.12,jewel);
+	float2 slope = float2(grit-.5,lerp(streak-.5,pore-.27,.56));
+	bump = normalize(float3(slope * lerp(.16,.05,metal)*(1.-jewel), 1.));
+	glow = jewel * sapphire * (.78+paint.g*.7);
+	return lerp(lerp(oak,gold,metal),sapphire,jewel);
+}

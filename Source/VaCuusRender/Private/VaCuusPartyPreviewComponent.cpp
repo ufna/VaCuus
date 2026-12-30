@@ -28,8 +28,8 @@ UVaCuusScenePreviewComponent* UVaCuusPartyPreviewComponent::AddSubject(FName Slo
 	check(IsInGameThread());
 	if (!Target || !Camera || !GetOwner() || Slot.IsNone() || Members.Contains(Slot) || !VaCuusParty::ValidPose(Pose))
 		return nullptr;
-	auto* Member = NewObject<UVaCuusScenePreviewComponent>(GetOwner(), SubjectClass, NAME_None, RF_Transient);
-	Member->SetupAttachment(this);
+	auto* Member = NewObject<UVaCuusScenePreviewComponent>(GetPreviewRoot()->GetOwner(), SubjectClass, NAME_None, RF_Transient);
+	Member->SetupAttachment(GetPreviewRoot());
 	Member->RegisterComponent();
 	Member->Camera = Camera;
 	Member->SharedOwner = this;
@@ -108,8 +108,8 @@ bool UVaCuusPartyPreviewComponent::SetPortraitLight(FName Slot, const FVaCuusPor
 		if (!IsValid(Lamp))
 		{
 			if (Lights.Num() >= 4) return false;
-			Lamp = NewObject<UPointLightComponent>(GetOwner(), NAME_None, RF_Transient);
-			Lamp->SetupAttachment(this);
+			Lamp = NewObject<UPointLightComponent>(GetPreviewRoot()->GetOwner(), NAME_None, RF_Transient);
+			Lamp->SetupAttachment(GetPreviewRoot());
 			Lamp->SetMobility(EComponentMobility::Movable);
 			Lamp->SetLightingChannels(false, false, true);
 			Lamp->SetCastShadows(false);

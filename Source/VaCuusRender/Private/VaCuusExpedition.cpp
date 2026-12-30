@@ -115,6 +115,7 @@ AActor* UVaCuusExpedition::Spawn(UWorld* World, UVaCuusView* View)
 	auto* Preview = NewObject<UVaCuusPartyPreviewComponent>(Host);
 	Host->SetRootComponent(Preview);
 	Preview->SetWorldLocation(FVector(0, 0, 78000));
+	Preview->StudioLighting.bUseSoftboxes = false; // Vertex-colour preview.
 	Preview->RegisterComponent();
 	auto* Controller = NewObject<UVaCuusExpedition>(Host);
 	Controller->RegisterComponent();

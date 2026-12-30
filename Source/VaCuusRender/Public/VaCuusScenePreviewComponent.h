@@ -7,6 +7,10 @@
 
 #include "VaCuusScenePreviewComponent.generated.h"
 
+class FPreviewScene;
+class UDirectionalLightComponent;
+class USkyLightComponent;
+class UTextureCube;
 class UAnimSequence;
 class UFXSystemComponent;
 class USkeletalMesh;
@@ -17,10 +21,49 @@ class UStaticMeshComponent;
 class UTextureRenderTarget2D;
 class UVaCuusView;
 
+USTRUCT(BlueprintType)
+struct VACUUSRENDER_API FVaCuusStudioLighting
+{
+	GENERATED_BODY()
+
+	/** Direction of the incoming light. The camera looks along +X. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio")
+	FRotator KeyRotation = FRotator(-38, 38, 0);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio")
+	FLinearColor KeyColor = FLinearColor(1.f, .87f, .72f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio", meta = (ClampMin = "0"))
+	float KeyIntensity = 3.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio", meta = (ClampMin = "0"))
+	float FillIntensity = 1.65f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio", meta = (ClampMin = "0"))
+	float RimIntensity = 3.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio")
+	TObjectPtr<UTextureCube> Environment;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio", meta = (ClampMin = "0"))
+	float SkyIntensity = .49f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio")
+	FLinearColor SkyColor = FLinearColor::White;
+
+	/** Use neutral studio reflections if no environment cubemap was supplied. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio")
+	bool bUseSoftboxes = true;
+
+	/** Enable shadows on the key light. Opt in on individual mesh components as needed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Studio")
+	bool bShadows = false;
+};
+
 /**
  * Render a character, an inventory item or a layer of local-space effects into an
  * <img src="unreal://key">. A preview owns the mesh, the camera and its texture.
- * The game owns each emitter and its simulation. Use unit scale on the preview.
+ * Spawn emitters on GetPreviewRoot() after startup. StopPreview destroys the private world.
  */
 UCLASS(Blueprintable, ClassGroup = "UserInterface", meta = (BlueprintSpawnableComponent, DisplayName = "VaCuus Scene Preview"))
 class VACUUSRENDER_API UVaCuusScenePreviewComponent : public USceneComponent
@@ -29,6 +72,23 @@ class VACUUSRENDER_API UVaCuusScenePreviewComponent : public USceneComponent
 
 public:
 	UVaCuusScenePreviewComponent();
+
+	/** Choose before StartPreview. Disable to use the game world's lights and existing FX children. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Studio")
+	bool bIsolatedStudio = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Studio")
+	FVaCuusStudioLighting StudioLighting;
+
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Studio")
+	void SetStudioLighting(const FVaCuusStudioLighting& Lighting);
+
+	/** Use this component's actor and world for FX and lights. Valid during the preview. */
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Studio")
+	USceneComponent* GetPreviewRoot();
+
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Studio")
+	USceneCaptureComponent2D* GetPreviewCameraComponent() const { return Camera; }
 
 	/** Optional startup key. Leave empty to call StartPreview yourself. Keys are process-wide. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VaCuus|Preview")
@@ -140,7 +200,7 @@ public:
 	void BindPreviewImage(UVaCuusView* View, int32 ImageMeasureId = -1, FName ControlEvent = NAME_None);
 
 	/**
-	 * Effect must be a movable, registered direct child, e.g. a Niagara component.
+	 * Effect must be a movable, registered direct child of GetPreviewRoot(), e.g. a Niagara component.
 	 * Pass -1 for a point in the image itself. With BindPreviewImage, any other
 	 * value selects a vacuus-measure target inside that view. Anchor is in 0..1.
 	 */
@@ -175,6 +235,22 @@ private:
 	// Party members have independent subjects but borrow the group's show-only camera.
 	TWeakObjectPtr<UVaCuusScenePreviewComponent> SharedOwner;
 	bool bSharedCamera = false;
+	bool StartStudio();
+	void OnHostTickEnd(UWorld* World, ELevelTick TickType, float DeltaTime);
+	void CapturePreview(float Seconds);
+	TSharedPtr<FPreviewScene> Studio;
+	FDelegateHandle StudioTickHandle;
+	float PendingSeconds = -1.f;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> StudioRoot;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UDirectionalLightComponent>> StudioLights;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkyLightComponent> StudioSky;
+
 	void CreateItemComponent();
 	bool IsWaitingForMeshes() const;
 

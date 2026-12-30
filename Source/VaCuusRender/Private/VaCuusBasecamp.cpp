@@ -39,7 +39,7 @@ static const FRotator Front(0, -12, 0);
 #if !UE_BUILD_SHIPPING || VACUUS_EXPEDITION_BOOT
 // Tools/Basecamp/scout.py writes triangle corners in centimetres, with two
 // fractional digits. Each corner has three little-endian int16s and linear RGB8.
-static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>& Data, int32 Light)
+static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>& Data, int32 Light, bool bPlanarUVs)
 {
 	FMeshDescription Geometry;
 	FStaticMeshAttributes Attributes(Geometry);
@@ -75,7 +75,11 @@ static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>&
 		{
 			continue;
 		}
-		const FVector3f Tangent = (P[1] - P[0]).GetSafeNormal();
+		// Project the same axis onto both triangles of a face. Using the first
+		// edge per triangle would turn the wood grain along every diagonal.
+		const FVector3f Axis = FMath::Abs(Normal.Y) < .85f ? FVector3f::YAxisVector : FVector3f::XAxisVector;
+		const FVector3f Tangent = bPlanarUVs ? (Axis - Normal * (Axis | Normal)).GetSafeNormal() :
+			(P[1] - P[0]).GetSafeNormal();
 		FVertexInstanceID Corners[3];
 		for (int32 J = 0; J < 3; ++J)
 		{
@@ -116,7 +120,8 @@ static UStaticMesh* BuildPart(UMaterialInterface* Material, const TArray<uint8>&
 			}
 			const FLinearColor Color = FLinearColor::FromSRGBColor(Baked);
 			Colors[Instance] = FVector4f(Color.R, Color.G, Color.B, 1.f);
-			UVs.Set(Instance, 0, FVector2f(J == 1 ? 1.f : 0.f, J == 2 ? 1.f : 0.f));
+			UVs.Set(Instance, 0, bPlanarUVs ? FVector2f(P[J] | Tangent, P[J] | (Normal ^ Tangent)) :
+				FVector2f(J == 1 ? 1.f : 0.f, J == 2 ? 1.f : 0.f));
 		}
 		Geometry.CreateTriangle(Group, Corners);
 	}
@@ -174,7 +179,7 @@ static bool LoadOutfit(int32 Index, int32 Light, FVaCuusScoutOutfit& Out)
 	return LoadParts(FString::Printf(TEXT("Basecamp/character/scout-%d.mesh.json"), Index), Joints, Light, Out);
 }
 
-bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out)
+bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out, bool bPlanarUVs)
 {
 	FString Source;
 	TSharedPtr<FJsonObject> Document;
@@ -223,7 +228,7 @@ bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaC
 		{
 			return false;
 		}
-		UStaticMesh* Mesh = BuildPart(Surface, Data, Light);
+		UStaticMesh* Mesh = BuildPart(Surface, Data, Light, bPlanarUVs);
 		if (!Mesh)
 		{
 			return false;
@@ -256,6 +261,7 @@ AActor* SpawnHero(UWorld* World, UVaCuusView* View)
 	auto* Hero = NewObject<UVaCuusBasecampHero>(Owner);
 	Owner->SetRootComponent(Hero);
 	Hero->SetWorldLocation(FVector(0, 0, 75000));
+	Hero->StudioLighting.bUseSoftboxes = false; // Vertex-colour preview.
 	Hero->RegisterComponent();
 	if (!Hero->InitializeScout(View))
 	{

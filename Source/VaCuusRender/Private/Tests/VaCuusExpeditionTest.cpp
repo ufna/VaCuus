@@ -177,7 +177,10 @@ bool FVaCuusPartyTest::RunTest(const FString& Parameters)
 	if (!TestNotNull(TEXT("Leader"), A) || !TestNotNull(TEXT("Guest"), B)) return false;
 	TestNull(TEXT("Duplicate slot refused"), Group->AddPartyMember(TEXT("Guest"), FTransform::Identity));
 	TestFalse(TEXT("Participants cannot hijack the shared camera"), A->StartPreview(TEXT("extra"), FIntPoint(64, 64)));
-	const auto Cameras = TInlineComponentArray<USceneCaptureComponent2D*>(Host);
+	auto* StudioHost = Group->GetPreviewRoot()->GetOwner();
+	TestTrue(TEXT("Party shares one isolated world"), StudioHost->GetWorld() != Game.World() &&
+		A->GetWorld() == StudioHost->GetWorld() && B->GetWorld() == StudioHost->GetWorld());
+	const auto Cameras = TInlineComponentArray<USceneCaptureComponent2D*>(StudioHost);
 	if (!TestEqual(TEXT("Two subjects share one capture"), Cameras.Num(), 1)) return false;
 	TestEqual(TEXT("One texture allocation"), FVaCuusTextureRegistry::GetNumEntries_GameThread(), Baseline + 1);
 	auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -200,7 +203,7 @@ bool FVaCuusPartyTest::RunTest(const FString& Parameters)
 	FVaCuusPortraitLight Light;
 	Light.Intensity = 83.f;
 	TestTrue(TEXT("Group lighting accepted"), Group->SetPortraitLight(TEXT("Key"), Light));
-	auto* Lamp = Host->FindComponentByClass<UPointLightComponent>();
+	auto* Lamp = StudioHost->FindComponentByClass<UPointLightComponent>();
 	if (!TestNotNull(TEXT("Light component"), Lamp)) return false;
 	TestTrue(TEXT("Key light uses a dedicated channel"), Lamp->LightingChannels.bChannel2 &&
 		!Lamp->LightingChannels.bChannel0 && Lamp->GetRelativeLocation().Equals(Light.Position));

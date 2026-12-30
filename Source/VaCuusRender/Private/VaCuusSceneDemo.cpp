@@ -131,6 +131,7 @@ AActor* SpawnSceneDemo(UWorld* World, UVaCuusView* View)
 	auto* Preview = NewObject<UVaCuusScenePreviewComponent>(Owner);
 	Owner->SetRootComponent(Preview);
 	Preview->SetWorldLocation(FVector(0, 0, 75000));
+	Preview->StudioLighting.bUseSoftboxes = false; // Vertex-colour preview.
 	Preview->RegisterComponent();
 	Preview->SetPreviewMesh(Crystal);
 	Preview->SetPreviewRotation(FRotator(8, 12, -9));

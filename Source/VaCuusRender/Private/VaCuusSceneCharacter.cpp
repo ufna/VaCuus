@@ -66,8 +66,8 @@ bool UVaCuusScenePreviewComponent::SetPreviewCharacter(USkeletalMesh* Mesh, UAni
 	if (Camera)
 	{
 		ItemComponent->SetStaticMesh(nullptr);
-		CharacterComponent = NewObject<USkeletalMeshComponent>(GetOwner(), NAME_None, RF_Transient);
-		CharacterComponent->SetupAttachment(this);
+		CharacterComponent = NewObject<USkeletalMeshComponent>(GetPreviewRoot()->GetOwner(), NAME_None, RF_Transient);
+		CharacterComponent->SetupAttachment(GetPreviewRoot());
 		VaCuusScene::ConfigureSubject(CharacterComponent);
 		CharacterComponent->SetDisablePostProcessBlueprint(true);
 #if !UE_VERSION_OLDER_THAN(5, 8, 0)
@@ -199,7 +199,7 @@ bool UVaCuusScenePreviewComponent::SetPreviewEquipment(FName Slot, UStaticMesh* 
 	}
 	if (Mesh)
 	{
-		auto* Gear = NewObject<UStaticMeshComponent>(GetOwner(), NAME_None, RF_Transient);
+		auto* Gear = NewObject<UStaticMeshComponent>(Subject->GetOwner(), NAME_None, RF_Transient);
 		Gear->SetupAttachment(Subject, Socket);
 		VaCuusScene::ConfigureSubject(Gear);
 		Gear->SetStaticMesh(Mesh);

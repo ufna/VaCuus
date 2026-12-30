@@ -19,6 +19,7 @@
 #include "UObject/UObjectHash.h"
 #endif
 #include "Components/SceneCaptureComponent2D.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -46,6 +47,50 @@ static constexpr float FinishTime = 5.f;
 
 #if !UE_BUILD_SHIPPING
 #if WITH_EDITOR
+static UMaterial* MakeVaultSurface()
+{
+	auto* M = NewObject<UMaterial>(GetTransientPackage(), NAME_None, RF_Transient);
+	M->SetShadingModel(MSM_DefaultLit);
+	auto* Surface = NewObject<UMaterialExpressionCustom>(M);
+	auto* UV = NewObject<UMaterialExpressionTextureCoordinate>(M);
+	auto* Paint = NewObject<UMaterialExpressionVertexColor>(M);
+	for (UMaterialExpression* Node : TArray<UMaterialExpression*>{Surface, UV, Paint})
+	{
+		Node->Material = M;
+		M->GetExpressionCollection().AddExpression(Node);
+	}
+	Surface->IncludeFilePaths.Add(TEXT("/Plugin/VaCuus/Private/VaCuusVaultSurface.ush"));
+	Surface->Inputs.SetNum(2);
+	Surface->Inputs[0].InputName = TEXT("Coords");
+	Surface->Inputs[0].Input.Connect(0, UV);
+	Surface->Inputs[1].InputName = TEXT("Paint");
+	Surface->Inputs[1].Input.Connect(0, Paint);
+	Surface->OutputType = CMOT_Float3;
+	auto Output = [Surface](FName Name, ECustomMaterialOutputType Type)
+	{
+		FCustomOutput& Pin = Surface->AdditionalOutputs.AddDefaulted_GetRef();
+		Pin.OutputName = Name;
+		Pin.OutputType = Type;
+	};
+	Output(TEXT("Alloy"), CMOT_Float1);
+	Output(TEXT("Rough"), CMOT_Float1);
+	Output(TEXT("Bump"), CMOT_Float3);
+	Output(TEXT("Glow"), CMOT_Float3);
+	Surface->Code = TEXT("return VaultSurface(Coords, Paint, Alloy, Rough, Bump, Glow);");
+	Surface->RebuildOutputs();
+	auto* Inputs = M->GetEditorOnlyData();
+	Inputs->BaseColor.Connect(0, Surface);
+	Inputs->Metallic.Connect(1, Surface);
+	Inputs->Roughness.Connect(2, Surface);
+	Inputs->Normal.Connect(3, Surface);
+	Inputs->EmissiveColor.Connect(4, Surface);
+	M->PreEditChange(nullptr);
+	M->PostEditChange();
+	M->ForceRecompileForRendering(EMaterialShaderPrecompileMode::Synchronous);
+	M->EnsureIsComplete();
+	return M;
+}
+
 enum class EPlasmaPass { Shell, Sprite, Lens };
 
 // Author transient graphs so the source distribution does not need binary
@@ -166,8 +211,8 @@ static UFXSystemComponent* CreateBurst(UVaCuusVaultPreview* Parent, const TCHAR*
 	if (Sprite) System = WithSprites(System, Sprite);
 #endif
 
-	auto* FX = NewObject<UFXSystemComponent>(Parent->GetOwner(), Type, NAME_None, RF_Transient);
-	FX->SetupAttachment(Parent);
+	auto* FX = NewObject<UFXSystemComponent>(Parent->GetPreviewRoot()->GetOwner(), Type, NAME_None, RF_Transient);
+	FX->SetupAttachment(Parent->GetPreviewRoot());
 	FX->SetAutoActivate(false);
 	FX->SetAbsolute(false, false, true);
 	FX->SetVisibleInSceneCaptureOnly(true);
@@ -194,17 +239,17 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 	if (!World || !World->IsGameWorld() || !IsValid(View) || !View->IsViewValid()) return nullptr;
 	FVaCuusScoutOutfit Parts;
 	if (!VaCuusBasecamp::LoadParts(TEXT("Features/vault.mesh.json"), {TEXT("chest"), TEXT("lid"), TEXT("prize")},
-			INDEX_NONE, Parts)) return nullptr;
+			INDEX_NONE, Parts, true)) return nullptr;
 	FActorSpawnParameters Parameters;
 	Parameters.ObjectFlags |= RF_Transient;
 	AActor* Owner = World->SpawnActor<AActor>(Parameters);
 	if (!Owner) return nullptr;
 	auto* Preview = NewObject<UVaCuusVaultPreview>(Owner);
 	Owner->SetRootComponent(Preview);
-	Preview->SetWorldLocation(FVector(0, 0, 75000));
 	// Enlarge both the camera rig and the subject relative to the stock
 	// world-space bursts so their bright cores stay inside the image.
 	Preview->SetWorldScale3D(FVector(3.0));
+	Preview->StudioLighting.bShadows = true;
 	Preview->RegisterComponent();
 	if (!Preview->StartPreview(TEXT("vacuus-vault"), FIntPoint(1024, 1024)))
 	{
@@ -223,6 +268,17 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 	if (FApp::CanEverRender() && !GUsingNullRHI)
 	{
 		using namespace VaCuusVault;
+		UMaterial* SurfaceMaterial = MakeVaultSurface();
+		Preview->GetPreviewEquipment(TEXT("chest"))->SetMaterial(0, SurfaceMaterial);
+		Preview->GetPreviewEquipment(TEXT("lid"))->SetMaterial(0, SurfaceMaterial);
+		Preview->Glint = NewObject<UPointLightComponent>(Preview->GetPreviewRoot()->GetOwner(), NAME_None, RF_Transient);
+		Preview->Glint->SetupAttachment(Preview->GetPreviewRoot());
+		Preview->Glint->SetMobility(EComponentMobility::Movable);
+		Preview->Glint->SetCastShadows(false);
+		Preview->Glint->SetIntensityUnits(ELightUnits::Candelas);
+		Preview->Glint->SetIntensity(0.f);
+		Preview->Glint->SetAttenuationRadius(480.f);
+		Preview->Glint->RegisterComponent();
 		auto* ParticleMaterial = MakeMaterial(EPlasmaPass::Sprite);
 		Preview->Mist = UMaterialInstanceDynamic::Create(ParticleMaterial, Preview);
 		Preview->Embers = UMaterialInstanceDynamic::Create(ParticleMaterial, Preview);
@@ -252,11 +308,10 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 			Glass->SetMaterial(0, Tint);
 		}
 	}
-	// The vault uses baked vertex colours. Lighting the entire level again
-	// would add shadow, AO and reflection passes without changing the chest.
-	auto* Camera = Owner->FindComponentByClass<USceneCaptureComponent2D>();
+	// The studio supplies direct lighting and a reflection environment.
+	auto* Camera = Preview->GetPreviewCameraComponent();
 	TArray<FEngineShowFlagsSetting> Flags = Camera->GetShowFlagSettings();
-	for (const TCHAR* Name : {TEXT("DynamicShadows"), TEXT("LumenGlobalIllumination"), TEXT("LumenReflections"),
+	for (const TCHAR* Name : {TEXT("LumenGlobalIllumination"), TEXT("LumenReflections"),
 		TEXT("ScreenSpaceReflections"), TEXT("AmbientOcclusion"), TEXT("DistanceFieldAO"), TEXT("ContactShadows")})
 	{
 		auto& Setting = Flags.AddDefaulted_GetRef();
@@ -264,6 +319,8 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 		Setting.Enabled = false;
 	}
 	Camera->SetShowFlagSettings(Flags);
+	Preview->GetPreviewEquipment(TEXT("chest"))->SetCastShadow(true);
+	Preview->GetPreviewEquipment(TEXT("lid"))->SetCastShadow(true);
 
 	Preview->SetPreviewCamera(.93f, FVector2D(0, -4));
 	Preview->Hinge = Parts.Pivots.FindChecked(TEXT("lid"));
@@ -286,6 +343,7 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 	bHideScene = false;
 	bRefraction = bPlasma = true;
 	ResetChest();
+	ChooseLight(0);
 	DegreesPerSecond = 0;
 	SetPreviewRotation(VaCuusVault::Front);
 	bEffects = Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid();
@@ -306,6 +364,7 @@ void UVaCuusVaultPreview::OnUnregister()
 	if (LensStyle) FVaCuusStyleRegistry::UnregisterStyleSet(LensStyle);
 	LensStyle = nullptr;
 	StopBurst();
+	Glint = nullptr;
 	for (auto* FX : {Burst.Get(), Sparks.Get(), Fountain.Get()})
 	{
 		if (FX) FX->DestroyComponent();
@@ -359,11 +418,45 @@ void UVaCuusVaultPreview::ResetChest()
 	RefreshPreview();
 }
 
+void UVaCuusVaultPreview::ChooseLight(int32 Index)
+{
+	FVaCuusStudioLighting Rig;
+	Rig.Environment = StudioLighting.Environment;
+	Rig.bShadows = true;
+	if (Index == 1)
+	{
+		Rig.KeyRotation = FRotator(-14, -4, 0);
+		Rig.KeyColor = FLinearColor(1.f, .32f, .085f);
+		Rig.KeyIntensity = 6.f;
+		Rig.FillIntensity = .24f;
+		Rig.RimIntensity = 2.f;
+		Rig.SkyIntensity = .31f;
+		Rig.SkyColor = FLinearColor(1.f, .46f, .22f);
+	}
+	else if (Index == 2)
+	{
+		Rig.KeyRotation = FRotator(-24, 78, 0);
+		Rig.KeyColor = FLinearColor(.16f, .7f, 1.f);
+		Rig.KeyIntensity = 5.3f;
+		Rig.FillIntensity = 2.2f;
+		Rig.RimIntensity = 4.f;
+		Rig.SkyIntensity = .45f;
+		Rig.SkyColor = FLinearColor(.29f, .67f, 1.f);
+	}
+	SetStudioLighting(Rig);
+	if (bInspect) SetComponentTickEnabled(true);
+}
+
 void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValue>& Payload)
 {
 	if (Name != TEXT("vault") || !GetPreviewTexture()) return;
 	for (const auto& Field : Payload)
 	{
+		if (Field.Key == TEXT("light") && Field.Value.Kind == EVaCuusJsValueKind::Number)
+		{
+			ChooseLight(Field.Value.Number == 1 ? 1 : Field.Value.Number == 2 ? 2 : 0);
+			continue;
+		}
 		if (Field.Value.Kind != EVaCuusJsValueKind::Bool) continue;
 		if (Field.Key == TEXT("open"))
 		{
@@ -436,6 +529,12 @@ void UVaCuusVaultPreview::UpdatePlasma()
 	// a square 200-unit image plane 300 units from the camera.
 	const FVector P = ItemRotation.RotateVector(GetPreviewEquipment(TEXT("prize"))->GetRelativeLocation());
 	const float Scale = 880.f * CameraZoom * 1.5f / (300.f + P.X);
+	if (Glint)
+	{
+		Glint->SetRelativeLocation(P + FVector(-12, 0, 7));
+		Glint->SetLightColor(FLinearColor(.45f + .37f * FMath::Sin(5.f * Age), .38f, 1.f));
+		Glint->SetIntensity(bPlasma ? Energy * (4.f + 1.5f * FMath::Sin(11.f * Age)) : 0.f);
+	}
 	const float Time = bRefraction && !bHideScene && Energy > 0 ? Age : 0.f;
 	Lens->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(1100 + (P.Y - CameraOffset.X) * Scale,
 		415 - (P.Z - CameraOffset.Y) * Scale, Time));

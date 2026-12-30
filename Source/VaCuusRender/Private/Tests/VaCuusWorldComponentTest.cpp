@@ -37,6 +37,7 @@
 #endif
 #include "Engine/GameInstance.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Actor.h"
@@ -1398,6 +1399,7 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 	const FString Key(TEXT("scene-preview-test"));
 	const FIntPoint Size(64, 64);
 	const int32 OriginalCount = FVaCuusTextureRegistry::GetNumEntries_GameThread();
+	Preview->bIsolatedStudio = false; // Existing game-world emitters use the shared mode.
 	TestFalse(TEXT("An empty surface is refused"), Preview->StartPreview(Key, FIntPoint(0, 1)));
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (!TestNotNull(TEXT("Engine fixture mesh"), Cube)) return false;
@@ -1407,6 +1409,30 @@ bool FVaCuusItemPreviewTest::RunTest(const FString& Parameters)
 	auto* Peer = NewObject<UVaCuusScenePreviewComponent>(Owner);
 	Peer->RegisterComponentWithWorld(World);
 	TestFalse(TEXT("A second preview cannot steal an existing key"), Peer->StartPreview(Key, Size));
+	const FString StudioKey(TEXT("scene-test-private"));
+	for (int32 Cycle = 0; Cycle < 2; ++Cycle)
+	{
+		if (!TestTrue(TEXT("Create an independent studio"), Peer->StartPreview(StudioKey, Size))) return false;
+		UWorld* Room = Peer->GetPreviewRoot()->GetWorld();
+		TestTrue(TEXT("Studio owns a world context"), Room != World && GEngine->GetWorldContextFromWorld(Room));
+		UClass* EffectType = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraComponent"));
+		if (EffectType && EffectType->IsChildOf(UFXSystemComponent::StaticClass()))
+		{
+			auto* Root = Peer->GetPreviewRoot();
+			auto* Particles = NewObject<UFXSystemComponent>(Root->GetOwner(), EffectType);
+			Particles->SetAutoActivate(false);
+			Particles->SetupAttachment(Root);
+			const FVector Start(4, 5, 6);
+			Particles->SetRelativeLocation(Start);
+			Particles->RegisterComponent();
+			TestTrue(TEXT("Studio-owned emitter binds"), Peer->BindPreviewEffect(Particles));
+			Particles->SetRelativeLocation(FVector::ZeroVector);
+			Peer->UnbindPreviewEffect(Particles);
+			TestTrue(TEXT("Studio unbind restores the anchor"), Particles->GetRelativeLocation().Equals(Start));
+		}
+		Peer->StopPreview();
+		TestNull(TEXT("Stop releases the preview world context"), GEngine->GetWorldContextFromWorld(Room));
+	}
 	Peer->DestroyComponent();
 	auto* Item = Preview->GetPreviewMeshComponent();
 	if (!TestNotNull(TEXT("Owned mesh"), Item)) return false;
@@ -1603,7 +1629,7 @@ bool FVaCuusSceneCharacterTest::RunTest(const FString& Parameters)
 		FlushRenderingCommands();
 	};
 	auto* Subject = Preview->GetPreviewCharacterComponent();
-	auto* Camera = Owner->FindComponentByClass<USceneCaptureComponent2D>();
+	auto* Camera = Preview->GetPreviewCameraComponent();
 	if (!TestNotNull(TEXT("Registered skinned component"), Subject) || !TestNotNull(TEXT("Portrait camera"), Camera)) return false;
 	Preview->MaxFramesPerSecond = 0;
 	auto Tick = [Preview](float Seconds)
@@ -1715,8 +1741,11 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 		FlushRenderingCommands();
 	};
 	auto* Vault = Owner->FindComponentByClass<UVaCuusVaultPreview>();
-	auto* Camera = Owner->FindComponentByClass<USceneCaptureComponent2D>();
-	if (!TestNotNull(TEXT("Live vault"), Vault) || !TestNotNull(TEXT("One capture"), Camera)) return false;
+	if (!TestNotNull(TEXT("Live vault"), Vault)) return false;
+	auto* Camera = Vault->GetPreviewCameraComponent();
+	if (!TestNotNull(TEXT("One capture"), Camera)) return false;
+	TestTrue(TEXT("Studio has a private world"), Camera->GetWorld() != World && Camera->GetWorld()->IsPreviewWorld());
+	TestTrue(TEXT("Only the preview advances its world"), !Camera->GetWorld()->ShouldTick());
 	auto* Lid = Vault->GetPreviewEquipment(TEXT("lid"));
 	auto* Prize = Vault->GetPreviewEquipment(TEXT("prize"));
 	auto* Glass = Vault->GetPreviewEquipment(TEXT("glass"));
@@ -1751,13 +1780,71 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 	Tick(.1f);
 	TestEqual(TEXT("Closed chest sleeps"), Vault->GetCaptureCount(), Rest);
 	TestFalse(TEXT("Prize initially hidden"), Prize->IsVisible());
+#if WITH_EDITOR
+	if (bRender)
+	{
+		auto* Body = Vault->GetPreviewEquipment(TEXT("chest"));
+		if (!TestNotNull(TEXT("Studio body"), Body)) return false;
+		TestTrue(TEXT("Housing and lid use Default Lit"), Body->GetMaterial(0)->GetShadingModels().HasShadingModel(MSM_DefaultLit) &&
+			Lid->GetMaterial(0)->GetShadingModels().HasShadingModel(MSM_DefaultLit));
+		auto* Target = Vault->GetPreviewTexture()->GameThread_GetRenderTargetResource();
+		TArray<FFloat16Color> Base, Sample;
+		if (!TestTrue(TEXT("Read the closed studio"), Target->ReadFloat16Pixels(Base) && Base.Num() > 0)) return false;
+		auto* LampOwner = World->SpawnActor<AActor>();
+		auto* Lamp = NewObject<UPointLightComponent>(LampOwner);
+		LampOwner->SetRootComponent(Lamp);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetCastShadows(false);
+		Lamp->SetWorldLocation(Camera->GetComponentLocation() + FVector(80, 0, 180));
+		Lamp->SetAttenuationRadius(3500);
+		Lamp->SetLightColor(FLinearColor(1.f, .025f, .005f), false);
+		Lamp->SetIntensityUnits(ELightUnits::Candelas);
+		Lamp->SetIntensity(8500.f);
+		Lamp->RegisterComponent();
+		World->SendAllEndOfFrameUpdates();
+		Vault->RefreshPreview();
+		Tick(.016f);
+		TestEqual(TEXT("Forced a fresh exposure under the game light"), Vault->GetCaptureCount(), Rest + 1);
+		if (!Target->ReadFloat16Pixels(Sample) || Sample.Num() != Base.Num()) return false;
+		auto CountChanges = [&]()
+		{
+			int32 Count = 0;
+			for (int32 I = 0; I < Base.Num(); ++I)
+			{
+				if (FMemory::Memcmp(&Base[I], &Sample[I], sizeof(FFloat16Color))) ++Count;
+			}
+			return Count;
+		};
+		const int32 FromWorld = CountChanges();
+		TestEqual(TEXT("Game light changes zero pixels on the studio target"), FromWorld, 0);
+		LampOwner->Destroy();
+		const auto Original = Vault->StudioLighting;
+		auto Warm = Original;
+		Warm.KeyColor = FLinearColor(1.f, .12f, .02f);
+		Warm.KeyRotation = FRotator(-10, -5, 0);
+		Warm.KeyIntensity = 9.f;
+		Vault->SetStudioLighting(Warm);
+		Tick(.016f);
+		if (!Target->ReadFloat16Pixels(Sample) || Sample.Num() != Base.Num()) return false;
+		const int32 FromStudio = CountChanges();
+		TestTrue(TEXT("A studio light relights the PBR surfaces"), FromStudio > 10000);
+		AddInfo(FString::Printf(TEXT("Changed HDR pixels: game light %d, studio light %d"), FromWorld, FromStudio));
+		Vault->SetStudioLighting(Original);
+		Tick(.016f);
+	}
+#endif
 	Send(TEXT("inspect"), true);
 	Tick(.55f);
 	TestFalse(TEXT("Lid swings about the back edge"), Lid->GetRelativeTransform().Equals(FTransform::Identity));
 	Tick(.5f);
 	Tick(.3f);
 	TestTrue(TEXT("Prize emerges under glass"), Prize->IsVisible() && Glass->IsVisible() && Prize->GetRelativeLocation().Z > 20);
-	TInlineComponentArray<UFXSystemComponent*> Systems(Owner);
+	TInlineComponentArray<UFXSystemComponent*> Systems(Camera->GetOwner());
+	if (FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraComponent")) &&
+		FPackageName::DoesPackageExist(TEXT("/Niagara/DefaultAssets/Templates/Systems/SimpleExplosion")))
+	{
+		TestTrue(TEXT("Niagara runs in the studio"), !Systems.IsEmpty() && Systems[0]->GetWorld() == Camera->GetWorld());
+	}
 	for (auto* System : Systems)
 	{
 		TestTrue(TEXT("Particle system only draws in the preview"), System->bVisibleInSceneCaptureOnly &&

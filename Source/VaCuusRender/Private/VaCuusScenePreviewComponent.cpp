@@ -16,6 +16,13 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Misc/App.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/TextureCube.h"
+#include "GameFramework/WorldSettings.h"
+#include "Math/Float16Color.h"
+#include "PreviewScene.h"
+#include "RHI.h"
 
 #if __has_include("FXSystemComponent.h")
 #include "FXSystemComponent.h"
@@ -45,6 +52,136 @@ void UVaCuusScenePreviewComponent::OnUnregister()
 {
 	StopPreview();
 	Super::OnUnregister();
+}
+
+namespace VaCuusStudio
+{
+// A shared texture supplies reflections for metal. Each studio has its
+// own skylight with an independent tint, intensity and optional custom map.
+static UTextureCube* MakeSoftboxes()
+{
+	check(IsInGameThread());
+	static TWeakObjectPtr<UTextureCube> Cached;
+	if (auto* Existing = Cached.Get()) return Existing;
+	constexpr int32 N = 64;
+	auto* Cube = UTextureCube::CreateTransient(N, N, PF_FloatRGBA);
+	if (!Cube) return nullptr;
+	Cube->SRGB = false;
+	auto& Pixels = Cube->GetPlatformData()->Mips[0].BulkData;
+	auto* Texel = static_cast<FFloat16Color*>(Pixels.Lock(LOCK_READ_WRITE));
+	for (int32 Face = 0; Face < 6; ++Face)
+	{
+		for (int32 Y = 0; Y < N; ++Y)
+		{
+			for (int32 X = 0; X < N; ++X)
+			{
+				const float U = (X + .5f) * 2.f / N - 1.f;
+				const float V = (Y + .5f) * 2.f / N - 1.f;
+				const float Stripe = U + V * .23f;
+				FLinearColor C(.19f, .22f, .31f);
+				if (FMath::Abs(V) < .84f && FMath::Abs(Stripe + .37f) < .22f)
+					C = Face % 2 ? FLinearColor(3.9f, 3.5f, 2.8f) : FLinearColor(1.7f, 2.3f, 3.3f);
+				else if (FMath::Abs(V) < .74f && FMath::Abs(Stripe - .55f) < .08f)
+					C = FLinearColor(3.2f, 3.65f, 4.f);
+				else if (FMath::Abs(U) < .83f && FMath::Abs(V - .65f) < .16f)
+					C = FLinearColor(1.12f, .98f, .91f);
+				*Texel++ = FFloat16Color(C);
+			}
+		}
+	}
+	Pixels.Unlock();
+	Cube->UpdateResource();
+	Cached = Cube;
+	return Cube;
+}
+}
+
+USceneComponent* UVaCuusScenePreviewComponent::GetPreviewRoot()
+{
+	check(IsInGameThread());
+	return StudioRoot ? StudioRoot.Get() : this;
+}
+
+bool UVaCuusScenePreviewComponent::StartStudio()
+{
+	check(IsInGameThread());
+	// FPreviewScene owns the world context and unregisters it on release
+	// (PreviewScene.cpp:38-48,151-165). Never attach across scene boundaries.
+	Studio = MakeShared<FPreviewScene>(FPreviewScene::ConstructionValues()
+		.SetEditor(false).SetTransactional(false).SetCreatePhysicsScene(false)
+		.SetForceMipsResident(false).SetCreateDefaultLighting(false));
+	UWorld* World = Studio->GetWorld();
+	if (!World) return false;
+	// UGameEngine would otherwise advance this context even behind a hidden menu
+	// (GameEngine.cpp:1884-1905). Only advance it for a requested frame.
+	World->SetShouldTick(false);
+	World->GetWorldSettings()->NotifyBeginPlay();
+	FActorSpawnParameters Params;
+	Params.ObjectFlags = RF_Transient;
+	auto* Host = World->SpawnActor<AActor>(Params);
+	if (!Host) return false;
+	StudioRoot = NewObject<USceneComponent>(Host, NAME_None, RF_Transient);
+	Host->SetRootComponent(StudioRoot);
+	StudioRoot->SetWorldScale3D(GetComponentScale());
+	StudioRoot->RegisterComponent();
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		auto* Light = NewObject<UDirectionalLightComponent>(Host, NAME_None, RF_Transient);
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->SetCastShadows(Index == 0 && StudioLighting.bShadows);
+		Light->SetLightSourceAngle(Index == 0 ? 14.f : 26.f);
+		StudioLights.Add(Light);
+	}
+	SetStudioLighting(StudioLighting);
+	StudioTickHandle = FWorldDelegates::OnWorldTickEnd.AddUObject(this, &UVaCuusScenePreviewComponent::OnHostTickEnd);
+	return true;
+}
+
+void UVaCuusScenePreviewComponent::SetStudioLighting(const FVaCuusStudioLighting& Lighting)
+{
+	check(IsInGameThread());
+	StudioLighting = Lighting;
+	if (!StudioRoot || StudioLights.Num() != 3) return;
+	auto Set = [this](int32 Index, const FRotator& Direction, FLinearColor Color, float Intensity)
+	{
+		auto* Lamp = StudioLights[Index].Get();
+		Lamp->SetCastShadows(Index == 0 && StudioLighting.bShadows);
+		Lamp->SetWorldRotation(Direction);
+		Lamp->SetLightColor(Color);
+		Lamp->SetIntensity(FMath::Max(0.f, Intensity));
+		if (!Lamp->IsRegistered()) Lamp->RegisterComponent();
+	};
+	Set(0, Lighting.KeyRotation, Lighting.KeyColor, Lighting.KeyIntensity);
+	Set(1, FRotator(-14, -58, 0), FLinearColor(.48f, .69f, 1.f), Lighting.FillIntensity);
+	Set(2, FRotator(-30, 152, 0), FLinearColor(.45f, .88f, 1.f), Lighting.RimIntensity);
+	UTextureCube* Environment = Lighting.Environment;
+	if (!Environment && Lighting.bUseSoftboxes && FApp::CanEverRender() && !GUsingNullRHI)
+	{
+		Environment = VaCuusStudio::MakeSoftboxes();
+	}
+	if (Environment && FApp::CanEverRender() && !GUsingNullRHI)
+	{
+		if (!StudioSky)
+		{
+			StudioSky = NewObject<USkyLightComponent>(StudioRoot->GetOwner(), NAME_None, RF_Transient);
+			StudioSky->SetMobility(EComponentMobility::Movable);
+			StudioSky->SourceType = SLS_SpecifiedCubemap;
+			StudioSky->bLowerHemisphereIsBlack = false;
+			StudioSky->SetCastShadows(false);
+		}
+		const bool bChanged = StudioSky->Cubemap != Environment;
+		StudioSky->SetLightColor(Lighting.SkyColor);
+		StudioSky->SetIntensity(FMath::Max(0.f, Lighting.SkyIntensity));
+		if (bChanged) StudioSky->SetCubemap(Environment);
+		if (!StudioSky->IsRegistered()) StudioSky->RegisterComponent();
+		if (bChanged) USkyLightComponent::UpdateSkyCaptureContents(StudioRoot->GetWorld());
+	}
+	else if (StudioSky)
+	{
+		StudioSky->DestroyComponent();
+		StudioSky = nullptr;
+	}
+	RefreshPreview();
 }
 
 bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Size)
@@ -80,8 +217,13 @@ bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Si
 	// SceneCaptureRendering.cpp:623-635 uses horizontal FOV. Keep 200 units on
 	// the shorter side at depth zero so one emitter scale works in both orientations.
 	PlaneSize = FVector2D(Size.X, Size.Y) * (200.0 / FMath::Min(Size.X, Size.Y));
-	Camera = NewObject<USceneCaptureComponent2D>(GetOwner(), NAME_None, RF_Transient);
-	Camera->SetupAttachment(this);
+	if (bIsolatedStudio && !StartStudio())
+	{
+		StopPreview();
+		return false;
+	}
+	Camera = NewObject<USceneCaptureComponent2D>(GetPreviewRoot()->GetOwner(), NAME_None, RF_Transient);
+	Camera->SetupAttachment(GetPreviewRoot());
 	SetPreviewCamera(CameraZoom, CameraOffset);
 	Camera->CaptureSource = SCS_SceneColorHDR;
 	Camera->TextureTarget = Target;
@@ -121,8 +263,8 @@ bool UVaCuusScenePreviewComponent::StartPreview(const FString& Key, FIntPoint Si
 
 void UVaCuusScenePreviewComponent::CreateItemComponent()
 {
-	ItemComponent = NewObject<UStaticMeshComponent>(GetOwner(), NAME_None, RF_Transient);
-	ItemComponent->SetupAttachment(this);
+	ItemComponent = NewObject<UStaticMeshComponent>(GetPreviewRoot()->GetOwner(), NAME_None, RF_Transient);
+	ItemComponent->SetupAttachment(GetPreviewRoot());
 	ItemComponent->SetMobility(EComponentMobility::Movable);
 	ItemComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	ItemComponent->SetGenerateOverlapEvents(false);
@@ -166,6 +308,15 @@ void UVaCuusScenePreviewComponent::StopPreview()
 		ItemComponent->DestroyComponent();
 	}
 	ItemComponent = nullptr;
+	if (Studio)
+	{
+		FWorldDelegates::OnWorldTickEnd.Remove(StudioTickHandle);
+		PendingSeconds = -1.f;
+		StudioSky = nullptr;
+		StudioLights.Reset();
+		StudioRoot = nullptr;
+		Studio.Reset();
+	}
 	if (Target && FVaCuusTextureRegistry::IsRegisteredTexture(TextureKey, Target))
 	{
 		FVaCuusTextureRegistry::UnregisterTexture(TextureKey);
@@ -289,7 +440,7 @@ void UVaCuusScenePreviewComponent::BindPreviewImage(UVaCuusView* View, int32 Ima
 bool UVaCuusScenePreviewComponent::BindPreviewEffect(UFXSystemComponent* Effect, int32 TargetMeasureId, FVector2D Anchor)
 {
 	check(IsInGameThread());
-	if (bSharedCamera || !Camera || !IsValid(Effect) || !Effect->IsRegistered() || Effect->GetAttachParent() != this ||
+	if (bSharedCamera || !Camera || !IsValid(Effect) || !Effect->IsRegistered() || Effect->GetAttachParent() != GetPreviewRoot() ||
 		Effect->GetMobility() != EComponentMobility::Movable || Effect->IsUsingAbsoluteLocation() ||
 		Effect->bHiddenInSceneCapture || Anchor.ContainsNaN() ||
 		Anchor.X < 0 || Anchor.Y < 0 || Anchor.X > 1 || Anchor.Y > 1)
@@ -319,7 +470,7 @@ void UVaCuusScenePreviewComponent::ReleaseEffect(FEffect& Binding)
 		{
 			Camera->RemoveShowOnlyComponent(Effect);
 		}
-		if (Effect->GetAttachParent() == this)
+		if (Effect->GetAttachParent() == GetPreviewRoot())
 		{
 			Effect->SetRelativeLocation(Binding.OriginalLocation);
 		}
@@ -365,7 +516,7 @@ bool UVaCuusScenePreviewComponent::UpdateEffects()
 	{
 		FEffect& Binding = Effects[Index];
 		UFXSystemComponent* Effect = Binding.Component.Get();
-		if (!Effect || !Effect->IsRegistered() || Effect->GetAttachParent() != this)
+		if (!Effect || !Effect->IsRegistered() || Effect->GetAttachParent() != GetPreviewRoot())
 		{
 			ReleaseEffect(Binding);
 			Effects.RemoveAtSwap(Index);
@@ -451,6 +602,35 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 	}
 	UpdateItemTransform();
 	SampleAnimation(float(Elapsed));
+	// Never nest a second world's tick inside the game's tick group. The task
+	// manager finishes before OnWorldTickEnd (LevelTick.cpp:1889,2064).
+	const float Seconds = float(Elapsed);
+	Elapsed = 0;
+	bNeedsCapture = false;
+	if (Studio && GetWorld()->bInTick)
+	{
+		PendingSeconds = Seconds;
+		return;
+	}
+	CapturePreview(Seconds);
+}
+
+void UVaCuusScenePreviewComponent::OnHostTickEnd(UWorld* World, ELevelTick, float)
+{
+	check(IsInGameThread());
+	if (World != GetWorld() || PendingSeconds < 0.f) return;
+	const float Seconds = PendingSeconds;
+	PendingSeconds = -1.f;
+	CapturePreview(Seconds);
+}
+
+void UVaCuusScenePreviewComponent::CapturePreview(float Seconds)
+{
+	check(IsInGameThread());
+	if (Studio && !Effects.IsEmpty() && Seconds > 0.f)
+	{
+		Studio->GetWorld()->Tick(LEVELTICK_All, Seconds);
+	}
 	// CaptureScene enqueues the draw immediately (SceneCaptureComponent.cpp:824-837).
 	// A deferred capture could leave the UI sampling old pixels on its only dirty frame.
 	if (FApp::CanEverRender())
@@ -459,6 +639,4 @@ void UVaCuusScenePreviewComponent::TickComponent(float DeltaTime, ELevelTick Tic
 	}
 	FVaCuusTextureRegistry::MarkTextureDirty(TextureKey);
 	++CaptureCount;
-	Elapsed = 0;
-	bNeedsCapture = false;
 }
