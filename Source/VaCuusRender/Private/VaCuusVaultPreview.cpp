@@ -239,7 +239,7 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 	if (!World || !World->IsGameWorld() || !IsValid(View) || !View->IsViewValid()) return nullptr;
 	FVaCuusScoutOutfit Parts;
 	if (!VaCuusBasecamp::LoadParts(TEXT("Features/vault.mesh.json"), {TEXT("chest"), TEXT("lid"), TEXT("prize")},
-			INDEX_NONE, Parts, true)) return nullptr;
+			INDEX_NONE, Parts, VaCuusBasecamp::EMeshProfile::Vault)) return nullptr;
 	FActorSpawnParameters Parameters;
 	Parameters.ObjectFlags |= RF_Transient;
 	AActor* Owner = World->SpawnActor<AActor>(Parameters);
@@ -251,7 +251,9 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View)
 	Preview->SetWorldScale3D(FVector(3.0));
 	Preview->StudioLighting.bShadows = true;
 	Preview->RegisterComponent();
-	if (!Preview->StartPreview(TEXT("vacuus-vault"), FIntPoint(1024, 1024)))
+	// At 1080p the image occupies 1056 pixels. Supersample moving edges
+	// with the linear coverage filter in VaCuusUI.usf:39-62.
+	if (!Preview->StartPreview(TEXT("vacuus-vault"), FIntPoint(1536, 1536)))
 	{
 		Owner->Destroy();
 		return nullptr;
@@ -343,7 +345,7 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 	bHideScene = false;
 	bRefraction = bPlasma = true;
 	ResetChest();
-	ChooseLight(0);
+	ChooseLight(0, true);
 	DegreesPerSecond = 0;
 	SetPreviewRotation(VaCuusVault::Front);
 	bEffects = Burst.IsValid() || Sparks.IsValid() || Fountain.IsValid();
@@ -418,7 +420,7 @@ void UVaCuusVaultPreview::ResetChest()
 	RefreshPreview();
 }
 
-void UVaCuusVaultPreview::ChooseLight(int32 Index)
+void UVaCuusVaultPreview::ChooseLight(int32 Index, bool bImmediate)
 {
 	FVaCuusStudioLighting Rig;
 	Rig.Environment = StudioLighting.Environment;
@@ -443,8 +445,33 @@ void UVaCuusVaultPreview::ChooseLight(int32 Index)
 		Rig.SkyIntensity = .45f;
 		Rig.SkyColor = FLinearColor(.29f, .67f, 1.f);
 	}
+	if (bImmediate)
+	{
+		LightBlend = 1.f;
+		SetStudioLighting(Rig);
+		return;
+	}
+	// Restart even an interrupted transition at the colour on screen.
+	LightFrom = StudioLighting;
+	LightTo = Rig;
+	LightFrom.Environment = LightTo.Environment = nullptr;
+	LightBlend = 0.f;
+	if (!bHideScene) SetComponentTickEnabled(true);
+}
+
+void UVaCuusVaultPreview::FadeLight(float Seconds)
+{
+	LightBlend = FMath::Min(1.f, LightBlend + Seconds / .72f);
+	const float T = FMath::SmoothStep(0.f, 1.f, LightBlend);
+	auto Rig = StudioLighting;
+	Rig.KeyRotation = FMath::Lerp(LightFrom.KeyRotation, LightTo.KeyRotation, T);
+	Rig.KeyColor = FMath::Lerp(LightFrom.KeyColor, LightTo.KeyColor, T);
+	Rig.KeyIntensity = FMath::Lerp(LightFrom.KeyIntensity, LightTo.KeyIntensity, T);
+	Rig.FillIntensity = FMath::Lerp(LightFrom.FillIntensity, LightTo.FillIntensity, T);
+	Rig.RimIntensity = FMath::Lerp(LightFrom.RimIntensity, LightTo.RimIntensity, T);
+	Rig.SkyIntensity = FMath::Lerp(LightFrom.SkyIntensity, LightTo.SkyIntensity, T);
+	Rig.SkyColor = FMath::Lerp(LightFrom.SkyColor, LightTo.SkyColor, T);
 	SetStudioLighting(Rig);
-	if (bInspect) SetComponentTickEnabled(true);
 }
 
 void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValue>& Payload)
@@ -505,6 +532,7 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 			{
 				bHideScene = Field.Value.bBool;
 				if (!bInspect || Age < VaCuusVault::HoldTime) SetHeld(bHideScene);
+				else SetComponentTickEnabled(!bHideScene && LightBlend < 1.f);
 			}
 			else bRefraction = Field.Value.bBool;
 			UpdatePlasma();
@@ -532,8 +560,8 @@ void UVaCuusVaultPreview::UpdatePlasma()
 	if (Glint)
 	{
 		Glint->SetRelativeLocation(P + FVector(-12, 0, 7));
-		Glint->SetLightColor(FLinearColor(.45f + .37f * FMath::Sin(5.f * Age), .38f, 1.f));
-		Glint->SetIntensity(bPlasma ? Energy * (4.f + 1.5f * FMath::Sin(11.f * Age)) : 0.f);
+		Glint->SetLightColor(FLinearColor(.45f + .17f * FMath::Sin(2.f * Age), .38f, 1.f));
+		Glint->SetIntensity(bPlasma ? Energy * 4.f : 0.f);
 	}
 	const float Time = bRefraction && !bHideScene && Energy > 0 ? Age : 0.f;
 	Lens->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(1100 + (P.Y - CameraOffset.X) * Scale,
@@ -554,7 +582,15 @@ bool UVaCuusVaultPreview::AdvancePreviewPose(float Seconds)
 		const float Ease = FMath::SmoothStep(0.f, .55f, Entrance);
 		SetPreviewCamera(.82f + .11f * Ease, FVector2D(0, 4 - 8 * Ease));
 	}
-	if (!bOpen || Age >= FinishTime) return false;
+	const bool bRelighting = LightBlend < 1.f;
+	if (bRelighting) FadeLight(Seconds);
+	if (!bOpen || Age >= FinishTime) return bRelighting;
+	if (bInspect && Age >= HoldTime)
+	{
+		// Redraw the paused frame on demand without touching the Niagara simulation.
+		SetComponentTickEnabled(!bHideScene && LightBlend < 1.f);
+		return bRelighting;
+	}
 	const float Previous = Age;
 	Age = bInspect ? FMath::Min(Age + Seconds, HoldTime) : Age + Seconds;
 	const float Opening = FMath::SmoothStep(.04f, .68f, Age);
@@ -599,7 +635,11 @@ bool UVaCuusVaultPreview::AdvancePreviewPose(float Seconds)
 		}
 	}
 	UpdatePlasma();
-	if (bInspect && Age >= HoldTime) SetHeld(true);
+	if (bInspect && Age >= HoldTime)
+	{
+		SetHeld(true);
+		if (LightBlend < 1.f && !bHideScene) SetComponentTickEnabled(true);
+	}
 	if (Age >= FinishTime)
 	{
 		StopBurst();

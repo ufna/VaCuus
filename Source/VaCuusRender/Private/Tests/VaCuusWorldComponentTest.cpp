@@ -1833,6 +1833,26 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 		Tick(.016f);
 	}
 #endif
+	auto SelectLight = [View](int32 Index)
+	{
+		TArray<FVaCuusJsKeyValue> Payload;
+		auto& Field = Payload.AddDefaulted_GetRef();
+		Field.Key = TEXT("light");
+		Field.Value = FVaCuusJsValue::MakeNumber(Index);
+		View->OnJsEvent.Broadcast(TEXT("vault"), Payload);
+	};
+	const auto Neutral = Vault->StudioLighting.KeyColor;
+	SelectLight(1);
+	Tick(.2f);
+	const auto During = Vault->StudioLighting.KeyColor;
+	TestTrue(TEXT("Amber fades in on a closed chest"), During.G < Neutral.G && During.G > .32f);
+	SelectLight(2);
+	TestTrue(TEXT("Interrupted fade starts at the displayed light"), Vault->StudioLighting.KeyColor.Equals(During));
+	Tick(.85f);
+	TestEqual(TEXT("Second choice wins"), Vault->StudioLighting.KeyColor.R, .16f);
+	const auto Settled = Vault->GetCaptureCount();
+	Tick(.1f);
+	TestEqual(TEXT("Settled lighting returns to idle"), Vault->GetCaptureCount(), Settled);
 	Send(TEXT("inspect"), true);
 	Tick(.55f);
 	TestFalse(TEXT("Lid swings about the back edge"), Lid->GetRelativeTransform().Equals(FTransform::Identity));
@@ -1853,6 +1873,18 @@ bool FVaCuusVaultTest::RunTest(const FString& Parameters)
 	const int64 Held = Vault->GetCaptureCount();
 	Tick(.25f);
 	TestEqual(TEXT("Inspection holds a single capture"), Vault->GetCaptureCount(), Held);
+	SelectLight(0);
+	Tick(.15f);
+	TestTrue(TEXT("Lighting fades even on a held burst"), Vault->StudioLighting.KeyColor.R > .16f &&
+		Vault->StudioLighting.KeyColor.R < Neutral.R);
+	Send(TEXT("hide"), true);
+	const int64 PausedLight = Vault->GetCaptureCount();
+	Tick(.8f);
+	TestEqual(TEXT("Hidden inspection pauses the lighting transition"), Vault->GetCaptureCount(), PausedLight);
+	Send(TEXT("hide"), false);
+	Tick(.8f);
+	TestTrue(TEXT("Studio finishes relighting the paused frame"), Vault->StudioLighting.KeyColor.Equals(Neutral));
+	TestFalse(TEXT("Inspection goes back to sleep"), Vault->IsComponentTickEnabled());
 	// Freeze the same Niagara simulation for a comparison instead of comparing
 	// two separately randomized bursts.
 	Send(TEXT("fx"), false);

@@ -179,8 +179,12 @@ static bool LoadOutfit(int32 Index, int32 Light, FVaCuusScoutOutfit& Out)
 	return LoadParts(FString::Printf(TEXT("Basecamp/character/scout-%d.mesh.json"), Index), Joints, Light, Out);
 }
 
-bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out, bool bPlanarUVs)
+bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out,
+	EMeshProfile Profile)
 {
+	// The vault packs all hardware into two rigid parts. Keep the smaller
+	// per-joint budget for the eleven independently moving scout pieces.
+	const int32 MaxFaces = Profile == EMeshProfile::Vault ? 16384 : 4096;
 	FString Source;
 	TSharedPtr<FJsonObject> Document;
 	const TArray<TSharedPtr<FJsonValue>>* Pieces = nullptr;
@@ -210,7 +214,7 @@ bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaC
 		FVector Anchor = FVector::ZeroVector;
 		if (!Piece || !Piece->TryGetObject(Object) || !Object || !Object->IsValid() ||
 			!(*Object)->TryGetStringField(TEXT("name"), Name) ||
-			Name.Len() > 16 || !(*Object)->TryGetNumberField(TEXT("faces"), Faces) || Faces < 1 || Faces > 4096 ||
+			Name.Len() > 16 || !(*Object)->TryGetNumberField(TEXT("faces"), Faces) || Faces < 1 || Faces > MaxFaces ||
 			!(*Object)->TryGetArrayField(TEXT("pivot"), Pivot) || !Pivot || Pivot->Num() != 3 ||
 			!(*Pivot)[0]->TryGetNumber(Anchor.X) || !(*Pivot)[1]->TryGetNumber(Anchor.Y) ||
 			!(*Pivot)[2]->TryGetNumber(Anchor.Z) || Anchor.ContainsNaN() || Anchor.GetAbsMax() > 300 ||
@@ -228,7 +232,7 @@ bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaC
 		{
 			return false;
 		}
-		UStaticMesh* Mesh = BuildPart(Surface, Data, Light, bPlanarUVs);
+		UStaticMesh* Mesh = BuildPart(Surface, Data, Light, Profile == EMeshProfile::Vault);
 		if (!Mesh)
 		{
 			return false;

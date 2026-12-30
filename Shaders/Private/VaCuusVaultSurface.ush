@@ -21,30 +21,37 @@ float VaultGrain(float2 st)
 
 float3 VaultSurface(float2 p, float3 paint, out float alloy, out float rough, out float3 bump, out float3 glow)
 {
-	// The mesh palette reserves warm hues for metal and bright turquoise
-	// for inlaid stones. The physical response comes from the Default Lit BRDF.
-	float metal = step(paint.b, paint.r);
-	float jewel = (1.-metal) * step(.74,paint.b) * step(.18,paint.g);
-	float cloud = VaultGrain(p*.31);
-	float grit = VaultGrain(p*2.7);
-	float wear = .64*cloud + .36*grit;
-	float w = p.y + .91 * VaultGrain(p*float2(.055,.37)) + .07*sin(.35*p.x);
-	float streak = VaultGrain(float2(.28*p.x, 3.9*w));
-	float pore = pow(abs(sin(w*5.2 + 2.2*cloud)),10.);
-	float flake = smoothstep(.57,.84,wear);
-	float3 oak = float3(.006,.039,.096) * (.44 + paint.b*2.5);
-	oak *= (1.32-.46*streak-.29*pore+.26*(cloud-.5));
-	oak = lerp(oak, float3(.07,.18,.24), flake*.38);
-	float3 gold = lerp(float3(.24,.065,.023),float3(.98,.56,.165),smoothstep(.078,.55,paint.g));
-	gold *= .83+.22*grit;
-	gold = lerp(gold, float3(.13,.064,.03), .19*flake);
-	float scuff = smoothstep(.72,.93,VaultGrain(p*float2(.46,5.6)));
-	float3 sapphire = float3(.012,.43,.78) * (.55 + .72*paint.g);
-	alloy = lerp(.03,.94-.15*flake,metal);
-	rough = lerp(.43+.11*streak+.08*pore,.185+.11*wear+.085*scuff,metal);
-	rough = lerp(rough,.12,jewel);
-	float2 slope = float2(grit-.5,lerp(streak-.5,pore-.27,.56));
-	bump = normalize(float3(slope * lerp(.16,.05,metal)*(1.-jewel), 1.));
-	glow = jewel * sapphire * (.78+paint.g*.7);
-	return lerp(lerp(oak,gold,metal),sapphire,jewel);
+	// The linear RGB8 palette distinguishes warm timber from yellow brass
+	// by its green/red ratio. Low-valued iron stays neutral blue-grey.
+	float warm = step(paint.b, paint.r);
+	float brass = warm * step(paint.r*.34, paint.g);
+	float wood = warm - brass;
+	float coin = brass * step(.71, paint.g);
+	float stain = VaultGrain(p*.18);
+	float cloud = VaultGrain(p*.57);
+	float patina = smoothstep(.5,.91, .65*stain + .35*cloud);
+
+	// Bent growth rings along the boards. Fade out sub-pixel fibres at
+	// grazing angles before they can disturb the normal or the highlight.
+	float knot = VaultGrain(p*float2(.048,.21));
+	float w = p.y + 2.45*knot + .24*sin(.26*p.x+.5*p.y) + .27*stain;
+	float phase = 2.75*w + .74*cloud;
+	float detail = 1.;
+#if PIXELSHADER
+	detail = 1. - smoothstep(.72, 2.8, fwidth(phase));
+#endif
+	float fibre = VaultGrain(float2(.16*p.x, 1.47*w));
+	float pore = smoothstep(.43, .99, sin(phase));
+	float grain = lerp(.35, .57*pore + .43*fibre, detail);
+	float3 oak = paint * (1.11 - .84*grain + .37*(knot-.5) - .29*patina);
+	oak *= lerp(1., .72+fibre*.52, detail);
+	float3 iron = paint * (.83 + .39*cloud - .46*patina);
+	float3 gold = paint * (.90 + .19*cloud - .36*patina);
+	float3 base = lerp(iron, gold, brass);
+	alloy = (1.-wood) * (.78 + .11*brass - .14*patina);
+	rough = lerp(.42 - .065*brass + .085*stain, .54 + .10*grain, wood);
+	float2 slope = float2(.015*(cloud-.5), .055*wood*(grain-.35));
+	bump = normalize(float3(slope, 1.));
+	glow = coin * float3(.78, .31, .026);
+	return lerp(base, oak, wood);
 }

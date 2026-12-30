@@ -20,7 +20,9 @@ struct FVaCuusScoutOutfit
 
 namespace VaCuusBasecamp
 {
-bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out, bool bPlanarUVs = false);
+enum class EMeshProfile : uint8 { Scout, Vault };
+bool LoadParts(const FString& Path, const TSet<FName>& Joints, int32 Light, FVaCuusScoutOutfit& Out,
+	EMeshProfile Profile = EMeshProfile::Scout);
 }
 
 /** A development sample of articulated subjects made from ordinary rigid equipment slots. */

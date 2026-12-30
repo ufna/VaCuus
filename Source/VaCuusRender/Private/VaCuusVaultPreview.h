@@ -25,7 +25,12 @@ private:
 	void StopBurst();
 	void SetHeld(bool bHeld);
 	void UpdatePlasma();
-	void ChooseLight(int32 Index);
+	void ChooseLight(int32 Index, bool bImmediate = false);
+	void FadeLight(float Seconds);
+
+	FVaCuusStudioLighting LightFrom;
+	FVaCuusStudioLighting LightTo;
+	float LightBlend = 1.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UPointLightComponent> Glint;
