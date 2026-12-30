@@ -4,18 +4,15 @@
     <link type="text/rcss" href="stage.rcss"/>
     <style>
 
-#travel { display:none; top:54px; left:610px; width:175px; }
-#stage.fjord #plasma { left:797px; width:170px; }
 #world-lens { left:780px; top:0; width:640px; height:650px; display:none; }
 #shade { display:none; decorator:linear-gradient(90deg,#050c21ec 0%,#07112bce 25%,#07122d00 52%); }
 #stage.live #scenery, #stage.live #shadow { display:none; }
 #stage.live #track { left:618px; width:982px; background-color:#08142aae; border-color:#a6e2fc58;
     border-top-left-radius:18px; border-bottom-left-radius:18px; animation:.32s quadratic-out strip-in; }
 #stage.live #track.leaving { opacity:0; animation:.27s quadratic-in strip-out; }
-@keyframes strip-in { from { opacity:0; transform:translateX(42px); } to { opacity:1; transform:translateX(0px); } }
-@keyframes strip-out { from { opacity:1; transform:translateX(0px); } to { opacity:0; transform:translateX(42px); } }
+@keyframes strip-in { from { opacity:0; } to { opacity:1; } }
+@keyframes strip-out { from { opacity:1; } to { opacity:0; } }
 #stage.live #edge { width:68px; height:100%; decorator:linear-gradient(90deg,#08142af5,#08142a00); }
-#stage.live #belt { animation:6s linear-in-out infinite conveyor; }
 #stage.live .token { background-color:#102d53e8; border-color:#60ccffbd; }
 #stage.live .token.gold { background-color:#46213cea; border-color:#ffbf59d8; }
 #stage.live .token.violet { background-color:#301e59ed; border-color:#ce94ffcd; }
@@ -28,11 +25,11 @@
 #stage.live #background { left:1372px; width:169px; }
 #stage.live #shade, #stage.live #world-lens { display:block; }
 #stage.live #help { background-color:#08122fbd; border-radius:14px; padding:6px; top:708px; }
-#track { left:645px; top:401px; width:955px; height:132px; overflow:hidden; clip:always; background-color:#0a122ab8;
-    border-top:2px #8cdcff60; border-bottom:2px #8cdcff60; transition:top .74s cubic-in-out; }
-#belt { top:11px; width:2500px; height:106px; animation:10s linear-in-out infinite conveyor; }
-@keyframes conveyor { from { transform:translateX(-1188px); } to { transform:translateX(0px); } }
-.token { display:inline-block; position:relative; vertical-align:top; width:186px; height:106px; margin-right:12px;
+#track { left:645px; top:275px; width:955px; height:132px; overflow:hidden; clip:always; background-color:#0a122ab8;
+    border-top:2px #8cdcff60; border-bottom:2px #8cdcff60; }
+#belt { top:11px; width:2500px; height:106px; animation:8s linear-in-out infinite conveyor; }
+@keyframes conveyor { from { transform:translateX(-1200px); } to { transform:translateX(0px); } }
+.token { display:inline-block; position:relative; vertical-align:top; width:186px; height:106px; margin-right:14px;
     background-color:#213260; border:2px #4966a3; border-radius:12px; }
 .token svg { width:67px; height:65px; left:7px; top:18px; }
 .token .value { left:81px; top:9px; font-size:42px; }
@@ -106,7 +103,6 @@ button { text-align:center; border-radius:12px; transition:background-color .19s
     <div id="help" class="label">DRAG TO ROTATE</div>
     <button id="layer" class="tool">HIDE 3D</button>
     <button id="plasma" class="tool">PLASMA    /    ON</button>
-    <button id="travel" class="tool">CAMERA    /    MOVE</button>
     <button id="lens" class="tool">REFRACTION    /    ON</button>
     <button id="open">OPEN CHEST</button>
     <button id="fx" class="tool">NIAGARA</button>

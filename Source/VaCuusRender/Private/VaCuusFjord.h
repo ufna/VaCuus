@@ -15,7 +15,6 @@ public:
 	AVaCuusFjord();
 	bool Build();
 	void SetNight(bool bNight);
-	void SetMoving(bool bMoving);
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -31,7 +30,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<class UMaterialInstanceDynamic> Surface;
 
-	bool bTravel = true;
 	float Time = 0.f;
 	float Dusk = 0.f;
 	float TargetDusk = 0.f;

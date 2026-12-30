@@ -381,7 +381,6 @@ void UVaCuusVaultPreview::OnDocumentLoaded(UVaCuusView* View, bool bLoaded)
 		if (Fjord.IsValid())
 		{
 			Fjord->SetNight(false);
-			Fjord->SetMoving(true);
 		}
 		const auto* HDR = IConsoleManager::Get().FindConsoleVariable(TEXT("r.HDR.EnableHDROutput"));
 		const bool bLensAvailable = Lens && (!bOverWorld || !HDR || !HDR->GetInt());
@@ -522,11 +521,7 @@ void UVaCuusVaultPreview::OnVaultEvent(FName Name, const TArray<FVaCuusJsKeyValu
 			continue;
 		}
 		if (Field.Value.Kind != EVaCuusJsValueKind::Bool) continue;
-		if (Field.Key == TEXT("travel") && Fjord.IsValid())
-		{
-			Fjord->SetMoving(Field.Value.bBool);
-		}
-		else if (Field.Key == TEXT("night") && Fjord.IsValid())
+		if (Field.Key == TEXT("night") && Fjord.IsValid())
 		{
 			Fjord->SetNight(Field.Value.bBool);
 		}

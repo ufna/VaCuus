@@ -24,7 +24,7 @@
     }
     var available = false, effects = false, inspecting = false, spinning = false, backdrop = 0, drag;
     var hidden = false, lens = true, plasma = true, hasLens = false, playing = false, opened = false;
-    var hasParticles = false, live = false, fjord = false, night = false, moving = true;
+    var hasParticles = false, live = false, fjord = false, night = false;
     function updateLens() {
         var material = hasLens && playing && lens && !hidden ? 'material(vault-lens)' : 'none';
         if (live) get('world-lens').style.setProperty('backdrop-filter', material);
@@ -37,7 +37,7 @@
             [8, 'SHARDS', 'shard', 'violet'], [30, 'ELIXIRS', 'elixir', 'jade'],
             [250, 'CRESTS', 'crest', 'gold'], [65, 'ORBS', 'orb', '']
         ];
-        // Six 198 px slots match one cycle of the conveyor. The second copy covers the seam.
+        // Six 200 px slots match one cycle of the conveyor. The second copy covers the seam.
         var row = items.map(function (item) {
             return '<div class="token ' + item[3] + '"><svg src="' + item[2] +
                 '.svg"/><div class="value">+' + item[0] +
@@ -102,7 +102,6 @@
             get('chapter').innerRML = fjord ? 'FJORD    /    LIVE WORLD' : 'LIVE WORLD    /    NIAGARA';
             get('story').innerRML = 'Watch the rewards slide<br/>behind the chest.';
             show('ribbon', true);
-            show('travel', fjord);
             if (fjord) {
                 get('stage').classList.add('fjord');
                 get('background').innerRML = 'WORLD    /    DAY';
@@ -119,7 +118,6 @@
         playing = opened = open;
         hasParticles = open && effects;
         updateLens();
-        get('track').style.setProperty('top', open ? (live ? '204px' : '157px') : '401px');
         inspecting = !!hold;
         get('inspect').innerRML = inspecting ? 'RESUME' : 'INSPECT FX';
         vacuus.emit('vault', inspecting ? { inspect: true } : { open: open });
@@ -167,11 +165,6 @@
         light = (light + 1) % lights.length;
         vacuus.emit('vault', { light: light });
         get('light').innerRML = 'LIGHT    /    ' + lights[light];
-    });
-    bind('travel', function () {
-        moving = !moving;
-        vacuus.emit('vault', { travel: moving });
-        get('travel').innerRML = 'CAMERA    /    ' + (moving ? 'MOVE' : 'STILL');
     });
     bind('background', function () {
         if (fjord) {

@@ -22,10 +22,10 @@ Use `vacuus.Feature vault live` on your own map. The screen keeps the game camer
 
 For a self-contained example launch UnrealEditor on `/Engine/Maps/Entry` with `-game -ExecCmds="vacuus.Feature vault fjord"`. The [fjord actor](../../Source/VaCuusRender/Private/VaCuusFjord.cpp) builds temporary 3D meshes, a directional light and a moving camera in the **game world**. The [surface material](../../Shaders/Private/VaCuusFjord.ush) animates the water and sky. This mode needs an editor build and a local player. Run the command again to remove the set and return to the previous view target. Switching directly to `vault live` also removes the set.
 
-- With **UI Strip** on, the reward cards pass behind the lock. Open the chest to lift the strip behind the crystal. Choose **Inspect FX** and watch the cards keep moving behind the frozen particles. **Hide 3D** reveals the uninterrupted strip. **Show 3D** brings back the chest.
+- The reward strip stays at the same height as the chest opens. Six cards scroll behind the lid at 150 design pixels per second and loop every eight seconds. **Hide 3D** reveals the uninterrupted strip. **Show 3D** brings back the chest.
 - Toggle **UI Strip** off to see the level directly through the glass. In the world modes refraction samples the game viewport. The cards are ordinary RML elements, so the shell and sparks blend over them while their text stays sharp. The strip shares the UI draw and adds no scene capture or full-screen filter.
 - Toggle **World** with the chest closed. Watch the towers light up at night while the brass stays unchanged. **Light** affects only the studio.
-- Choose **Inspect FX**. The particles freeze and the game camera continues to move. Toggle **Camera** to stop the flight, water and sky as well. This leaves the game simulation running.
+- Choose **Inspect FX**. The chest and particles freeze while the rewards, game camera, water and sky keep moving. **Resume** continues the reveal.
 - Turn **Niagara** and **Plasma** off, then toggle **Refraction**. Look through the remaining glass at the flags and mountain ridges beside the crystal. **Hide 3D** also removes the lens.
 
 ### What refraction costs
@@ -36,7 +36,7 @@ For a self-contained example launch UnrealEditor on `/Engine/Maps/Entry` with `-
 
 The isolated studio has its own capture cost. **Inspect FX** holds its last frame while the cards keep moving. Toggle **Refraction** in that state to compare the two UI paths without advancing the 3D scene. In card mode the lens adds two draw calls and requires no additional scene capture or CPU readback.
 
-For an end-to-end SDR check with Pillow and NumPy installed, run `python3 Tools/Basecamp/check_vault_world.py /path/to/UnrealEditor /path/to/Host.uproject`. The test freezes the camera in an offscreen game viewport. It checks that rewards move on both sides of the chest and behind the lock when 3D is hidden, then compares screenshots with normal sampling and the bounded copy forced.
+For an end-to-end SDR check with Pillow and NumPy installed, run `python3 Tools/Basecamp/check_vault_world.py /path/to/UnrealEditor /path/to/Host.uproject`. The test checks the strip height, motion and occlusion by the lid. Two offscreen runs follow the same camera path with different refraction settings so screenshots can be compared at matching points in the flight.
 
 ## Try a rotating item
 

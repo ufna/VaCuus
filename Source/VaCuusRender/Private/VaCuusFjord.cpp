@@ -404,23 +404,17 @@ void AVaCuusFjord::SetNight(bool bNight)
 	TargetDusk = bNight ? 1.f : 0.f;
 }
 
-void AVaCuusFjord::SetMoving(bool bMoving)
-{
-	check(IsInGameThread());
-	bTravel = bMoving;
-}
-
 void AVaCuusFjord::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
-	if (!Surface || !Sun || (!bTravel && Dusk == TargetDusk)) return;
+	if (!Surface || !Sun) return;
 	UpdateScene(Seconds);
 }
 
 void AVaCuusFjord::UpdateScene(float Seconds)
 {
 	check(IsInGameThread());
-	if (bTravel) Time += Seconds;
+	Time += Seconds;
 	Dusk = FMath::FInterpConstantTo(Dusk, TargetDusk, Seconds, .32f);
 	const float Night = FMath::SmoothStep(0.f, 1.f, Dusk);
 	const double Y = 10. * FMath::Sin(Time * .25);
