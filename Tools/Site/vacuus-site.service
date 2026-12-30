@@ -1,0 +1,32 @@
+[Unit]
+Description=Publish VaCuus from master on hgdev-www
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=vacuus-site
+Group=vacuus-site
+Environment=HOME=/var/lib/vacuus-site
+StateDirectory=vacuus-site
+StateDirectoryMode=0750
+WorkingDirectory=/var/lib/vacuus-site
+ExecStart=/usr/local/libexec/vacuus-site
+TimeoutStartSec=10min
+UMask=0022
+Nice=10
+MemoryMax=1400M
+CPUQuota=100%
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/www/vacuus.ufna.dev/live /var/www/vacuus.ufna.dev/releases
+InaccessiblePaths=-/etc/letsencrypt

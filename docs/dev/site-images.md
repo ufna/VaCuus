@@ -35,6 +35,4 @@ under ~500 KB has been done.
 
 ## Why this matters
 
-The shots are LFS objects served by GitHub Pages; before compression the landing page
-pulled 9.6 MB of PNGs and screenshots visibly crawled in. Compression is a publish-time
-step, not a build-time one — the site workflow deploys whatever bytes are committed.
+Before compression the landing page pulled 9.6 MB of PNGs. Optimize screenshots before committing them. The [site deploy](../../Tools/Site/README.md) serves these images as committed, with no Git LFS dependency.

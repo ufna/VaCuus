@@ -3,7 +3,7 @@
   docs/marketing/README.md). This file also ships inside the plugin package
   (Config/FilterPlugin.ini, /README.md) and docs/marketing/ does not, so the packaged copy shows
   each image's alt text instead -- accepted: only docs/buyer/ ships (Tools/fab_inventory.sh).
-  Rasters are .webp on purpose: *.png is Git LFS here, and LFS bills every README view.
+  README images are compact WebP files in Git. Full videos live on vacuus.ufna.dev.
 -->
 
 <p align="center">
@@ -66,9 +66,9 @@ document can be a full-screen HUD or a panel on a quad in the world.
 
 Open a 3D chest above a scrolling reward bar. The same Niagara particles refract the lid, the icons and the game world behind them. The chest has its own lights, so it stays readable when night falls in the level.
 
-[![Aurora Vault in Unreal Engine 5.9. A blue crystal rises from a chest as a Niagara wave bends the reward bar and the fjord. Download the full English video.](docs/marketing/readme/vault.webp)](https://raw.githubusercontent.com/ufna/VaCuus/master/site/public/northbound/aurora-vault.mp4)
+[![Aurora Vault in Unreal Engine 5.9. A blue crystal rises from a chest as a Niagara wave bends the reward bar and the fjord. Download the full English video.](docs/marketing/readme/vault.webp)](https://vacuus.ufna.dev/northbound/aurora-vault.mp4)
 
-[Download the English video (37 seconds, 1080p60)](https://raw.githubusercontent.com/ufna/VaCuus/master/site/public/northbound/aurora-vault.mp4) / [Connect your own Niagara effect in Blueprint or C++](docs/buyer/scene-integration.md#refract-the-background-with-your-own-niagara-effect)
+[Download the English video (37 seconds, 1080p60)](https://vacuus.ufna.dev/northbound/aurora-vault.mp4) / [Connect your own Niagara effect in Blueprint or C++](docs/buyer/scene-integration.md#refract-the-background-with-your-own-niagara-effect)
 
 **On the `master` branch** run `vacuus.Feature vault fjord` in UE 5.9 with Niagara enabled. Choose **Inspect FX** and toggle **Refraction** to compare the same particles. Run `vacuus.Feature vault live` to try it over your own level. [Setup and rendering costs](docs/buyer/scene-integration.md#open-a-reward-chest).
 

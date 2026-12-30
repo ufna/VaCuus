@@ -6,9 +6,9 @@
   "description": "Documentation site for the VaCuus Unreal Engine plugin — vacuus.ufna.dev",
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
-    "predev": "npm run sync",
+    "predev": "npm run sync && python3 scripts/media.py --videos",
     "dev": "vitepress dev",
-    "prebuild": "npm run sync",
+    "prebuild": "npm run sync && python3 scripts/media.py",
     "build": "vitepress build",
     "postbuild": "python3 scripts/install-expedition.py",
     "preview": "vitepress preview"

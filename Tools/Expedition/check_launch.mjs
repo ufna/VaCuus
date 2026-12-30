@@ -16,7 +16,7 @@ async function checkMenu(page) {
   const yellow = await page.evaluate(async data => {
     const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0))
     const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
-    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })
     ctx.drawImage(image, 0, 0)
     const { data: pixels } = ctx.getImageData(0, Math.floor(image.height / 2), image.width, Math.floor(image.height / 4))
     let count = 0

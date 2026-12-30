@@ -56,3 +56,12 @@ Content/DevUI/catalog_nodes_rich.rml
 # Python bytecode from Tools/ scripts (citation_check.py and friends)
 __pycache__/
 *.pyc
+
+# Public video and the packaged game live on the web host (Tools/Site/README.md).
+/site/**/*.mp4
+/site/**/*.mov
+/site/expedition.zip
+/docs/marketing/**/*.mp4
+/docs/marketing/**/*.mov
+/docs/fab/gallery/**/*.mp4
+/docs/fab/gallery/**/*.mov

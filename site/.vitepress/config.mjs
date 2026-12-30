@@ -123,7 +123,7 @@ export default defineConfig({
     }
   },
 
-  // Apex domain (vacuus.ufna.dev via public/CNAME), so the site is served from the root.
+  // Serve both the docs and the product pages at the root of vacuus.ufna.dev.
   base: '/',
 
   themeConfig: {

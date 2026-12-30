@@ -1,4 +1,4 @@
-"""Build the Pages payload from the UE 5.9 Shipping archive, after check_stage.py."""
+"""Build the web payload from the UE 5.9 Shipping archive, after check_stage.py."""
 import argparse
 import gzip
 import hashlib
@@ -34,7 +34,7 @@ def package(engine, stage, output):
         (public.parent / "Wasm-Debug").symlink_to(stage.with_name(stage.name + "-Debug"), target_is_directory=True)
         subprocess.run([sys.executable, str(checker), str(public)], check=True)
 
-    # Pages has no configurable Content-Encoding. Use UE's parts transport for the
+    # Use UE's parts transport for the
     # large executable and inflate the stream before the worker verifies its SHA-1.
     worker = (stage / "sw.js").read_text()
     hook = "bodies.push(response.body);"
@@ -66,7 +66,7 @@ def package(engine, stage, output):
         for key in sorted(files):
             path = stage / key
             if path.is_symlink() or path.stat().st_size >= 100 * 1024**2:
-                raise ValueError("Not a public Pages asset: " + key)
+                raise ValueError("Not a public game asset: " + key)
             archive.write(path, "play/" + key)
         archive.writestr("play/sw.js", worker)
         archive.writestr("play/wasm-cache.json", json.dumps(cache))

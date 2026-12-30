@@ -84,10 +84,9 @@ Sources are the site's 1920×1080 headless captures in `site/public/shots/`; the
 link to those full frames. Keep each entire frame so the titles, controls and comparison panels remain visible.
 
 **Relative paths, WebP.** README.md links every image by relative path, so it renders on any
-branch with no deploy step. Rasters are WebP rather than PNG because `*.png` is a Git LFS
-pattern here and LFS bills each download — and a README image is downloaded on every view;
-`*.webp` stays an ordinary blob. The cost is in the package:
-README.md ships there (`Config/FilterPlugin.ini`, `/README.md`) and `docs/marketing/` does not
+branch with no deploy step. Keep optimized artwork in ordinary Git. The [site host](../../Tools/Site/README.md) stores the original videos and the README links to their public URLs.
+
+The plugin package includes README.md (`Config/FilterPlugin.ini`, `/README.md`) and `docs/marketing/` does not
 (only `docs/buyer/` ships, `Tools/fab_inventory.sh`), so the packaged copy shows alt text.
 
 The hero shows Northbound. The Shipping results in the README use the earlier

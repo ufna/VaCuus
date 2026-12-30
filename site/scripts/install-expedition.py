@@ -21,8 +21,7 @@ def patch(name, before, after, count=1):
     path.write_text(script.replace(before, after), encoding="utf-8")
 
 
-# GitHub Pages assigns the same HTTP lifetime to HTML and game data. A controlled
-# visit must get the latest shell. A stale 304 for a small file list can pair
+# Controlled visits must get the latest shell. A stale 304 for a small file list can pair
 # that shell with the previous executable. Leave UE's SHA-1 data cache intact.
 patch("sw.js", "event.respondWith(fetch(request).then((r) => isolated(r, request)))",
       "event.respondWith(fetch(request, { cache: 'no-store' }).then((r) => isolated(r, request)))")
@@ -65,7 +64,7 @@ patch("wasm-play.js", """          readyNow();
         }, waitMs);""", """          fail('The Expedition menu did not start. Reload to try again or explore the showcase.');
         }, waitMs);""")
 
-# UE scales decoded progress by the wire size. Pages serves the executable as
+# UE scales decoded progress by the wire size. The server sends the executable as
 # gzip parts, so the usual Brotli-or-decoded calculation counts it unpacked.
 patch("wasm-loader.js", "const wire = f => f.br || f.size;", """const wire = f => f.parts?.[0]?.gzip
     ? f.parts.reduce((sum, part) => sum + part.size, 0)

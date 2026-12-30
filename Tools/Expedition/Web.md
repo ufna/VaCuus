@@ -1,7 +1,7 @@
 # Publishing Northbound Expedition
 
-The site builds without Unreal installed. Git LFS stores the public Shipping game
-in `site/expedition.zip`. After VitePress renders the site, `npm run build` expands
+The [site build](../Site/README.md) fetches the pinned Shipping game into the ignored
+`site/expedition.zip` and checks its SHA-256. Building the site needs no Unreal installation. After VitePress renders the site, `npm run build` expands
 the game into `site/.vitepress/dist/play/`. Only the game page registers the
 service worker, whose scope is `/play/`.
 
@@ -14,8 +14,8 @@ when the view has published a frame and the menu has interactive controls.
 An empty view gets one document reload after six seconds. If the menu never
 appears, the public page offers Reload and Showcase after 24 seconds.
 
-GitHub Pages sets the same HTTP lifetime on the page and its assets. The
-first visit installs the service worker and reloads for isolation. Controlled
+The web server sets isolation headers on `/play/`. On a local server without these
+headers the first visit installs the service worker and reloads for isolation. Controlled
 navigations fetch the HTML and the small file lists with `no-store`. Script
 and service worker URLs include content hashes. After a worker update the
 loader waits for the current worker to take control before asking it to
@@ -53,7 +53,7 @@ if (Platform.ToString() == "Wasm" && Configuration == UnrealTargetConfiguration.
 ```
 
 Keep the Entry map in `Platforms/Wasm/Config/WasmEngine.ini`. Replace the
-Development page options with these settings for GitHub Pages.
+Development page options with these settings for the public site.
 
 ```ini
 [/Script/WasmTargetPlatform.WasmTargetSettings]
@@ -79,6 +79,7 @@ From the plugin repository, run the following with
 
 ```sh
 python3 site/scripts/package-expedition.py "$UE_ROOT" "$OUT/Wasm"
+python3 site/scripts/media.py --pin expedition.zip
 cd site
 npm ci
 npm run build
@@ -86,7 +87,7 @@ python3 -m http.server 8984 --bind 127.0.0.1 --directory .vitepress/dist
 ```
 
 The packager runs the engine release scan and copies only listed game data,
-loader files and notices. Pages cannot set custom content encodings, so the
+loader files and notices. The server serves the gzip part as opaque bytes. The
 worker streams the compressed Wasm file through the browser's gzip decoder
 before UE checks the original hash. The archive excludes the debug folder.
 

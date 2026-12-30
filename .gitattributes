@@ -8,8 +8,6 @@
 *.fbx filter=lfs diff=lfs merge=lfs -text
 *.psd filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
-site/public/northbound/*.webp filter=lfs diff=lfs merge=lfs -text
-site/public/features/*.webp filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.jpeg filter=lfs diff=lfs merge=lfs -text
 *.bmp filter=lfs diff=lfs merge=lfs -text
@@ -27,13 +25,6 @@ site/public/features/*.webp filter=lfs diff=lfs merge=lfs -text
 *.otf filter=lfs diff=lfs merge=lfs -text
 *.ufont filter=lfs diff=lfs merge=lfs -text
 
-# The Aurora Vault player and README must work in a plain Git checkout.
-# Keep these files together so the direct video link serves the full MP4.
-site/public/features/vault.webp -filter -diff -merge -text
-site/public/northbound/aurora-vault.jpg -filter -diff -merge -text
-site/public/northbound/aurora-vault.mp4 -filter -diff -merge -text
-site/public/northbound/aurora-vault-inline.mp4 -filter -diff -merge -text
-
 # Binaries and archives
 *.so filter=lfs diff=lfs merge=lfs -text
 *.dll filter=lfs diff=lfs merge=lfs -text
@@ -49,3 +40,9 @@ site/public/northbound/aurora-vault-inline.mp4 -filter -diff -merge -text
 # Hashed by the bundle provenance gate (VaCuusJsWebDxTest.cpp HashFileSha1 against paths.mjs facadeManifestHash),
 # so it must reach every checkout byte-identical -- a core.autocrlf=true checkout would otherwise skip every bundle test.
 Content/DevUI/Tests/vacuus-api-manifest.json text eol=lf
+
+# Web and promotional assets must work with Git LFS disabled. Large media
+# is served from the site and pinned by site/media.sha256.
+site/** !filter !diff !merge !text
+docs/marketing/** !filter !diff !merge !text
+docs/fab/gallery/** !filter !diff !merge !text
