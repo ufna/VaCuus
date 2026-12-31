@@ -2,6 +2,11 @@ name: Game UI
 on:
   workflow_dispatch:
     inputs:
+      ticket:
+        description: Internal build request from Builds (leave empty for an authorized release)
+        type: string
+        required: false
+        default: ''
       run_unreal:
         description: Run Unreal on the configured private runner
         type: boolean
@@ -15,6 +20,7 @@ concurrency:
 
 jobs:
   release-access:
+    if: ${{ inputs.ticket == '' }}
     runs-on: hgdev-build
     steps:
       - name: Require an approved revision and platform runner
@@ -22,10 +28,20 @@ jobs:
           APPROVED: ${{ vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         run: |
           test "$APPROVED" = true || { echo 'Platform jobs are disabled for this revision.'; exit 1; }
+  isolated-check:
+    name: Build and verify only (no deployment)
+    if: ${{ inputs.ticket != '' }}
+    runs-on: hgdev-build
+    timeout-minutes: 50
+    steps:
+      - name: Build and verify the requested revision
+        env:
+          TICKET: ${{ inputs.ticket }}
+        run: /usr/local/bin/hgci-job
   preview:
     needs: release-access
-    if: "${{ vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}"
-    runs-on: ${{ 'hgdev-release-ubuntu-24.04' }}
+    if: "${{ inputs.ticket == '' && vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}"
+    runs-on: ${{ inputs.ticket != '' && 'hgdev-build' || 'hgdev-release-ubuntu-24.04' }}
     name: Linux Preview and gameplay
     timeout-minutes: 30
     env:
@@ -68,8 +84,8 @@ jobs:
 
   unreal:
     needs: release-access
-    if: "${{ vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' && inputs.run_unreal && github.ref == 'refs/heads/master' && vars.VACUUS_UNREAL_CI == '1') }}"
-    runs-on: ${{ 'hgdev-release-self-hosted-linux-x64-vacuus-ue' }}
+    if: "${{ inputs.ticket == '' && vars.HGCI_RELEASE_SHA == github.sha && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' && inputs.run_unreal && github.ref == 'refs/heads/master' && vars.VACUUS_UNREAL_CI == '1') }}"
+    runs-on: ${{ inputs.ticket != '' && 'hgdev-build' || 'hgdev-release-self-hosted-linux-x64-vacuus-ue' }}
     name: Unreal Editor, Game and automation
     timeout-minutes: 120
     env:
