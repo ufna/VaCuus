@@ -1222,6 +1222,84 @@ bool FVaCuusPanelBudgetTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusPanelEffectTest, "VaCuus.World.PanelEffect",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FVaCuusPanelEffectTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusWorldComponentTest;
+	if (!SuiteViable(*this)) return true;
+	auto& Module = FVaCuusModule::Get();
+	auto* Thread = Module.GetOrStartUIThread();
+	if (!TestNotNull(TEXT("UI thread"), Thread)) return false;
+	ON_SCOPE_EXIT { Module.StopUIThread(); };
+	FWorldFixture Fixture;
+	if (!Fixture.Init(*this)) return false;
+	UWorld* World = Fixture.GetWorld();
+	auto* Owner = World->SpawnActor<AActor>();
+	auto* Panel = NewObject<UVaCuusWorldComponent>(Owner);
+	Owner->SetRootComponent(Panel);
+	Panel->DrawSize = FIntPoint(200, 120);
+	Panel->Pivot = FVector2D(.25, .75);
+	Panel->SetWorldTransform(FTransform(FRotator(14, 127, 3), FVector(600, 12, 17), FVector(1.2, .75, .6)));
+	Panel->RegisterComponentWithWorld(World);
+	auto* View = Panel->GetView();
+	if (!TestNotNull(TEXT("Panel view"), View)) return false;
+	View->LoadDocumentFromMemory(TEXT("<rml><head><style>body{display:block;width:100%;height:100%;margin:0;}")
+		TEXT("button{display:block;position:absolute;left:90px;top:24px;width:40px;height:20px;}</style></head>")
+		TEXT("<body><button vacuus-measure=\"42\"/></body></rml>"));
+	if (!RunFrames(*Thread, 3)) return false;
+	View->PollStatus();
+	FVector Position;
+	TestTrue(TEXT("Find asymmetric button anchor"), Panel->GetPanelAnchor(42, FVector2D(.75, .25), 6, Position));
+	TestTrue(TEXT("UV and pivot map to Y and Z, depth to X"), Position.Equals(FVector(6, -70, 61)));
+	const FVector Origin = Panel->GetComponentTransform().TransformPosition(FVector(120, -70, 61));
+	TestTrue(TEXT("Ray through emitter hits the button"), Panel->SendPanelRay(EVaCuusRayPhase::Press, Origin,
+		Panel->GetComponentTransform().TransformPosition(Position) - Origin, 0, 0));
+	Panel->SendPanelRay(EVaCuusRayPhase::Cancel, Origin, FVector::ZeroVector, 0, 0);
+	TestFalse(TEXT("Unknown measure"), Panel->GetPanelAnchor(999, FVector2D(.5, .5), 1, Position));
+	TestFalse(TEXT("Outside UV"), Panel->GetPanelAnchor(42, FVector2D(0, 1.1), 0, Position));
+	auto* Type = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraComponent"));
+	if (Type && Type->IsChildOf(UFXSystemComponent::StaticClass()))
+	{
+		auto* FX = NewObject<UFXSystemComponent>(Owner, Type);
+		FX->SetupAttachment(Panel);
+		FX->SetAutoActivate(false);
+		const FVector Start(2, 3, 5);
+		FX->SetRelativeLocation(Start);
+		FX->RegisterComponentWithWorld(World);
+		TestTrue(TEXT("Bind Niagara"), Panel->BindPanelEffect(FX, 42, FVector2D(.75, .25), 6));
+		TestTrue(TEXT("Emitter center"), FX->GetRelativeLocation().Equals(FVector(6, -70, 61)));
+		Panel->AddWorldOffset(FVector(91, 23, 18));
+		TestTrue(TEXT("Emitter follows moving panel"), FX->GetComponentLocation().Equals(
+			Panel->GetComponentTransform().TransformPosition(FVector(6, -70, 61))));
+		View->LoadDocumentFromMemory(TEXT("<rml><head><style>body{display:block;width:100%;height:100%;margin:0;}")
+			TEXT("div{display:block;position:absolute;left:40px;top:44px;width:40px;height:20px;}</style></head>")
+			TEXT("<body><div vacuus-measure=\"42\"/></body></rml>"));
+		if (!RunFrames(*Thread, 3)) return false;
+		View->PollStatus();
+		FWorldDelegates::OnWorldPreActorTick.Broadcast(World, LEVELTICK_All, .016f);
+		TestTrue(TEXT("Layout updates relocate the existing binding"), FX->GetRelativeLocation().Equals(FVector(6, -20, 41)));
+		Panel->SetVisibility(false);
+		FWorldDelegates::OnWorldPreActorTick.Broadcast(World, LEVELTICK_All, .016f);
+		TestFalse(TEXT("Hidden panel hides its effect"), FX->IsVisible());
+		Panel->SetVisibility(true);
+		Panel->BindPanelEffect(FX, 404);
+		TestFalse(TEXT("Missing target hides emitter"), FX->IsVisible());
+		Panel->BindPanelEffect(FX, 42);
+		TestTrue(TEXT("Rebinding restores visibility"), FX->IsVisible());
+		Panel->UnbindPanelEffect(FX);
+		TestTrue(TEXT("Unbind restores original location"), FX->GetRelativeLocation().Equals(Start));
+		Panel->BindPanelEffect(FX, 42);
+		Panel->UnregisterComponent();
+		TestTrue(TEXT("Teardown restores location"), FX->GetRelativeLocation().Equals(Start));
+	}
+	else Panel->UnregisterComponent();
+	RunFrames(*Thread, 2);
+	FlushRenderingCommands();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusPanelSuspensionTest, "VaCuus.Scene.WorldPanels",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

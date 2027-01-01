@@ -11,6 +11,7 @@
 class FVaCuusWorldSink;
 class FVaCuusWorldTonemap;
 class UBodySetup;
+class UFXSystemComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UTextureRenderTarget2D;
@@ -215,6 +216,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "VaCuus")
 	void Close();
 
+	/** Resolve a measured element to panel-local coordinates. Depth is along +X in panel units. */
+	UFUNCTION(BlueprintPure, Category = "VaCuus|Motion")
+	bool GetPanelAnchor(int32 MeasureId, FVector2D Anchor, float Depth, FVector& Location) const;
+
+	/** Follow a vacuus-measure box or the full panel (-1). Supply a movable FX child. Activation stays with the caller. */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Motion")
+	bool BindPanelEffect(UFXSystemComponent* Effect, int32 MeasureId, FVector2D Anchor = FVector2D(0.5, 0.5), float Depth = 0.f);
+
+	/** Release a binding and restore the child's original offset and visibility. */
+	UFUNCTION(BlueprintCallable, Category = "VaCuus|Motion")
+	void UnbindPanelEffect(UFXSystemComponent* Effect);
+
 	/**
 	 * Send a world-space controller ray to this panel. Choose the visible panel with your own trace.
 	 * Press returns true only for an interactive hit on the front face. Keep sending the same
@@ -301,6 +314,20 @@ private:
 
 	/** The UBodySetup box clone (WidgetComponent.cpp:2006-2033). */
 	void UpdateBodySetup(bool bDrawSizeChanged = false);
+
+	struct FPanelEffect
+	{
+		TWeakObjectPtr<UFXSystemComponent> FX;
+		FVector SavedLocation;
+		FVector2D UV;
+		float Depth;
+		int32 Key;
+		bool bVisible;
+	};
+	TArray<FPanelEffect> PanelEffects;
+	FDelegateHandle EffectTick;
+	void RefreshPanelEffects();
+	void ReleasePanelEffect(int32 Index);
 
 	/** This panel's view; owned by the subsystem, referenced here. */
 	UPROPERTY(Transient)

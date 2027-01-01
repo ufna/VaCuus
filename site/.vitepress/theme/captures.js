@@ -1,10 +1,10 @@
 import run from './reference-hud.json' with { type: 'json' }
 
-function feature(id, name, group, description, alt, guide) {
+function feature(id, name, group, description, alt, guide, command = id) {
   return {
     name, group, description, alt,
     src: `/features/${id}.webp`, thumb: `/features/${id}-thumb.webp`,
-    cmd: `vacuus.Feature ${id}`, docs: `/docs/${guide}`
+    cmd: `vacuus.Feature ${command}`, docs: `/docs/${guide}`
   }
 }
 
@@ -42,6 +42,9 @@ export const captures = [
   feature('world', 'World-space UI', 'Interface',
     'A departure board sits on a tilted surface in the scene. The station name stays on screen.',
     'A floating departures panel for Europa faces the camera at an angle.', 'world-tonemap'),
+  feature('relay', 'Gear Relay', 'Interface',
+    'Split the display into three layers. Equip a module to fire a Niagara burst from its button.',
+    'A blue crystal floats in front of two separated rings beside a tilted equipment panel in a fjord.', 'advanced-game-ui#gear-relay', 'relay world'),
   feature('glass', 'Backdrop blur', 'Effects',
     'The player blurs the mountain behind its rounded edges while the record and waveform animate.',
     'A frosted radio panel over a moonlit mountain range.', 'layers'),

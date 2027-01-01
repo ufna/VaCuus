@@ -1,0 +1,19 @@
+[
+    {"wait":54},
+    {"hover":"core"},
+    {"wait":68},
+    {"click":"core"},
+    {"wait":67},
+    {"key":"down"},
+    {"wait":67},
+    {"key":"enter"},
+    {"wait":73},
+    {"click":"layers"},
+    {"wait":51},
+    {"click":"layers"},
+    {"wait":47},
+    {"hover":"shard"},
+    {"wait":66},
+    {"click":"shard"},
+    {"wait":77}
+]

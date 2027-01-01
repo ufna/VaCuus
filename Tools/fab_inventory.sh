@@ -165,6 +165,13 @@ present "Content/DevUI/vacuus-systems.rcss"
 for asset in branching-dialogue.tsx comparison.tsx inventory.tsx radial.tsx packing.ts feedback.ts reload.js; do
 	present "Web/packages/preact-vacuus/src/$asset"
 done
+present "Web/packages/preact-vacuus/src/motion-controls.tsx"
+for asset in package.json src/relay.tsx check.json tour.json; do
+	present "Web/apps/relay/$asset"
+done
+for asset in relay.rml relay.rcss relay.js relay.provenance.json world.rml world.rcss dock.rml chassis.rml lens.rml payload.rml chassis.svg lens.svg check.svg reticle.svg; do
+	present "Content/DevUI/Relay/$asset"
+done
 present "Content/Movies/expedition-sky.webm"
 for asset in expedition.rml expedition.rcss expedition.js expedition.provenance.json cloud.svg shelf.svg skyline.svg sun.svg widgets.rcss; do
 	present "Content/DevUI/Expedition/$asset"

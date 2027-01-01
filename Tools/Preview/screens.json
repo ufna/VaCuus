@@ -33,6 +33,13 @@
       "a11y": true
     },
     {
+      "name": "relay",
+      "document": "../../Content/DevUI/Relay/relay.rml",
+      "scenario": "../../Web/apps/relay/check.json",
+      "strict": true,
+      "a11y": true
+    },
+    {
       "name": "radio",
       "document": "../../Content/DevUI/RadioLog/radio.rml",
       "frame": 45,

@@ -15,6 +15,11 @@
 #include "VaCuusCoreCompat.h"
 #include "VaCuusWorldSubsystem.h"
 
+#if __has_include("FXSystemComponent.h")
+#include "FXSystemComponent.h"
+#else
+#include "Particles/ParticleSystemComponent.h"
+#endif
 #include "DynamicMeshBuilder.h"
 #include "Engine/GameInstance.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -248,6 +253,7 @@ void UVaCuusWorldComponent::OnRegister()
 
 void UVaCuusWorldComponent::OnUnregister()
 {
+	while (!PanelEffects.IsEmpty()) ReleasePanelEffect(PanelEffects.Num() - 1);
 	CancelPanelRays();
 	if (bHoldsInputProcessorRef)
 	{
@@ -482,6 +488,105 @@ void UVaCuusWorldComponent::Close()
 	if (View)
 	{
 		View->Close();
+	}
+}
+
+bool UVaCuusWorldComponent::GetPanelAnchor(int32 MeasureId, FVector2D Anchor, float Depth, FVector& Location) const
+{
+	check(IsInGameThread());
+	Location = FVector::ZeroVector;
+	if (!View || !View->IsViewValid() || Anchor.ContainsNaN() || !FMath::IsFinite(Depth) ||
+		Anchor.X < 0 || Anchor.Y < 0 || Anchor.X > 1 || Anchor.Y > 1) return false;
+	const auto& Layout = View->GetSnapshot();
+	if (Layout.ViewSize != CurrentDrawSize) return false;
+	const FIntRect Bounds(FIntPoint::ZeroValue, CurrentDrawSize);
+	const FIntRect* Rect = MeasureId == INDEX_NONE ? &Bounds : Layout.FindMeasuredRect(MeasureId);
+	if (!Rect || Rect->Width() <= 0 || Rect->Height() <= 0) return false;
+	const double X = Rect->Min.X + Anchor.X * Rect->Width();
+	const double Y = Rect->Min.Y + Anchor.Y * Rect->Height();
+	if (X < 0 || Y < 0 || X > CurrentDrawSize.X || Y > CurrentDrawSize.Y || !Rect->Intersect(Bounds)) return false;
+
+	// Inverse of LocalHitToWidget (VaCuusWorldInputProcessor.cpp:35-39).
+	// Keep the offset local so a moving parent carries the emitter between UI frames.
+	Location = FVector(Depth, CurrentDrawSize.X * Pivot.X - X, CurrentDrawSize.Y * Pivot.Y - Y);
+	return true;
+}
+
+bool UVaCuusWorldComponent::BindPanelEffect(UFXSystemComponent* Effect, int32 MeasureId, FVector2D Anchor, float Depth)
+{
+	check(IsInGameThread());
+	if (!View || !View->IsViewValid() || !IsValid(Effect) || !Effect->IsRegistered() ||
+		Effect->GetAttachParent() != this || Effect->GetMobility() != EComponentMobility::Movable ||
+		Effect->IsUsingAbsoluteLocation() || !Effect->GetAttachSocketName().IsNone() ||
+		!FMath::IsFinite(Depth) || Anchor.ContainsNaN() || Anchor.X < 0 || Anchor.Y < 0 || Anchor.X > 1 || Anchor.Y > 1)
+	{
+		return false;
+	}
+	FPanelEffect* Entry = PanelEffects.FindByPredicate([Effect](const FPanelEffect& E) { return E.FX.Get() == Effect; });
+	if (!Entry)
+	{
+		Entry = &PanelEffects.AddDefaulted_GetRef();
+		Entry->FX = Effect;
+		Entry->SavedLocation = Effect->GetRelativeLocation();
+		Entry->bVisible = Effect->GetVisibleFlag();
+	}
+	Entry->Key = MeasureId;
+	Entry->UV = Anchor;
+	Entry->Depth = Depth;
+	if (!EffectTick.IsValid())
+	{
+		EffectTick = FWorldDelegates::OnWorldPreActorTick.AddWeakLambda(this, [this](UWorld* World, ELevelTick, float)
+		{
+			if (World == GetWorld()) RefreshPanelEffects();
+		});
+	}
+	RefreshPanelEffects();
+	return true;
+}
+
+void UVaCuusWorldComponent::ReleasePanelEffect(int32 Index)
+{
+	const FPanelEffect& Entry = PanelEffects[Index];
+	if (auto* Effect = Entry.FX.Get())
+	{
+		if (Effect->GetAttachParent() == this && !Effect->IsUsingAbsoluteLocation())
+		{
+			Effect->SetRelativeLocation(Entry.SavedLocation);
+		}
+		Effect->SetVisibility(Entry.bVisible);
+	}
+	PanelEffects.RemoveAtSwap(Index);
+	if (PanelEffects.IsEmpty())
+	{
+		FWorldDelegates::OnWorldPreActorTick.Remove(EffectTick);
+		EffectTick.Reset();
+	}
+}
+
+void UVaCuusWorldComponent::UnbindPanelEffect(UFXSystemComponent* Effect)
+{
+	check(IsInGameThread());
+	const int32 Index = PanelEffects.IndexOfByPredicate([Effect](const FPanelEffect& E) { return E.FX.Get() == Effect; });
+	if (Index != INDEX_NONE) ReleasePanelEffect(Index);
+}
+
+void UVaCuusWorldComponent::RefreshPanelEffects()
+{
+	check(IsInGameThread());
+	for (int32 Index = PanelEffects.Num() - 1; Index >= 0; --Index)
+	{
+		const FPanelEffect& Entry = PanelEffects[Index];
+		auto* Effect = Entry.FX.Get();
+		if (!Effect || !Effect->IsRegistered() || Effect->GetAttachParent() != this || Effect->IsUsingAbsoluteLocation())
+		{
+			ReleasePanelEffect(Index);
+			continue;
+		}
+		FVector Location;
+		const bool bFound = IsVisible() && !bHiddenInGame && GetPanelUpdateRate() >= 0 &&
+			GetPanelAnchor(Entry.Key, Entry.UV, Entry.Depth, Location);
+		if (bFound && !Effect->GetRelativeLocation().Equals(Location)) Effect->SetRelativeLocation(Location);
+		Effect->SetVisibility(bFound && Entry.bVisible);
 	}
 }
 

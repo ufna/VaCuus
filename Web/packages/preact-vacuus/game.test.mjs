@@ -244,15 +244,15 @@ test('no device API, missing device bindings and unknown names have a readable f
 
 test('an unrelated game component omits both implementations and the Unicode tables', () => {
 	const meter = bundle('Meter');
-	assert.doesNotMatch(meter, /UNICODE LICENSE|Grapheme_Extend|Gamepad_FaceButton|vc-typewriter/);
+	assert.doesNotMatch(meter, /UNICODE LICENSE|Grapheme_Extend|Gamepad_FaceButton|vc-typewriter|vc-emitter|vc-layer/);
 	assert.match(meter, /debounceRendering/);
 	assert.match(code, /UNICODE LICENSE/);
 });
 
-test('the public library exports 52 components and tree-shakes text out of a vector-only bundle', () => {
+test('the public library exports 55 components and tree-shakes text out of a vector-only bundle', () => {
 	const components = Object.keys(fixture().api).filter(key => /^[A-Z]/.test(key));
-	assert.equal(components.length, 52, components.join(', '));
-	assert.doesNotMatch(bundle('ArcMeter'), /UNICODE LICENSE|Grapheme_Extend|Gamepad_FaceButton|vc-typewriter/);
+	assert.equal(components.length, 55, components.join(', '));
+	assert.doesNotMatch(bundle('ArcMeter'), /UNICODE LICENSE|Grapheme_Extend|Gamepad_FaceButton|vc-typewriter|vc-emitter|vc-layer/);
 });
 
 test('rich text does not split a grapheme across runs or parse injected markup', async () => {
@@ -1513,4 +1513,55 @@ test('material bindings sample once then push changed model values, with retry a
 	tint();
 	assert.equal(listeners.size, 0);
 	assert.equal(frames.size, 0);
+});
+
+test('motion buttons keep the target and restart particles without remounting the label', async () => {
+	const f = fixture();
+	let calls = 0;
+	const draw = (reducedMotion,disabled=false) => f.show('MotionButton',{
+		id:'equip',measureId:103,particles:'gold-sparks',origin:[.9,.25],onClick:()=>calls++,disabled,
+	},f.api.h('div',{id:'title'},'Equip'),{reducedMotion});
+	draw(false);
+	const button = f.get('equip'), label = f.get('title');
+	assert.equal(button.attrs['vacuus-measure'],'103');
+	await f.click('equip');
+	assert.equal(f.get('equip-sparks').childNodes.length,36);
+	assert.equal(f.get('equip-sparks').parentNode.style.left,'90%');
+	const first = f.get('equip-sparks').firstChild.style.transform;
+	await f.frame(0);
+	await f.frame(90);
+	await f.click('equip');
+	assert.notEqual(f.get('equip-sparks').firstChild.style.transform,first);
+	assert.equal(f.get('title'),label);
+	assert.equal(f.get('equip'),button);
+	assert.equal(button.style.transform,undefined);
+	draw(true);
+	await f.click('equip');
+	assert.equal(f.get('equip-sparks'),undefined);
+	draw(false,true);
+	await f.click('equip');
+	assert.equal(calls,3);
+	f.close();
+	assert.equal(f.frames.size,0);
+});
+
+test('depth layers share perspective, reverse Z and release pointer tracking when motion is reduced', async () => {
+	const f = fixture({view:{width:800,height:400}});
+	const draw = reducedMotion => f.show('DepthStack',{id:'stack',perspective:1200,parallax:10},[
+		f.api.h(f.api.Layer,{id:'back',depth:-100},'Back'),
+		f.api.h(f.api.Layer,{id:'front',depth:120,facing:0},'Front')
+	],{reducedMotion});
+	draw(false);
+	assert.match(f.get('back').style.transform,/perspective\(1200px\).*translateZ\(-100px\)/);
+	assert.match(f.get('front').style.transform,/translateZ\(120px\)/);
+	f.listeners.get('mousemove')({mouseX:800,mouseY:200});
+	await Promise.resolve();
+	await f.frame(0);
+	await f.frame(700);
+	assert.match(f.get('front').style.transform,/rotateY\(10deg\).*rotateY\(-10deg\)/);
+	draw(true);
+	assert.equal(f.listeners.has('mousemove'),false);
+	assert.match(f.get('front').style.transform,/rotateY\(0deg\)/);
+	f.close();
+	assert.equal(f.frames.size,0);
 });

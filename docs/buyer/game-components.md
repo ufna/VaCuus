@@ -1,6 +1,6 @@
 # Preact components for games
 
-The source package contains 52 components. [Northbound Expedition](expedition.md) introduces shopping, crafting, quests, save slots, party selection, gestures and transitions. See [advanced game UI](advanced-game-ui.md) for virtual collections, navigation, inventory, safe zones, maps, skill trees and effects. Start with the [trail console](#trail-console) for an interactive example, or go straight to [player controls](#player-preferences-and-controls), [graphics](#live-vector-graphics), [motion](#sequencing-and-motion), [game models](#game-models) or [dialogue](#dialogue-and-input-prompts).
+The source package contains 55 components. [Northbound Expedition](expedition.md) introduces shopping, crafting, quests, save slots, party selection, gestures and transitions. See [advanced game UI](advanced-game-ui.md) for virtual collections, navigation, inventory, safe zones, maps, skill trees and effects. Start with the [trail console](#trail-console) for an interactive example, or go straight to [player controls](#player-preferences-and-controls), [graphics](#live-vector-graphics), [motion](#sequencing-and-motion), [game models](#game-models) or [dialogue](#dialogue-and-input-prompts).
 
 Import components from `@vacuus/preact/game` and link `vacuus-game.rcss` before your theme. The stylesheet ships in the plugin's `Content/DevUI`. Resolve the link relative to your document. Use `href="../vacuus-game.rcss"` when the document lives one directory below the root. Put your own theme and scripts under the project's `Content/DevUI` and use `display:block` for the body and mount element.
 
@@ -22,6 +22,9 @@ render(<Supplies />, document!.getElementById('mount')!);
 
 | Component | Props and behavior |
 | --- | --- |
+| [`MotionButton`](advanced-game-ui.md#gear-relay) | Fixed hit area with optional lift, slide, focus glow, press response and particles. |
+| `DepthStack` | Share a perspective camera, tilt and pointer parallax across UI layers. Set dimensions in RCSS. |
+| `Layer` | Place artwork at signed `depth` in the enclosing stack. Children draw in document order. |
 | `ActionButton` | `id`, `label`, `onPress`, optional `disabled`. Uses a native focusable button. |
 | `InventoryGrid` | `id`, `label`, `items`, `selected` and `onSelect`. Items have a stable `id`, `label`, `count` and optional SVG `icon`. Button IDs combine grid and item IDs, as in `items-map`. |
 | `Meter` | `id`, `label`, `value`, `max` and optional `unit`. Clamps the displayed value and handles a zero maximum. |
@@ -315,6 +318,7 @@ Build the current source in a C++ project and open a game viewport. Use a statio
 | `vacuus.Feature vault` | [Open a reward chest](scene-integration.md#open-a-reward-chest), freeze its Niagara burst and switch backgrounds. |
 | `vacuus.Feature scene` | Drag the crystal in the [live scene](scene-integration.md), then restart automatic rotation. |
 | `vacuus.Feature camp` | [Equip the scout](basecamp.md), answer a call and open the summit cache. |
+| `vacuus.Feature relay` or `vacuus.Feature relay world` | [Preview a module](advanced-game-ui.md#gear-relay), inspect its layers and equip it with a particle burst. |
 | `vacuus.Feature ops` | Set a waypoint, split supplies, browse 10,000 survey sites and unlock skills. |
 | `vacuus.Feature trail` | Start the ascent, share supplies, answer the radio and test player preferences. |
 | `vacuus.Feature radio` | Skip a transmission, change input device or enable instant text. |

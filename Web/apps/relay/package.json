@@ -1,0 +1,12 @@
+{
+    "license": "MIT",
+    "name": "relay",
+    "private": true,
+    "type": "module",
+    "vacuus": {
+        "entry": "src/relay.tsx",
+        "outDir": "Relay",
+        "bundleName": "relay.js"
+    },
+    "dependencies": { "@vacuus/preact": "*" }
+}

@@ -121,3 +121,5 @@ export { PartyRoster, TradePanel, QuestBoard, SaveSlots, RouteConditions, canCla
 export type { CrewMember, Resources, Exchange, ExchangeResult, TradeOffer, QuestObjective, SaveSlot, RouteForecast } from './expedition-kit';
 
 export { bindMaterialParameter } from './model';
+export { MotionButton, DepthStack, Layer } from './motion-controls';
+export type { MotionButtonProps, DepthStackProps, LayerProps } from './motion-controls';

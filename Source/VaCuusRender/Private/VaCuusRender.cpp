@@ -4,6 +4,7 @@
 #include "VaCuusContentPaths.h"
 #include "VaCuusBasecamp.h"
 #include "VaCuusVaultPreview.h"
+#include "VaCuusRelay.h"
 #include "VaCuusExpedition.h"
 #if VACUUS_EXPEDITION_BOOT && defined(PLATFORM_WASM) && PLATFORM_WASM
 #include "WasmPageBridge.h"
@@ -79,6 +80,7 @@ AActor* SpawnSceneDemo(UWorld* World, UVaCuusView* View);
  */
 static constexpr const TCHAR* GFeatureExpedition = TEXT("Expedition/expedition.rml");
 static constexpr const TCHAR* GFeatureCamp = TEXT("Basecamp/camp.rml");
+static constexpr const TCHAR* GFeatureRelayWorld = TEXT("Relay/world.rml");
 static constexpr const TCHAR* GFeatureVault = TEXT("Features/vault.rml");
 static constexpr const TCHAR* GFeatureScene = TEXT("Features/scene.rml");
 static constexpr const TCHAR* GFeatureHud = TEXT("Features/hud.rml");
@@ -3103,9 +3105,26 @@ static FDelegateHandle GExpeditionLaunchHandle = FCoreUObjectDelegates::PostLoad
 
 static FAutoConsoleCommand GFeatureCommand(
 	TEXT("vacuus.Feature"),
-	TEXT("Toggle a feature scene: hud, input, world, glass, materials, lab, prism, vectors, scene, vault [live|fjord], radio, trail, ops, camp, expedition."),
+	TEXT("Toggle a feature scene: hud, input, world, glass, materials, lab, prism, vectors, scene, vault [live|fjord], radio, trail, relay [world], ops, camp, expedition."),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
+		if (Args.Num() == 2 && Args[0].Equals(TEXT("relay"), ESearchCase::IgnoreCase) && Args[1].Equals(TEXT("world"), ESearchCase::IgnoreCase))
+		{
+			Toggle(GFeatureRelayWorld);
+			if (!GState) return;
+			// World input requires the pointer path to end at the viewport (VaCuusWorldInputProcessor.cpp:269).
+			GState->Widget->SetVisibility(EVisibility::HitTestInvisible);
+			if (auto* Relay = AVaCuusRelay::Spawn(GState->InputWorld.Get(), GState->View.Get()))
+			{
+				GState->FeaturePanels.Add(Relay);
+			}
+			else
+			{
+				TearDown();
+				UE_LOG(LogVaCuus, Warning, TEXT("Unable to start Gear Relay in this world"));
+			}
+			return;
+		}
 		if (Args.Num() == 2 && Args[0].Equals(TEXT("vault"), ESearchCase::IgnoreCase))
 		{
 			const bool bFjord = Args[1].Equals(TEXT("fjord"), ESearchCase::IgnoreCase);
@@ -3128,6 +3147,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			{TEXT("vault"), GFeatureVault},
 			{TEXT("radio"), TEXT("RadioLog/radio.rml")},
 			{TEXT("trail"), TEXT("TrailConsole/trail.rml")},
+			{TEXT("relay"), TEXT("Relay/relay.rml")},
 			{TEXT("camp"), GFeatureCamp},
 			{TEXT("expedition"), GFeatureExpedition},
 			{TEXT("ops"), TEXT("SummitOps/ops.rml")}
@@ -3147,7 +3167,7 @@ static FAutoConsoleCommand GFeatureCommand(
 			}
 			return;
 		}
-		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|lab|prism|vectors|scene|vault [live|fjord]|radio|trail|ops|camp|expedition"));
+		UE_LOG(LogVaCuus, Warning, TEXT("Usage: vacuus.Feature hud|input|world|glass|materials|lab|prism|vectors|scene|vault [live|fjord]|radio|trail|relay [world]|ops|camp|expedition"));
 	}));
 
 static FAutoConsoleCommand GNorthboundCommand(

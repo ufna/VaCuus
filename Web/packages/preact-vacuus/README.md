@@ -12,12 +12,12 @@ each patch is recorded in `docs/research/m5-api-notes/ep-observations.md`.
 
 ## Game components
 
-`@vacuus/preact/game` exports 45 components. The [game components guide](../../../docs/buyer/game-components.md)
+`@vacuus/preact/game` exports 55 components. The [game components guide](../../../docs/buyer/game-components.md)
 covers the interactive trail console, vector graphics, animations, dialogue,
 subtitles, player settings, input bindings and projected markers. The
 [advanced game UI guide](../../../docs/buyer/advanced-game-ui.md) covers
 virtual collections, focus navigation, inventory, screens, safe zones, maps,
-skill trees and effects. The [gameplay systems guide](../../../docs/buyer/gameplay-systems.md)
+skill trees and [VaCuus Motion](../../../docs/buyer/advanced-game-ui.md#gear-relay). The [gameplay systems guide](../../../docs/buyer/gameplay-systems.md)
 covers the radial menu, item footprints, stat comparisons, rich text, branching
 dialogue and grouped animation tracks.
 

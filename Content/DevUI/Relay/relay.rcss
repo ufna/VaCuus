@@ -1,0 +1,80 @@
+#mount, #relay, #controls { width:100%; height:100%; }
+#stage { font-family:North; font-weight:900; }
+#shade {
+    decorator:linear-gradient(90deg,#031026fc 0%,#04112bec 29%,#05173a55 59%,#05132728 100%),
+        linear-gradient(180deg,#041229ee,#0523433d 30%,#06153444 58%,#040c23fa 93%);
+}
+#grid {
+    decorator:repeating-linear-gradient(90deg,#bcecff0b 0px,#bcecff0b 1px,#14225100 1px,#14225100 64px),
+        repeating-linear-gradient(0deg,#bcecff0b 0px,#bcecff0b 1px,#14225100 1px,#14225100 64px);
+}
+#crest { left:73px; top:24px; width:64px; height:66px; }
+#brand { left:145px; top:27px; font-size:46px; }
+.label { color:#bcd8ef; font-size:18px; letter-spacing:3px; }
+#section { left:422px; top:46px; }
+.rule { left:76px; width:1448px; height:2px; background-color:#c1e3ff3a; }
+#top-rule { top:110px; }
+#bottom-rule { top:804px; }
+#eyebrow { left:82px; top:146px; color:#7befff; border-left:5px #69edff; padding-left:13px; }
+#title { left:72px; top:153px; font-size:115px; letter-spacing:-2px; font-effect:shadow(3px 4px #071939); }
+#title span, .legend span { color:#ffe13d; }
+#hint, .stat, .legend { font-family:LatoLatin; font-weight:400; font-size:24px; color:#c6e1f8; }
+#hint { left:81px; top:283px; }
+.shard { --accent:#56f7ff; --glow:#1ecfff99; }
+.core { --accent:#ff8545; --glow:#ff792caa; }
+.dial { --accent:#ffdf4a; --glow:#ffcd2daa; }
+#projection { position:absolute; left:796px; top:105px; width:600px; height:600px; }
+.surface, .disc, #carrier, .aura { width:100%; height:100%; }
+.aura { decorator:radial-gradient(circle,var(--glow),#068fff44 48%,#0765fe00 71%); }
+.sweep, #pulse { image-color:var(--accent); }
+.rotor { animation:48s linear-in-out infinite roll; }
+.sweep { animation:21s linear-in-out infinite counter; }
+#carrier { animation:4s sine-in-out infinite float; }
+@keyframes roll { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+@keyframes counter { from { transform:rotate(360deg); } to { transform:rotate(0deg); } }
+@keyframes float {
+    0% { transform:translateY(-9px) rotate(-2deg); }
+    50% { transform:translateY(9px) rotate(2deg); }
+    100% { transform:translateY(-9px) rotate(-2deg); }
+}
+.art {
+    left:91px; top:91px; width:418px; height:418px; transform:scale(.6) rotate(-13deg); opacity:0;
+    transition:transform .28s cubic-out, opacity .16s quadratic-out;
+}
+.art.shown { transform:scale(1) rotate(0deg); opacity:1; }
+#readout { left:731px; top:697px; width:730px; height:98px; text-align:center; }
+#mode { width:100%; color:var(--accent); }
+#name { top:12px; width:100%; font-size:58px; font-effect:shadow(3px 4px #031022); }
+#choices { width:100%; height:100%; }
+.slot { margin-top:342px; left:80px; width:540px; height:116px; }
+.slot .vc-motion-face { width:521px; }
+.face { width:100%; height:100%; }
+.face {
+    border:2px #619fd170; border-radius:8px;
+    decorator:linear-gradient(100deg,#123663ed 0%,#0b2142f5 42%,#071933ed);
+}
+.rail { top:15px; left:-2px; width:5px; height:82px; background-color:var(--accent); }
+
+.slot.hot .face { border-color:var(--accent); decorator:linear-gradient(100deg,var(--glow),#0b2d50 42%,#0d2648); }
+.icon { left:14px; top:6px; width:100px; height:100px; transition:transform .28s cubic-out; }
+.hot .icon { transform:scale(1.13) rotate(-9deg); }
+.gear { left:133px; top:8px; font-size:44px; }
+.stat { left:135px; top:66px; font-size:22px; }
+.stat span { margin-left:9px; color:var(--accent); }
+.index { right:27px; top:26px; font-size:46px; color:#92b6d790; }
+.check { right:23px; top:31px; width:50px; height:50px; }
+.switch {
+    right:76px; top:32px; width:119px; height:52px; border:2px #78add7ab; border-radius:5px;
+    color:#e4faff; font-size:29px; text-align:center; line-height:47px; background-color:#051935c0;
+    transition:background-color .18s cubic-out;
+}
+#layers { right:214px; width:163px; }
+.switch[aria-pressed="true"] { border-color:#64efff; color:#62eaff; }
+.switch:hover, .switch:focus-visible { background-color:#195886; border-color:#ffe13d; color:#fff; }
+.switch:active { background-color:#3174a4; }
+.legend { top:833px; font-size:22px; }
+#browse { left:80px; }
+#confirm { left:352px; }
+#status { right:76px; top:836px; color:#83ffe1; }
+.quiet .rotor, .quiet .sweep, .quiet #carrier { animation:none; }
+.quiet .face, .quiet .icon, .quiet .art, .quiet .switch { transition:none; }

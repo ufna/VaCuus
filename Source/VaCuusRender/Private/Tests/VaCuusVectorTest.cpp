@@ -194,6 +194,42 @@ bool FVaCuusSvgTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusSvgViewsTest, "VaCuus.Vector.SVGViews",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FVaCuusSvgViewsTest::RunTest(const FString& Parameters)
+{
+	using namespace VaCuusVectorTest;
+	if (!TestFalse(TEXT("RmlUi is down"), FVaCuusEngine::Get().IsInitialized())) return false;
+	if (!TestTrue(TEXT("memory-only resources mounted"), MountFixtures())) return false;
+	ON_SCOPE_EXIT { FVaCuusBundleMountTable::UnmountAll(); };
+	// RmlUi retains managers until Shutdown. Keep both recorders alive until then.
+	FVaCuusRecordingRenderInterface Other;
+	FFixture Fixture;
+	if (!Fixture.Init() || !Fixture.Load(R"(<svg src="picture.svg"/>)")) return false;
+	auto First = Fixture.Frame();
+	TestTrue(TEXT("First view recorded its bitmap"), HasPixel(First.Get(), 0, 64, 128, 128));
+	auto* Peer = Rml::CreateContext("vacuus_vector_peer", {800, 600}, &Other);
+	if (!TestNotNull(TEXT("Separate render manager"), Peer)) return false;
+	ON_SCOPE_EXIT { Rml::RemoveContext("vacuus_vector_peer"); };
+	auto* Doc = Peer->LoadDocumentFromMemory(
+		R"(<rml><head><style>body,svg{display:block;width:16px;height:16px;}</style></head><body><svg src="picture.svg"/></body></rml>)",
+		"tests/vector/index.rml");
+	if (!TestNotNull(TEXT("Peer document"), Doc)) return false;
+	Doc->Show();
+	Other.BeginFrame({800, 600});
+	Peer->Update();
+	Peer->Render();
+	auto Second = Other.EndFrameAndPublish();
+	TestTrue(TEXT("Second view receives an independent SVG bitmap"), HasPixel(Second.Get(), 0, 64, 128, 128));
+	Fixture.Close();
+	Doc->GetFirstChild()->SetProperty("opacity", ".5");
+	Other.BeginFrame({800, 600});
+	Peer->Update();
+	Peer->Render();
+	TestTrue(TEXT("Peer repaints after the first view closes"), Other.EndFrameAndPublish().IsValid());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaCuusLottieTest, "VaCuus.Vector.Lottie",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FVaCuusLottieTest::RunTest(const FString& Parameters)

@@ -146,6 +146,85 @@ Keep a single `SharedElement` mounted inside the router's `overlay`. Change `bou
 
 `ParticleBurst` emits up to 96 particles from the center of a positioned parent. Supply a numeric `seed` for a reproducible burst. Change it to replay. Configure `count`, `colors`, `duration` in ms, initial `power` in px/s and downward `gravity` in px/s². `onComplete` runs when the burst ends. Both effects are decorative and hidden from assistive technology. Under reduced motion the shared element snaps to its destination and the burst completes without particles.
 
+## Gear Relay
+
+VaCuus 2.7 adds animated controls and world-space effect anchors. Try the same loadout in two modes. Run either command again to close its scene. Equipment changes only live for this session.
+
+| Command in a game viewport | What you can inspect |
+| --- | --- |
+| `vacuus.Feature relay` | One UI view. A spring rotates three RCSS planes, pointer motion adds parallax and the button emits a seeded burst. Also runs in Preview. |
+| `vacuus.Feature relay world` | Four world meshes. One receives pointer input. Three more carry the chassis, lens and payload. The overlay contains the header and status. Niagara fires from the selected button. |
+
+Hover or use **Up** and **Down** to inspect a module. The green check stays on the equipped item. Click or press **Enter** to equip it. **Layers** separates the planes. **FX off** skips the transitions, continuous animation and sparks. In world mode, **L** toggles the layers and **F** toggles effects. The world demo also maps D-pad up and down to selection, the bottom face button to equip, left to layers and top to effects.
+
+### VaCuus Motion
+
+Import the controls from `@vacuus/preact/game` and link `vacuus-game.rcss` before your theme. Give the button and the stack explicit sizes in RCSS. The [Gear Relay source](../../Web/apps/relay/src/relay.tsx) shares the same button and artwork across both modes.
+
+```tsx
+import { h } from '@vacuus/preact';
+import { MotionButton, DepthStack, Layer, Spring } from '@vacuus/preact/game';
+
+function Inspect({expanded, toggle}: {expanded:boolean; toggle:()=>void}) {
+    return <div>
+        <MotionButton id="inspect" measureId={42} hover="lift" focus="glow"
+            press="spring" particles="gold-sparks" onClick={toggle}>Inspect</MotionButton>
+        <Spring to={expanded ? 1 : 0}>{t =>
+            <DepthStack id="stack" perspective={1400} yaw={-35*t} parallax>
+                <Layer id="back" depth={-120*t}>Housing</Layer>
+                <Layer id="front" depth={120*t} facing={0}>Payload</Layer>
+            </DepthStack>}
+        </Spring>
+    </div>;
+}
+```
+
+- `MotionButton` keeps the native button stationary. Its inner face moves on hover and focus. Choose `lift`, `slide` or `none` for `hover`. The `focus` and `press` defaults are `glow` and `spring`. Either can be set to `none`. Use `label` for icon-only controls, `pressed` for toggles and `disabled` to prevent activation.
+- `particles` accepts `gold-sparks`, `ice` or `ember`. Omit the prop for no burst. Set `origin={[.9,.5]}` for an emitter near the right edge. Each click replaces the last burst on that button. Use `ParticleBurst` directly for custom trajectories.
+- `DepthStack` uses pixels for perspective distance, degrees for pitch and yaw. `parallax` adds up to eight degrees of spring-smoothed tilt based on pointer position in the view. A number sets the limit up to 30 degrees. `Layer` accepts signed `depth` in pixels. Positive values come forward. Set `facing={0}` to cancel the stack yaw on a label. Draw back to front in document order. These planes share one UI view and do not write scene depth.
+- `PlayerUI` with `settings={{reducedMotion:true}}` disables button motion, particle bursts and pointer tilt. A spring settles at its target. Keep a visible selection indicator, as in the sample.
+
+### Attach Niagara to a world button
+
+Add a `vacuus-measure="42"` attribute in RML or pass `measureId={42}` to `MotionButton`. Attach a movable Niagara component directly to the world panel, use relative location and turn off auto activation. Register both components before binding. In Blueprint, use **Bind Panel Effect**, **Get Panel Anchor** and **Unbind Panel Effect** on the VaCuus world component.
+
+```cpp
+// Panel is a UVaCuusWorldComponent. Sparks is a registered UFXSystemComponent child.
+const FVector2D Anchor(.9, .5);
+FVector Local;
+if (Panel->BindPanelEffect(Sparks, 42, Anchor, 6.f) &&
+    Panel->GetPanelAnchor(42, Anchor, 6.f, Local))
+{
+    Sparks->Activate(true);
+}
+```
+
+A successful bind accepts the relationship even if layout is pending. The game thread reads the latest published box before actor ticks. **Get Panel Anchor** returns false until the box is available. The normalized anchor ranges from top left `(0,0)` to bottom right `(1,1)`. The depth offset is along local +X in panel units. Use measure ID `-1` for the whole panel. Missing targets hide the effect. Rebinding moves it and unbinding restores the original relative location and visibility. The owner controls activation and lifetime. Use a local-space emitter if already emitted particles should follow as well.
+
+The [world rig](../../Source/VaCuusRender/Private/VaCuusRelay.cpp) uses the normal material pass for the dock so translucent particles draw in front. The artwork uses late composition with collision disabled. The demo loads the optional Niagara RadialBurst template in an uncooked UE editor session. If the template or Niagara is missing, it switches to screen particles on the dock. For a packaged game, reference your own cooked system. [Aurora Vault](scene-integration.md#open-a-reward-chest) demonstrates a separate scene capture with refraction.
+
+### Reproduce Gear Relay
+
+Launch an uncooked project with the plugin enabled and a local player. The editor build creates a fjord scene and restores the previous camera on exit.
+
+```sh
+"$UE_EDITOR" "$UE_PROJECT" /Engine/Maps/Entry -game -ExecCmds="vacuus.Feature relay world"
+```
+
+Add `-VaCuusRelayTour` to drive six timed controller rays through collision and panel input. The log records hits on layers (103) and equipment (101, 102, 100). Add `-VaCuusRelayUIFX` to check the fallback. For frame capture, use `-VaCuusRelayTour -VaCuusRelayFrames -benchmark -fps=60 -seconds=9.3`. This writes a sequence of PNG files with the HUD to the project's screenshot directory. Allow space for several hundred frames.
+
+Run these commands from the plugin root for the **screen** demo and its Preview tour.
+
+```sh
+node Web/packages/cli/bin/vacuus.mjs build --app Web/apps/relay
+Intermediate/Preview/vacuus preview Content/DevUI/Relay/relay.rml \
+  --scenario Web/apps/relay/check.json --size 1600x900 --strict --layout --a11y \
+  --stable shard --stable core --stable dial --out Saved/Preview/relay-check.png
+Intermediate/Preview/vacuus preview Content/DevUI/Relay/relay.rml \
+  --scenario Web/apps/relay/tour.json --size 1920x1080 --video --video-fps 60 \
+  --out Saved/Preview/relay-tour.png
+```
+
 ## Reproduce the checks
 
 Install the Web workspace dependencies and [Preview](preview.md). From the plugin root, run the following commands.

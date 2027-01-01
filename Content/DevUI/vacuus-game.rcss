@@ -182,3 +182,29 @@ span.vc-pin { tab-index:none; pointer-events:none; }
 .vc-slot:focus, .vc-virtual-cell:focus, .vc-skill:focus, .vc-pin:focus, .vc-zoom button:focus {
     border:3dp var(--vc-focus,#ffdc36);
 }
+
+/* Motion controls keep the pointer target fixed through hover, press and release. */
+.vc-motion { display:block; tab-index:auto; cursor:pointer; padding:0; }
+.vc-motion-face, .vc-motion-content { display:block; width:100%; height:100%; pointer-events:none; }
+.vc-motion-face { transition:transform .23s cubic-out; }
+.vc-motion.vc-hover-lift:hover .vc-motion-face, .vc-motion.vc-hover-lift:focus .vc-motion-face { transform:translateY(-5dp); }
+.vc-motion.vc-hover-slide:hover .vc-motion-face, .vc-motion.vc-hover-slide:focus .vc-motion-face { transform:translateX(19px); }
+.vc-focus-glow:focus-visible .vc-motion-face { decorator:radial-gradient(circle,#71ebff66,#71ebff11); }
+.vc-motion:active .vc-press { transform:scale(.94); }
+.vc-emitter { display:block; position:absolute; width:1px; height:1px; pointer-events:none; z-index:1; }
+.vc-still .vc-motion-face { transition:none; }
+.vc-kick-0 { animation:.32s cubic-out vc-release-even; }
+.vc-kick-1 { animation:.32s cubic-out vc-release-odd; }
+/* Alternate names so a second activation restarts the pulse without remounting children. */
+@keyframes vc-release-even {
+    0% { transform:scale(.94); }
+    48% { transform:scale(1.035); }
+    100% { transform:scale(1); }
+}
+@keyframes vc-release-odd {
+    0% { transform:scale(.94); }
+    48% { transform:scale(1.035); }
+    100% { transform:scale(1); }
+}
+.vc-depth { display:block; position:relative; }
+.vc-layer { display:block; position:absolute; left:0; top:0; width:100%; height:100%; }

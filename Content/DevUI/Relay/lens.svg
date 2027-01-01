@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <defs>
+    <linearGradient id="crystal" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop stop-color="#deffff" stop-opacity=".48"/><stop offset=".34" stop-color="#5eceff" stop-opacity=".16"/>
+      <stop offset=".6" stop-color="#1776e3" stop-opacity=".35"/><stop offset="1" stop-color="#a3ffff" stop-opacity=".25"/>
+    </linearGradient>
+  </defs>
+  <circle cx="400" cy="400" r="301" fill="url(#crystal)" stroke="#bafcff" stroke-width="3"/>
+  <g fill="none" stroke="#67eaff">
+    <circle cx="400" cy="400" r="291" stroke-width="7" stroke-opacity=".63"/>
+    <circle cx="400" cy="400" r="266" stroke-width="1.8"/>
+    <circle cx="400" cy="400" r="246" stroke-width="13" stroke-dasharray="2.3 14.881"/>
+    <path stroke-width="3" d="M400 158L610 279V521L400 642 190 521V279Z"/>
+    <path stroke-width="2" stroke-opacity=".44" d="M400 158L190 521H610ZM400 642L190 279H610Z"/>
+    <circle cx="400" cy="400" r="210" stroke-width="2"/>
+    <circle cx="400" cy="400" r="168" stroke-width="4" stroke-dasharray="128 47.93"/>
+  </g>
+  <path fill="#c6fdff" d="M386 121H414L400 141ZM386 679H414L400 659ZM121 386V414L141 400ZM679 386V414L659 400Z"/>
+</svg>

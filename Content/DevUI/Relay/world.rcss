@@ -1,0 +1,18 @@
+body { background-color:#00000000; }
+#world { width:100%; height:100%; font-family:North; font-weight:900; }
+#vignette {
+    decorator:linear-gradient(180deg,#041127ed,#03152b00 18%,#06163600 72%,#020b22f5 99%);
+}
+#fx-label { top:47px; right:76px; color:#88ffe6; }
+#dock {
+    top:16px; left:14px; width:592px; height:704px; border:3px #68e4ffb2; border-radius:21px;
+    decorator:linear-gradient(135deg,#102847f6,#030f25eb 56%,#134070e0);
+}
+#dock-label { left:35px; top:25px; color:#8eeaff; }
+#dock-title { left:28px; top:39px; font-size:95px; letter-spacing:-2px; }
+#dock-title span { color:#ffe13d; }
+#dock .slot { margin-top:172px; left:22px; }
+#dock .switch { top:591px; right:28px; width:177px; height:72px; line-height:67px; font-size:38px; }
+#dock #layers { right:223px; width:338px; }
+#world #carrier { width:660px; height:660px; left:50px; top:50px; }
+#world .art { width:526px; height:526px; left:67px; top:67px; }

@@ -4,7 +4,7 @@ Use **VaCuus Scene Preview** to render an animated character, an inventory item 
 
 ## Open a reward chest
 
-[Watch Aurora Vault](https://vacuus.ufna.dev/northbound/aurora-vault.mp4) or install the [VaCuus 2.6.1 source package for UE 5.9](https://github.com/ufna/VaCuus/releases/download/v2.6.1/VaCuus-2.6.1-UE5.9.zip). Enable Niagara in your Unreal project. The interactive demo uses the editor to build its materials. Standalone Preview cannot render an Unreal scene.
+[Watch Aurora Vault](https://vacuus.ufna.dev/northbound/aurora-vault.mp4) or install the [VaCuus 2.7.0 source package for UE 5.9](https://github.com/ufna/VaCuus/releases/download/v2.7.0/VaCuus-2.7.0-UE5.9.zip). Enable Niagara in your Unreal project. The interactive demo uses the editor to build its materials. Standalone Preview cannot render an Unreal scene.
 
 Run `vacuus.Feature vault` in PIE or launch your uncooked project with UnrealEditor, `-game` and `-ExecCmds="vacuus.Feature vault"`. Run the console command again to remove the screen. Activating a button by mouse or keyboard highlights it in green for 680 ms. Its label shows the resulting state or the next available action.
 

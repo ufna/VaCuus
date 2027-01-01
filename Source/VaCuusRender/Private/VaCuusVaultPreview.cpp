@@ -330,7 +330,7 @@ static UObject* WithSprites(UObject* Template, UMaterialInstanceDynamic* Sprite)
 
 // The core plugin also runs in projects without Niagara. Only this developer
 // command looks up the optional template and its Blueprint setter.
-static UFXSystemComponent* CreateBurst(UVaCuusVaultPreview* Parent, const TCHAR* Name, UMaterialInstanceDynamic* Sprite)
+static UFXSystemComponent* CreateBurst(USceneComponent* Parent, const TCHAR* Name, UMaterialInstanceDynamic* Sprite, bool bCaptureOnly = true)
 {
 	UClass* Type = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraComponent"));
 	const FString Package = FString(TEXT("/Niagara/DefaultAssets/Templates/Systems/")) + Name;
@@ -346,11 +346,11 @@ static UFXSystemComponent* CreateBurst(UVaCuusVaultPreview* Parent, const TCHAR*
 	if (Sprite) System = WithSprites(System, Sprite);
 #endif
 
-	auto* FX = NewObject<UFXSystemComponent>(Parent->GetPreviewRoot()->GetOwner(), Type, NAME_None, RF_Transient);
-	FX->SetupAttachment(Parent->GetPreviewRoot());
+	auto* FX = NewObject<UFXSystemComponent>(Parent->GetOwner(), Type, NAME_None, RF_Transient);
+	FX->SetupAttachment(Parent);
 	FX->SetAutoActivate(false);
 	FX->SetAbsolute(false, false, true);
-	FX->SetVisibleInSceneCaptureOnly(true);
+	FX->SetVisibleInSceneCaptureOnly(bCaptureOnly);
 	FStructOnScope Params(Setter);
 	Input->SetObjectPropertyValue_InContainer(Params.GetStructMemory(), System);
 	FX->ProcessEvent(Setter, Params.GetStructMemory());
@@ -361,6 +361,18 @@ static UFXSystemComponent* CreateBurst(UVaCuusVaultPreview* Parent, const TCHAR*
 	}
 	FX->RegisterComponent();
 	return FX;
+}
+UFXSystemComponent* CreatePanelBurst(USceneComponent* Panel)
+{
+	UMaterialInstanceDynamic* Sprite = nullptr;
+#if WITH_EDITOR
+	if (FApp::CanEverRender() && !GUsingNullRHI)
+	{
+		Sprite = UMaterialInstanceDynamic::Create(MakeMaterial(EPlasmaPass::Sprite), Panel);
+		Sprite->SetVectorParameterValue(TEXT("VaultPhase"), FLinearColor(1, 0, 0));
+	}
+#endif
+	return CreateBurst(Panel, TEXT("RadialBurst"), Sprite, false);
 }
 #endif
 }
@@ -479,10 +491,10 @@ AActor* UVaCuusVaultPreview::Spawn(UWorld* World, UVaCuusView* View, EVaCuusVaul
 	Preview->VaultView = View;
 	Preview->SetPreviewRotation(VaCuusVault::Front);
 	Preview->BindPreviewImage(View, 47, TEXT("inspect"));
-	if (Preview->Ripple) Preview->Wave = VaCuusVault::CreateBurst(Preview, TEXT("MinimalLightweight"), Preview->Ripple);
-	Preview->Burst = VaCuusVault::CreateBurst(Preview, TEXT("SimpleExplosion"), Preview->Mist);
-	Preview->Sparks = VaCuusVault::CreateBurst(Preview, TEXT("RadialBurst"), Preview->Embers);
-	Preview->Fountain = VaCuusVault::CreateBurst(Preview, TEXT("FountainLightweight"), Preview->Embers);
+	if (Preview->Ripple) Preview->Wave = VaCuusVault::CreateBurst(Preview->GetPreviewRoot(), TEXT("MinimalLightweight"), Preview->Ripple);
+	Preview->Burst = VaCuusVault::CreateBurst(Preview->GetPreviewRoot(), TEXT("SimpleExplosion"), Preview->Mist);
+	Preview->Sparks = VaCuusVault::CreateBurst(Preview->GetPreviewRoot(), TEXT("RadialBurst"), Preview->Embers);
+	Preview->Fountain = VaCuusVault::CreateBurst(Preview->GetPreviewRoot(), TEXT("FountainLightweight"), Preview->Embers);
 	Preview->ResetChest();
 	View->OnLoadCompleted.AddUObject(Preview, &UVaCuusVaultPreview::OnDocumentLoaded);
 	View->OnJsEvent.AddDynamic(Preview, &UVaCuusVaultPreview::OnVaultEvent);

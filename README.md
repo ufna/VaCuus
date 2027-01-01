@@ -53,18 +53,16 @@ document can be a full-screen HUD or a panel on a quad in the world.
 
 > **Free for commercial use under [MIT](LICENSE.md).**
 >
-> **VaCuus 2.6.1 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
-> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.6.1)
+> **VaCuus 2.7.0 supports Unreal Engine 5.6, 5.7, 5.8 and 5.9.**
+> [Download the source archive for your engine](https://github.com/ufna/VaCuus/releases/tag/v2.7.0)
 > and [install it in a C++ project](docs/buyer/setup.md). UE 5.9 on Linux is the primary
-> development and test environment. The release notes list verification for each engine version.
+> development and test environment. See [what changed in 2.7.0 and which builds were tested](https://github.com/ufna/VaCuus/releases/tag/v2.7.0).
 > [Supported platforms](https://vacuus.ufna.dev/#platforms) include Windows, macOS, Linux,
 > Android and iOS, with consoles on request. [WebGPU on UE 5.9](docs/buyer/setup.md#webgpu-on-ue-59)
 > is included in the UE 5.9 archive. [Play Northbound Expedition](https://vacuus.ufna.dev/play/).
 > Breaking API changes are reserved for major versions and documented in release notes.
 
-**2.6.1** fixes the UE 5.8 editor crash when creating a [UI bundle](docs/buyer/setup.md#create-a-project-bundle) and fixes Windows builds of Aurora Vault. Existing bundles need no changes.
-
-## New in 2.6 — Niagara in the UI
+## Niagara in the UI
 
 Open a 3D chest above a scrolling reward bar. The same Niagara particles refract the lid, the icons and the game world behind them. The chest has its own lights, so it stays readable when night falls in the level.
 
@@ -72,7 +70,7 @@ Open a 3D chest above a scrolling reward bar. The same Niagara particles refract
 
 [Download the English video (37 seconds, 1080p60)](https://vacuus.ufna.dev/northbound/aurora-vault.mp4) / [Connect your own Niagara effect in Blueprint or C++](docs/buyer/scene-integration.md#refract-the-background-with-your-own-niagara-effect)
 
-In the [UE 5.9 release](https://github.com/ufna/VaCuus/releases/download/v2.6.1/VaCuus-2.6.1-UE5.9.zip), run `vacuus.Feature vault fjord` in UE 5.9 with Niagara enabled. Choose **Inspect FX** and toggle **Refraction** to compare the same particles. Run `vacuus.Feature vault live` to try it over your own level. [Setup and rendering costs](docs/buyer/scene-integration.md#open-a-reward-chest).
+In the [UE 5.9 release](https://github.com/ufna/VaCuus/releases/download/v2.7.0/VaCuus-2.7.0-UE5.9.zip), run `vacuus.Feature vault fjord` in UE 5.9 with Niagara enabled. Choose **Inspect FX** and toggle **Refraction** to compare the same particles. Run `vacuus.Feature vault live` to try it over your own level. [Setup and rendering costs](docs/buyer/scene-integration.md#open-a-reward-chest).
 
 Active previews follow the game frame rate by default. Set **Max Frames Per Second** to cap a preview independently. If an existing preview relies on level lights or preplaced effects, turn off **Isolated Studio** before starting it.
 
@@ -137,7 +135,7 @@ Run `vacuus.Feature expedition` in a development game. [Northbound Expedition](d
 
 Run `vacuus.Feature camp` in a development game to try [Expedition Basecamp](docs/buyer/basecamp.md).
 Equip a scout, take a radio call and change course. [Watch the 22-second Preview tour at 60 fps](https://vacuus.ufna.dev/northbound/basecamp.mp4?v=60fps).
-Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.6.1/VaCuus-2.6.1-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.6.1/VaCuus-2.6.1-MVVM.zip) integrations separately.
+Use matching plugin and Preview versions. Download optional [GAS](https://github.com/ufna/VaCuus/releases/download/v2.7.0/VaCuus-2.7.0-GAS.zip) and [MVVM](https://github.com/ufna/VaCuus/releases/download/v2.7.0/VaCuus-2.7.0-MVVM.zip) integrations separately.
 
 | Task | Start here |
 | --- | --- |
@@ -146,7 +144,7 @@ Use matching plugin and Preview versions. Download optional [GAS](https://github
 | Iterate in a running game | [Keep state on reload and profile a view](docs/buyer/runtime-iteration.md). [Pack sprites and generate theme tokens](docs/buyer/assets-and-tokens.md). |
 | Connect a project | [Bind GAS or MVVM](docs/buyer/model-integrations.md) and [route local multiplayer, touch and VR input](docs/buyer/multiplayer-input.md). |
 
-## VaCuus 2.0
+## Interactive examples and tools
 
 | Try it | What to look for |
 | --- | --- |
@@ -155,12 +153,13 @@ Use matching plugin and Preview versions. Download optional [GAS](https://github
 | [`vacuus.Feature ops`](docs/buyer/advanced-game-ui.md) | Plot a route, drag supplies between slots, browse 10,000 entries by gamepad and unlock skills. |
 | [`vacuus.Feature vault`](docs/buyer/scene-integration.md#open-a-reward-chest) | Rotate a PBR chest in an isolated studio. Add `fjord` or `live` to see Niagara refract the chest, UI and world. |
 | [`vacuus.Feature scene`](docs/buyer/scene-integration.md) | Rotate a 3D item. Anchor Niagara effects to the interface and limit work on distant world panels. |
+| [Gear Relay](docs/buyer/advanced-game-ui.md#gear-relay) | Animate a button without moving its hit area. Run `vacuus.Feature relay world` to separate three layers and fire Niagara from the selected button. |
 | [CSS and rendering](docs/buyer/rendering-2.md) | Try percentage radii, antialiased rings at one sample and standard stylesheet links. |
 | [Accessibility](docs/buyer/accessibility.md#check-actual-unreal-screenreader-announcements) | Verify the words that Unreal ScreenReader sends to the speech synthesizer. |
 
 
 Run `vacuus.Feature trail` to try the [Trail Console](docs/buyer/game-components.md#trail-console) in Unreal.
-The [game library](docs/buyer/game-components.md) offers 52 Preact components,
+The [game library](docs/buyer/game-components.md) offers 55 Preact components,
 including live gauges, dialogue choices, subtitles and player preferences.
 Connect [Enhanced Input profiles](docs/buyer/game-input.md) and
 [world markers](docs/buyer/markers.md) to a screen. Enhanced Input must be enabled.
@@ -187,14 +186,14 @@ emoji or accented characters. Players can skip the animation or turn on instant 
 The accessibility snapshot includes the full line from the start.
 
 **Give your agent a [desktop preview](docs/buyer/preview.md).**
-Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.6.1/VaCuus-2.6.1-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.6.1/VaCuus-2.6.1-Preview-macOS-arm64.zip),
+Download the CLI for [Windows x64](https://github.com/ufna/VaCuus/releases/download/v2.7.0/VaCuus-2.7.0-Preview-Windows-x64.zip) or [Apple Silicon](https://github.com/ufna/VaCuus/releases/download/v2.7.0/VaCuus-2.7.0-Preview-macOS-arm64.zip),
 or [build on Linux](docs/buyer/preview.md#build-once-on-linux). Run the same screen with
 `--input-device keyboard`, `gamepad` or `touch` and check the PNG and JSON report
 without launching Unreal. [Record motion](docs/buyer/preview.md#record-motion)
 or compare against a baseline in CI.
 
 **Keep your [CommonUI stack](docs/buyer/common-ui.md).**
-The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.6.1/VaCuus-2.6.1-CommonUI.zip) lets a VaCuus screen share the stack
+The optional [CommonUI companion](https://github.com/ufna/VaCuus/releases/download/v2.7.0/VaCuus-2.7.0-CommonUI.zip) lets a VaCuus screen share the stack
 with native widgets. Open a confirmation dialog, press Back and return to the same
 document. Install the companion alongside VaCuus in a C++ project.
 

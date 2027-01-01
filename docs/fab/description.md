@@ -2,7 +2,7 @@
 
 [Listing](https://www.fab.com/listings/570382ba-6641-43b1-ada9-8fb0259f9a57) / [Short link](https://fab.com/s/6571fd1716eb)
 
-## Publisher settings for 2.6.1
+## Publisher settings for 2.7.0
 
 Use [the Material Lab card](gallery/card-materials.png) immediately after the main HUD image and [the Prism capture](../../site/public/features/prism.webp) beside the glass example. [Material Lab video](https://vacuus.ufna.dev/northbound/lab.mp4) runs for 30 seconds and has no audio.
 
@@ -38,6 +38,8 @@ The original VaCuus code is available under MIT, including commercial use. Fab d
 - [Documentation](https://vacuus.ufna.dev/docs/setup) / [Playable demo](https://vacuus.ufna.dev/play/) / [Issues](https://github.com/ufna/VaCuus/issues)
 
 ## Changelog
+
+2.7.0 adds button animations, layered panels and Blueprint controls for attaching effects to world-space UI. Try [Gear Relay](https://vacuus.ufna.dev/docs/advanced-game-ui#gear-relay) in the editor. It also fixes SVG rendering when multiple views share the same artwork.
 
 2.6.1 fixes a UE 5.8 editor crash when creating a UI bundle and resolves Windows compilation errors in Aurora Vault. The bundle command now defaults to /Game/Bundles/MyUIBundle and leaves existing assets untouched.
 
